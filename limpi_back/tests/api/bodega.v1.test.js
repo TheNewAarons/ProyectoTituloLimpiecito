@@ -140,7 +140,8 @@ describe('POST /solicitudes: validación en el borde', () => {
     ['cantidad negativa', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: -3 }] }],
     ['cantidad decimal', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: 1.5 }] }],
     ['cantidad como texto', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: '3' }] }],
-    ['cantidad excesiva', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: 100001 }] }],
+    ['cantidad excesiva', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: 101 }] }],
+    ['cantidad total excesiva al sumar', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: 60 }, { producto_id: 1, cantidad: 50 }] }],
     ['producto_id inválido', { centro_costo_id: 10, items: [{ producto_id: 'abc', cantidad: 1 }] }],
     ['sin centro de costo', { items: [{ producto_id: 1, cantidad: 1 }] }],
     ['observación muy larga', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: 1 }], observacion: 'x'.repeat(501) }]
