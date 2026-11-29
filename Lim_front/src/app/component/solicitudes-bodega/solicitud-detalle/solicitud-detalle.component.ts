@@ -124,7 +124,8 @@ export class SolicitudDetalleComponent implements OnInit {
     return (this.solicitud.items || []).filter((i) => (i.categoria || 'INSUMO') === categoria);
   }
 
-  volver() {
-    this.router.navigate(['/bodega/solicitudes']);
+  volver(): void {
+    // Vuelve a la pantalla de origen si la pasó en state (p. ej. Inicio Bodega); si no, a la lista
+    this.router.navigateByUrl((history.state && history.state.volver) || '/bodega/solicitudes');
   }
 }

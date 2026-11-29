@@ -197,7 +197,7 @@ export class ConteoDetalleComponent implements OnInit {
   }
 
   verKardex(productoId: number): void {
-    this.router.navigate(['/bodega/productos', productoId, 'kardex']);
+    this.router.navigate(['/bodega/productos', productoId, 'kardex'], { state: { volver: this.router.url } });
   }
 
   volver(): void {

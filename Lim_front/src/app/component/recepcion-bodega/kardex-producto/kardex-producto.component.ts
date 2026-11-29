@@ -67,6 +67,7 @@ export class KardexProductoComponent implements OnInit {
   }
 
   volver(): void {
-    this.router.navigate(['/bodega/movimientos']);
+    // Vuelve a la pantalla de origen si la pasó en state (p. ej. detalle de conteo); si no, a movimientos
+    this.router.navigateByUrl((history.state && history.state.volver) || '/bodega/movimientos');
   }
 }

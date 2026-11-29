@@ -13,13 +13,6 @@
     </div>
 
     <div *ngIf="datos">
-      <!-- Revisión de requerimientos: ir al análisis de consumo (y volver desde "Editar mínimos" de ese tablero) -->
-      <div class="text-right">
-        <button mat-raised-button type="button" matTooltip="Ver el análisis de consumo de bodega" class="btn btn-info btn-sm" routerLink="/analytics/bodega">
-          <span class="btn-label"><i class="material-icons">insights</i></span>
-          Consumo de bodega
-        </button>
-      </div>
       <!-- Resumen: los contadores vienen de COUNT en el backend -->
       <div class="row">
         <div class="col-12 col-sm-6 col-lg-3 d-flex">
@@ -87,7 +80,14 @@
               <h4 class="card-title">Stock Actual</h4>
             </div>
             <div class="card-body">
-              <p class="text-muted"><small>Alerta (en rojo) cuando el stock es igual o menor al mínimo. Mínimo 0 = sin alerta.</small></p>
+              <div class="d-flex flex-wrap justify-content-between align-items-center">
+                <p class="text-muted mb-2"><small>Alerta (en rojo) cuando el stock es igual o menor al mínimo. Mínimo 0 = sin alerta.</small></p>
+                <!-- Revisión de requerimientos: ir al análisis de consumo (y volver desde "Editar mínimos" de ese tablero) -->
+                <button mat-raised-button type="button" matTooltip="Ver el análisis de consumo de bodega" class="btn btn-info btn-sm" routerLink="/analytics/bodega" [state]="{ volver: '/bodega/inicio' }">
+                  <span class="btn-label"><i class="material-icons">insights</i></span>
+                  Consumo de bodega
+                </button>
+              </div>
               <div class="table-responsive">
                 <table class="table tabla-compacta">
                   <thead>
