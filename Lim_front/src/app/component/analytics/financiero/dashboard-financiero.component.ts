@@ -13,13 +13,15 @@ import {
 // RF-BI-01: Dashboard financiero. KPI del mes `hasta`; la tendencia (desde–hasta, 12 meses por defecto) llega después y no bloquea los KPI.
 @Component({
   selector: 'app-dashboard-financiero',
-  templateUrl: './dashboard-financiero.component.html'
+  templateUrl: './dashboard-financiero.component.html',
+  styleUrls: ['../inicio/analytics-inicio.component.css'] // reusa estilo de avisos flotantes del inicio
 })
 export class DashboardFinancieroComponent implements OnInit, OnDestroy {
   private subs = new Subscription();
   hasta = mesActualSantiago();
   desde = generarMeses(this.hasta, 12)[11];
   resumen: ResumenFinanciero | null = null;
+  alertaCerrada = false;
   cargando = true;
   etiquetas: string[] = [];
   series: SerieGrafico[] = [];

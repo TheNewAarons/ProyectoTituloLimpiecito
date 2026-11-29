@@ -18,9 +18,13 @@
                 <app-filtro-periodo fuente="rentabilidad" [desde]="desde" [hasta]="hasta" (cambio)="cambiarPeriodo($event)"></app-filtro-periodo>
               </div>
             </div>
-            <div class="alert alert-warning" *ngIf="meta && !meta.cuadra">
-              La rentabilidad no cuadra con la utilidad del período: diferencia de
-              {{ meta.diferencia_conciliacion | currency:'CLP':'symbol':'1.0-0' }}.
+            <div class="avisos-flotantes" *ngIf="meta && !meta.cuadra && !alertaCerrada">
+              <div class="alert alert-warning alert-with-icon">
+                <button type="button" class="close" aria-label="Cerrar" (click)="alertaCerrada = true"><i class="material-icons">close</i></button>
+                <i class="material-icons" data-notify="icon">sync_problem</i>
+                <span>La rentabilidad no cuadra con la utilidad del período: diferencia de
+                {{ meta.diferencia_conciliacion | currency:'CLP':'symbol':'1.0-0' }}.</span>
+              </div>
             </div>
             <p class="text-muted" *ngIf="meta && meta.estimacion">Incluye ingreso estimado (contrato).</p>
             <div class="row">

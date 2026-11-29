@@ -38,10 +38,12 @@ const BADGE_ESTADO: { [estado: number]: string } = { 1: 'badge-default', 2: 'bad
 // y Próximas 4 semanas (proyección vs cupos). Solo Admin (gate del backend D-153).
 @Component({
   selector: 'app-demanda-reservas',
-  templateUrl: './demanda-reservas.component.html'
+  templateUrl: './demanda-reservas.component.html',
+  styleUrls: ['../inicio/analytics-inicio.component.css'] // reusa estilo de avisos flotantes del inicio
 })
 export class DemandaReservasComponent implements OnInit {
   pestana = 0;
+  alertaCerrada = false;
   desde = '';
   hasta = '';
   categoriaId: number = null;
