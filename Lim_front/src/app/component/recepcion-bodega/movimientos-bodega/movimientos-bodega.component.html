@@ -57,11 +57,12 @@
                     <th>Tipo</th>
                     <th class="text-right">Cantidad</th>
                     <th>Referencia</th>
+                    <th>Usuario</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr *ngIf="movimientos.length === 0">
-                    <td colspan="5" class="text-center">Sin registros</td>
+                    <td colspan="6" class="text-center">Sin registros</td>
                   </tr>
                   <tr *ngFor="let m of movimientos">
                     <td class="text-left">{{ m.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
@@ -71,6 +72,7 @@
                       {{ m.cantidad > 0 ? '+' : '' }}{{ m.cantidad | number:'1.0-0' }}
                     </td>
                     <td>{{ referencia(m) }}</td>
+                    <td>{{ m.usuario || '—' }}</td>
                   </tr>
                 </tbody>
               </table>

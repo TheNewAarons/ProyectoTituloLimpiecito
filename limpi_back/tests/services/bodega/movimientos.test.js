@@ -3,6 +3,7 @@
  */
 jest.mock('../../../modelos/sistema_bodega/Movimiento_bodega', () => ({}));
 jest.mock('../../../modelos/sistema_base/Producto', () => ({}));
+jest.mock('../../../services/auditoria/quien', () => ({}));
 
 const { inicioDiaSantiago } = require('../../../services/bodega/movimientos');
 

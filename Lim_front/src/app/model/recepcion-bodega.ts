@@ -129,6 +129,7 @@ export interface MovimientoBodega {
   referencia_id: number;
   contexto_usuario: string;
   usuario_id: number;
+  usuario?: string; // nombre de quien registró ('Sistema', 'Usuario #N' si no se resuelve)
   created_at: string;
   // RF-BOD-06: kardex valorizado (null en movimientos previos al kardex)
   stock_anterior?: number;
