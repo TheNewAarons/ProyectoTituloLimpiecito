@@ -46,6 +46,19 @@ describe('POST /usuario/login (A1) — auditoria de login', () => {
     app.use('/usuario', router);
   });
 
+  it.each([
+    ['usuario como objeto (no string JSON)', { usuario: { correo: 'a@b.cl', password: 'x' } }],
+    ['usuario con JSON inválido', { usuario: '{no-json' }],
+    ['sin usuario', {}],
+    ['usuario sin password', { usuario: JSON.stringify({ correo: 'a@b.cl' }) }],
+    ['usuario null', { usuario: 'null' }]
+  ])('cuerpo mal formado (%s) -> 400 sin consultar la BD ni auditar (antes botaba el proceso)', async (_caso, body) => {
+    const res = await request(app).post('/usuario/login').send(body);
+    expect(res.status).toBe(400);
+    expect(logica.buscarUsuarioCorreoTrueDB).not.toHaveBeenCalled();
+    expect(auditar).not.toHaveBeenCalled();
+  });
+
   it('password incorrecta -> responde igual que siempre y audita LOGIN_FALLIDO con correo y motivo, sin password/hash/token', async () => {
     logica.buscarUsuarioCorreoTrueDB.mockResolvedValue(USUARIO_BD);
 
