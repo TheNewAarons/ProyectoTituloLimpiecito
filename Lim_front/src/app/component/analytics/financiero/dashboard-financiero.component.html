@@ -62,6 +62,45 @@
                 <span class="btn-label"><i class="material-icons">download</i></span> Excel (CSV)
               </button>
             </div>
+
+            <h4 class="mt-4">Salud financiera</h4>
+            <small class="text-muted">Calculada sobre el rango {{ desde }} a {{ hasta }}. Metas de referencia: margen {{ metaMargen }} % y caja para {{ minRunway }} meses de gastos.</small>
+            <div class="row mt-3">
+              <div class="col-12 col-sm-6 col-lg-3">
+                <app-kpi-card titulo="Meses de caja disponibles" icono="hourglass_bottom" formato="decimal" [cargando]="cargando"
+                  [color]="runway && runway.meses < minRunway ? 'warning' : 'success'"
+                  [valor]="runway ? runway.meses : null"
+                  [detalle]="runway ? 'Saldo ' + runway.periodo + ' ÷ egreso promedio de $ ' + (runway.egresoPromedio | number:'1.0-0':'es-CL') : 'Sin caja en el rango'"></app-kpi-card>
+              </div>
+              <div class="col-12 col-sm-6 col-lg-3">
+                <app-kpi-card titulo="Margen del mes" icono="percent" formato="porcentaje" [cargando]="cargando"
+                  [color]="margenActual !== null && margenActual < metaMargen ? 'warning' : 'success'"
+                  [valor]="margenActual"
+                  [detalle]="'Utilidad ÷ ingresos de ' + hasta + ' · meta ' + metaMargen + ' %'"></app-kpi-card>
+              </div>
+              <div class="col-12 col-lg-6" *ngIf="diagnosticos.length">
+                <div class="card">
+                  <div class="card-body">
+                    <h4 class="card-title">Qué Revisar</h4>
+                    <ul class="list-unstyled mb-0">
+                      <li *ngFor="let d of diagnosticos" class="d-flex align-items-start mb-2">
+                        <i class="material-icons mr-2" [class.text-warning]="d.tipo === 'warning'" [class.text-success]="d.tipo === 'success'">{{ d.tipo === 'warning' ? 'warning' : 'check_circle' }}</i>
+                        <small>{{ d.texto }}</small>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-12 col-lg-6">
+                <app-grafico tipo="line" titulo="Meses de caja disponibles" [etiquetas]="etiquetas" [series]="seriesRunway"></app-grafico>
+              </div>
+              <div class="col-12 col-lg-6">
+                <app-grafico tipo="line" titulo="Margen % mensual" [etiquetas]="etiquetas" [series]="seriesMargen"></app-grafico>
+              </div>
+            </div>
+            <app-grafico *ngIf="baseIndice" tipo="line" titulo="Crecimiento de ingresos vs egresos (100 = promedio {{ baseIndice }})" [etiquetas]="etiquetas" [series]="seriesIndexadas"></app-grafico>
           </div>
         </div>
       </div>

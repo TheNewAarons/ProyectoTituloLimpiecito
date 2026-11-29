@@ -133,6 +133,19 @@ describe('GET /financiero/tendencia (validacion de rango)', () => {
   });
 });
 
+describe('GET /financiero/tendencia (saldo mensual)', () => {
+  it('caja cerrada -> saldo_final; caja abierta -> saldo en vivo; mes sin caja -> saldo null', async () => {
+    db.sequelize.query.mockResolvedValue([
+      { periodo: '2026-01', estado: 0, total_ingreso: '1000', total_egreso: '400', utilidad_caja: '600', saldo_final: '5600' },
+      { periodo: '2026-03', estado: 1, total_ingreso: null, total_egreso: null, utilidad_caja: null, saldo_final: null }
+    ]);
+    const res = await get('/tendencia?desde=2026-01&hasta=2026-03');
+    expect(res.status).toBe(200);
+    expect(res.body.data.map(function (p) { return p.saldo; })).toEqual([5600, null, 400000]);
+    expect(res.body.data[0].utilidad).toBe(600);
+  });
+});
+
 function getRent(ruta) {
   return request(buildApp()).get('/api/v1/analytics/rentabilidad' + ruta).set('x-access-token', TOKEN_ADMIN);
 }

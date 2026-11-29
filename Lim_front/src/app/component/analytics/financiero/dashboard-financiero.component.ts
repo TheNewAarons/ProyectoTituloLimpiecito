@@ -6,6 +6,9 @@ import { AnalyticsService } from '../../../services/analytics/analytics.service'
 import { AlertasService } from '../../../services/alertas/alertas.service';
 import { generarMeses, mesActualSantiago, rangoDesdeQuery } from '../compartido/filtro-periodo/filtro-periodo.component';
 import { descargarCsv, Variacion, variacionMensual } from '../compartido/csv';
+import {
+  Diagnostico, diagnosticos, indexados, margenes, META_MARGEN_PCT, MIN_RUNWAY_MESES, Runway, runwayActual, serieRunway
+} from './salud-financiera';
 
 // RF-BI-01: Dashboard financiero. KPI del mes `hasta`; la tendencia (desde–hasta, 12 meses por defecto) llega después y no bloquea los KPI.
 @Component({
@@ -22,6 +25,16 @@ export class DashboardFinancieroComponent implements OnInit, OnDestroy {
   series: SerieGrafico[] = [];
   puntos: PuntoTendencia[] = [];
   variacionUtilidad: Variacion | null = null; // utilidad del mes "hasta" vs el mes anterior (sale de la tendencia)
+  // Salud financiera (todo sale de la misma tendencia)
+  readonly metaMargen = META_MARGEN_PCT;
+  readonly minRunway = MIN_RUNWAY_MESES;
+  runway: Runway | null = null;
+  margenActual: number | null = null;
+  diagnosticos: Diagnostico[] = [];
+  seriesMargen: SerieGrafico[] = [];
+  seriesRunway: SerieGrafico[] = [];
+  seriesIndexadas: SerieGrafico[] = [];
+  baseIndice: string | null = null;
 
   constructor(private analyticsService: AnalyticsService, private alertas: AlertasService, private route: ActivatedRoute) {}
 
@@ -53,6 +66,7 @@ export class DashboardFinancieroComponent implements OnInit, OnDestroy {
     this.series = [];
     this.puntos = [];
     this.variacionUtilidad = null;
+    this.calcularSalud([]);
     this.subs.add(this.analyticsService.resumenFinanciero(this.hasta).subscribe(
       (r) => {
         this.resumen = r.data;
@@ -78,9 +92,36 @@ export class DashboardFinancieroComponent implements OnInit, OnDestroy {
           { etiqueta: 'Egresos', datos: puntos.map((p: PuntoTendencia): number => p.egresos), color: 'danger' },
           { etiqueta: 'Utilidad', datos: puntos.map((p: PuntoTendencia): number => p.utilidad), color: 'success' }
         ];
+        this.calcularSalud(puntos);
       },
       () => this.alertas.showNotification('No se pudo cargar la tendencia', 'danger')
     ));
+  }
+
+  calcularSalud(puntos: PuntoTendencia[]): void {
+    const margen = margenes(puntos);
+    const ix = indexados(puntos);
+    const constante = (v: number): number[] => puntos.map((): number => v);
+    this.runway = runwayActual(puntos);
+    this.margenActual = margen.length ? margen[margen.length - 1] : null;
+    this.diagnosticos = diagnosticos(puntos);
+    this.baseIndice = ix.base;
+    this.seriesMargen = puntos.length ? [
+      {
+        etiqueta: 'Margen %',
+        datos: margen.map((m: number | null): number | null => m === null ? null : Math.round(m * 10) / 10),
+        color: 'success'
+      },
+      { etiqueta: 'Meta ' + META_MARGEN_PCT + ' %', datos: constante(META_MARGEN_PCT), color: 'danger' }
+    ] : [];
+    this.seriesRunway = puntos.length ? [
+      { etiqueta: 'Meses de caja', datos: serieRunway(puntos), color: 'success' },
+      { etiqueta: 'Mínimo ' + MIN_RUNWAY_MESES + ' meses', datos: constante(MIN_RUNWAY_MESES), color: 'danger' }
+    ] : [];
+    this.seriesIndexadas = ix.base ? [
+      { etiqueta: 'Ingresos (índice)', datos: ix.ingresos, color: 'warning' },
+      { etiqueta: 'Egresos (índice)', datos: ix.egresos, color: 'danger' }
+    ] : [];
   }
 
   exportar(): void {
