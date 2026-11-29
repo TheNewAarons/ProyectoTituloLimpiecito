@@ -104,7 +104,7 @@ describe('crear', () => {
     const s = await servicio.crear(entrada(), SUPERVISOR, '::1');
     expect(mem.solicitudes[0]).toMatchObject({ trabajador_id: 7, usuario_id: null, estado: 'PENDIENTE', centro_costo_id: 10 });
     expect(mem.items).toHaveLength(2);
-    expect(s.etiqueta_estado).toBe('Pendiente');
+    expect(s.etiqueta_estado).toBe('Por aprobar');
     expect(s.solicitante).toMatchObject({ tipo: 'supervisor', id: 7 });
     expect(auditar).toHaveBeenCalledWith(expect.objectContaining({ accion: 'CREAR', entidad: 'solicitudes_bodega', usuario: { id: 7, contexto: 'acceso_trabajadores' } }));
   });
@@ -211,6 +211,37 @@ describe('anular', () => {
     mem.solicitudes[1].estado = 'ENTREGADA';
     await expect(servicio.anular(1, null, ADMIN)).resolves.toMatchObject({ estado: 'ANULADA' });
     await expect(servicio.anular(2, null, ADMIN)).rejects.toMatchObject({ httpStatus: 409 });
+  });
+});
+
+describe('aprobar', () => {
+  const cruceStock = require('../../../services/bodega/cruceStock');
+
+  it('crear no cruza stock: la solicitud queda PENDIENTE hasta aprobarla (también si la crea el admin)', async () => {
+    await servicio.crear(entrada(), SUPERVISOR);
+    await servicio.crear(entrada(), ADMIN);
+    expect(cruceStock.cruzar).not.toHaveBeenCalled();
+    expect(mem.solicitudes.map((x) => x.estado)).toEqual(['PENDIENTE', 'PENDIENTE']);
+  });
+
+  it('admin aprueba una PENDIENTE (incluida la propia): bloquea productos, audita APROBAR y cruza en la misma transacción', async () => {
+    await servicio.crear(entrada(), ADMIN);
+    await servicio.aprobar(1, ADMIN, '::1');
+    expect(Producto.findAll).toHaveBeenCalledWith(expect.objectContaining({ lock: 'UPDATE', transaction: mockTransaccion }));
+    expect(auditar).toHaveBeenLastCalledWith(expect.objectContaining({ accion: 'APROBAR', entidad_id: 1 }));
+    expect(cruceStock.cruzar).toHaveBeenCalledTimes(1);
+    const [sol, items, productos, , t] = cruceStock.cruzar.mock.calls[0];
+    expect(sol.id).toBe(1);
+    expect(items.map((i) => i.producto_id)).toEqual([1, 2]);
+    expect(productos.map((p) => p.id)).toEqual([1, 2]);
+    expect(t).toBe(mockTransaccion);
+  });
+
+  it('no aprueba si ya no está PENDIENTE -> 409', async () => {
+    await servicio.crear(entrada(), SUPERVISOR);
+    mem.solicitudes[0].estado = 'PARCIAL';
+    await expect(servicio.aprobar(1, ADMIN)).rejects.toMatchObject({ code: 'ESTADO_NO_PERMITE_APROBAR', httpStatus: 409 });
+    expect(cruceStock.cruzar).not.toHaveBeenCalled();
   });
 });
 

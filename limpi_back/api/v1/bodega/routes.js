@@ -1,6 +1,6 @@
 /**
  * Router de bodega, montado SOLO bajo /api/v1/bodega (ver index.js).
- * RF-BOD-01 (solicitudes): crear = supervisor (propias) + Admin/Operaciones; gestión = Admin/Operaciones (spec §2.3).
+ * RF-BOD-01 (solicitudes): crear = supervisor (propias) + Admin/Operaciones; aprobar y gestión = Admin/Operaciones (spec §2.3).
  * RF-BOD-03 (proveedores, órdenes de compra): Admin y Operaciones
  * (el rol "Operaciones" todavía no existe en la BD local: ver services/constantes.js).
  */
@@ -25,6 +25,8 @@ router.get('/solicitudes', admin, asyncHandler(controlador.listar));
 router.post('/solicitudes', supervisorOAdmin, asyncHandler(controlador.crear));
 router.get('/solicitudes/:id', supervisorOAdmin, asyncHandler(controlador.obtener));
 router.patch('/solicitudes/:id/anular', supervisorOAdmin, asyncHandler(controlador.anular));
+// Toda solicitud (también la creada por un admin) queda PENDIENTE hasta que un admin la aprueba; ahí se cruza con el stock.
+router.patch('/solicitudes/:id/aprobar', admin, asyncHandler(controlador.aprobar));
 // Sin cambio de estado manual: PARCIAL/LISTA_ENTREGA los pone el cruce (RF-BOD-02) y ENTREGADA la entrega (RF-BOD-04).
 
 const { autenticar, requerirRol } = require('../../../middleware/auth');

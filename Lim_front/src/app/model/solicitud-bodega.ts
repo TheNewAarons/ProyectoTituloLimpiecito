@@ -5,14 +5,14 @@ export type EstadoSolicitud = 'PENDIENTE' | 'PARCIAL' | 'LISTA_ENTREGA' | 'ENTRE
 // Opciones del filtro: "En proceso" agrupa PARCIAL y LISTA_ENTREGA (Jira SCRUM-8)
 export const FILTROS_ESTADO: { valor: string, nombre: string }[] = [
   { valor: '', nombre: 'Todas' },
-  { valor: 'PENDIENTE', nombre: 'Pendiente' },
+  { valor: 'PENDIENTE', nombre: 'Por aprobar' },
   { valor: 'PARCIAL,LISTA_ENTREGA', nombre: 'En proceso' },
   { valor: 'ENTREGADA', nombre: 'Entregada' },
   { valor: 'ANULADA', nombre: 'Anulada' }
 ];
 
 export const ETIQUETA_ESTADO: { [estado: string]: string } = {
-  PENDIENTE: 'Pendiente',
+  PENDIENTE: 'Por aprobar',
   PARCIAL: 'En proceso',
   LISTA_ENTREGA: 'En proceso',
   ENTREGADA: 'Entregada',
@@ -75,9 +75,10 @@ export interface SolicitudBodega {
   items?: ItemSolicitud[];
 }
 
-// El estado lo cambian los procesos de bodega (cruce RF-BOD-02, entrega RF-BOD-04); aquí solo se puede anular
+// Toda solicitud nace PENDIENTE; el admin la aprueba (cruce con stock RF-BOD-02) o la anula. La entrega es RF-BOD-04.
 export interface AccionesSolicitud {
   puede_anular: boolean;
+  puede_aprobar: boolean;
 }
 
 export interface NuevaSolicitud {

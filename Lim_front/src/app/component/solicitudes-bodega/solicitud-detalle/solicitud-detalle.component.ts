@@ -9,7 +9,7 @@ import { LoginService } from '../../../services/login/login.service';
 import { SolicitudBodega, AccionesSolicitud, BADGE_ESTADO, RespuestaBodega, ItemSolicitud, CategoriaProducto, SECCIONES_CATEGORIA } from '../../../model/solicitud-bodega';
 import { mostrarErrorBodega } from '../solicitudes-bodega.errores';
 
-// RF-BOD-01: detalle con ítems; anulación según meta.acciones (lo decide el backend)
+// RF-BOD-01: detalle con ítems; aprobación y anulación según meta.acciones (lo decide el backend)
 @Component({
   selector: 'app-solicitud-detalle',
   templateUrl: './solicitud-detalle.component.html',
@@ -17,7 +17,7 @@ import { mostrarErrorBodega } from '../solicitudes-bodega.errores';
 })
 export class SolicitudDetalleComponent implements OnInit {
   solicitud: SolicitudBodega = null;
-  acciones: AccionesSolicitud = { puede_anular: false };
+  acciones: AccionesSolicitud = { puede_anular: false, puede_aprobar: false };
   badge = BADGE_ESTADO;
   readonly secciones = SECCIONES_CATEGORIA;
   loading = false;
@@ -53,7 +53,37 @@ export class SolicitudDetalleComponent implements OnInit {
 
   private aplicar(r: RespuestaBodega<SolicitudBodega>) {
     this.solicitud = r.data;
-    this.acciones = r.meta.acciones || { puede_anular: false };
+    this.acciones = r.meta.acciones || { puede_anular: false, puede_aprobar: false };
+  }
+
+  //APROBAR: DESCUENTA STOCK Y LO FALTANTE QUEDA "A COMPRAR"
+  aprobar() {
+    swal.fire({
+      title: '¿Aprobar la solicitud?',
+      text: 'Se descontará del stock lo disponible y lo faltante quedará para comprar.',
+      icon: 'question',
+      showCancelButton: true,
+      buttonsStyling: false,
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      customClass: { confirmButton: 'btn btn-success', cancelButton: 'btn btn-danger' },
+      confirmButtonText: 'Si, ¡Aprobar!',
+      cancelButtonText: 'Cancelar'
+    }).then((resultado) => {
+      if (!resultado.value) { return; }
+      this.enviando = true;
+      this.solicitudService.aprobar(this.solicitud.id).subscribe(
+        (r) => {
+          this.aplicar(r);
+          this.enviando = false;
+          this.alertas.alertaExitoMsj('Solicitud aprobada');
+        },
+        (error: HttpErrorResponse) => {
+          this.enviando = false;
+          mostrarErrorBodega(error, this.alertas, this.loginService);
+        }
+      );
+    });
   }
 
   //ANULAR (NO SE BORRA; QUEDA EN AUDITORIA CON EL MOTIVO)
