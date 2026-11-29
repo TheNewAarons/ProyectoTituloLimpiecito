@@ -1,7 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { Variacion } from '../csv';
 
-export type FormatoKpi = 'clp' | 'numero' | 'porcentaje';
+export type FormatoKpi = 'clp' | 'numero' | 'porcentaje' | 'decimal';
 export type ColorKpi = 'warning' | 'success' | 'info' | 'rose';
 
 // RF-BI-01a: tarjeta KPI (card-stats de la guía UI §5). valor null = "Sin datos".
