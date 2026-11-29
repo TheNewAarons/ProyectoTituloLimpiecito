@@ -97,9 +97,14 @@ const obtenerUsuarioId = async (req, res) => {
 };
 
 const login = async (req, res) => {
-  const usuario1 = JSON.parse(req.body.usuario);
-  const passCrypt = atob(usuario1.password);
-  usuario1.password = passCrypt;
+  let usuario1;
+  try {
+    usuario1 = JSON.parse(req.body.usuario);
+    usuario1.password = atob(usuario1.password);
+  } catch (error) {
+    // Cuerpo mal formado -> 400. Fuera de un try, el error en este handler async no se maneja y Node termina el proceso.
+    return res.status(400).send('Datos de inicio de sesión inválidos');
+  }
   try {
     let usuario = await logicaDB.buscarUsuarioCorreoTrueDB(usuario1.correo)
     if(usuario){

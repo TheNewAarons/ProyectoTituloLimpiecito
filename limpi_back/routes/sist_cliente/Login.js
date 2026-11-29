@@ -14,8 +14,14 @@ const { expiraEn } = require('../../config/auth');
 
 //INICIO SESION SISTEMA CLIENTE-TRABAJADOR
 login.post('/inicio_sesion', async (req, res) => {
-  const login = JSON.parse(req.body.login);
-  const pass = atob(login.password);
+  let login, pass;
+  try {
+    login = JSON.parse(req.body.login);
+    pass = atob(login.password);
+  } catch (error) {
+    // Cuerpo mal formado -> 400. Fuera de un try, el error en este handler async no se maneja y Node termina el proceso.
+    return res.status(400).json({ mensaje: 'Datos de inicio de sesión inválidos' });
+  }
 
   if (login.cliente) {
     Acceso_cliente.findOne({
