@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
+import { MatDialog } from '@angular/material';
 import { HttpErrorResponse } from '@angular/common/http';
 import swal from 'sweetalert2';
 
@@ -8,6 +9,7 @@ import { AlertasService } from '../../../services/alertas/alertas.service';
 import { LoginService } from '../../../services/login/login.service';
 import { OrdenResumen, FILTROS_ORDEN, ETIQUETA_ORDEN, BADGE_ORDEN } from '../../../model/recepcion-bodega';
 import { ResultadoGenerarOrdenes } from '../../../model/recepcion-bodega';
+import { RecepcionesHistorialDialogoComponent } from '../recepciones-historial/recepciones-historial-dialogo.component';
 import { mostrarErrorBodega } from '../../solicitudes-bodega/solicitudes-bodega.errores';
 
 // RF-BOD-04: órdenes de compra para confirmar recepción (por defecto, las que están por recibir)
@@ -32,7 +34,8 @@ export class OrdenesCompraListaComponent implements OnInit {
     private recepcionService: RecepcionBodegaService,
     private alertas: AlertasService,
     private loginService: LoginService,
-    private router: Router
+    private router: Router,
+    private dialog: MatDialog
   ) {}
 
   ngOnInit() {
@@ -67,6 +70,11 @@ export class OrdenesCompraListaComponent implements OnInit {
 
   ver(id: number) {
     this.router.navigate(['/bodega/ordenes-compra', id]);
+  }
+
+  // Historial de recepciones (quién, motivos de parcial, documentos y rechazos) con el formato de app-historial
+  historial(o: OrdenResumen): void {
+    this.dialog.open(RecepcionesHistorialDialogoComponent, { width: '760px', maxWidth: '95vw', data: { ordenId: o.id } });
   }
 
   // RF-BOD-03: crea una OC BORRADOR por proveedor con los faltantes de la lista de compra

@@ -58,6 +58,9 @@
                       <button *ngIf="o.estado !== 'BORRADOR'" mat-raised-button type="button" matTooltip="Ver / Recibir" class="btn btn-info btn-round" (click)="ver(o.id)">
                         <i class="material-icons">remove_red_eye</i>
                       </button>
+                      <button *ngIf="o.estado === 'RECIBIDA_PARCIAL' || o.estado === 'RECIBIDA'" mat-raised-button type="button" matTooltip="Ver quién recibió y cuándo" class="btn btn-info btn-round" (click)="historial(o)">
+                        <i class="material-icons">history</i>
+                      </button>
                       <button *ngIf="o.estado === 'BORRADOR'" mat-raised-button type="button" matTooltip="Editar Orden" class="btn btn-warning btn-round" (click)="ver(o.id)">
                         <i class="material-icons">edit</i>
                       </button>

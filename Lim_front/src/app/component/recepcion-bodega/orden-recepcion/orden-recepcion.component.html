@@ -82,10 +82,16 @@
                 </div>
                 <div class="col-md-6">
                   <mat-form-field class="example-full-width">
-                    <input matInput placeholder="Observación" name="observacion" maxlength="255" [(ngModel)]="documento.observacion">
+                    <input matInput name="observacion" maxlength="255" [(ngModel)]="documento.observacion"
+                      [placeholder]="totalPendienteTras > 0 ? 'Motivo recepción parcial *' : 'Observación'" [required]="totalPendienteTras > 0">
                   </mat-form-field>
                 </div>
                 <div class="col-12"><small class="text-danger" *ngIf="errorDocumento()">{{ errorDocumento() }}</small></div>
+                <div class="col-12" *ngIf="totalPendienteTras > 0">
+                  <small [class]="errorObservacion() ? 'text-danger' : 'text-warning'">
+                    Recepción parcial: quedarán {{ totalPendienteTras }} unidad(es) pendientes.{{ errorObservacion() ? ' Indique el motivo.' : '' }}
+                  </small>
+                </div>
               </div>
 
               <div class="table-responsive" *ngIf="!esBorrador">
@@ -176,6 +182,7 @@
                         <th class="text-left">N°</th>
                         <th class="text-left">Fecha</th>
                         <th class="text-left">Documento</th>
+                        <th class="text-left">Usuario</th>
                         <th class="text-left">Producto</th>
                         <th class="text-right">Cantidad</th>
                         <th class="text-right">Rechazado</th>
@@ -193,6 +200,7 @@
                               <br *ngIf="r.observacion" /><small *ngIf="r.observacion">{{ r.observacion }}</small>
                             </span>
                           </td>
+                          <td class="text-left">{{ primera ? (r.usuario || '—') : '' }}</td>
                           <td class="text-left">{{ li.producto || ('Producto ' + li.producto_id) }}</td>
                           <td class="text-right">{{ li.cantidad | number:'1.0-0' }}</td>
                           <td class="text-right">
