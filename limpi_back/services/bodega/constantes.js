@@ -29,7 +29,7 @@ module.exports = {
   CATEGORIAS_PRODUCTO,
   // Etiqueta para la UI (Jira SCRUM-8: Pendiente / En proceso / Entregada).
   ETIQUETA_ESTADO: {
-    PENDIENTE: 'Pendiente',
+    PENDIENTE: 'Por aprobar',
     PARCIAL: 'En proceso',
     LISTA_ENTREGA: 'En proceso',
     ENTREGADA: 'Entregada',

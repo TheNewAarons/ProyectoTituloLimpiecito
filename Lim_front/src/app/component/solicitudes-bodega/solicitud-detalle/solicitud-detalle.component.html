@@ -66,9 +66,14 @@
               <app-entrega-solicitud [solicitud]="solicitud" (entregada)="cargar()"></app-entrega-solicitud>
             </div>
           </div>
-          <div class="card-footer" *ngIf="!loading && solicitud && acciones.puede_anular">
+          <div class="card-footer" *ngIf="!loading && solicitud && (acciones.puede_anular || acciones.puede_aprobar)">
             <div class="row w-100">
               <div class="col-12 text-right">
+                <button *ngIf="acciones.puede_aprobar" mat-raised-button type="button" class="btn btn-success mb-2 mr-2"
+                  [disabled]="enviando" matTooltip="Aprobar Solicitud" (click)="aprobar()">
+                  <span class="btn-label"><i class="material-icons">check</i></span>
+                  Aprobar
+                </button>
                 <button *ngIf="acciones.puede_anular" mat-raised-button type="button" class="btn btn-danger mb-2"
                   [disabled]="enviando" matTooltip="Anular Solicitud" (click)="anular()">
                   <span class="btn-label"><i class="material-icons">close</i></span>
