@@ -73,7 +73,7 @@ export const ROUTES: RouteInfo[] = [
     excluir: [ARCHIVO, LVL_APP],
     children: [
       { path: 'inicio', title: 'Inicio Bodega', ab: 'IB', roles: ADMIN_OPS }, // RF-BOD-05: entrada del módulo
-      { path: 'producto', title: 'Producto EPP ', ab: 'P' },
+      { path: 'producto', title: 'Productos / EPP', ab: 'P' },
       { path: 'solicitudes', title: 'Solicitudes', ab: 'So', roles: ADMIN_OPS }, // RF-BOD-01
       { path: 'ordenes-compra', title: 'Órdenes De Compra', ab: 'OC', roles: ADMIN_OPS }, // RF-BOD-04
       { path: 'proveedores', title: 'Proveedores', ab: 'Pv', roles: ADMIN_OPS }, // RF-BOD-03
