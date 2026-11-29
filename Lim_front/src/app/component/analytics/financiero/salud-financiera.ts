@@ -50,16 +50,53 @@ export function runwayActual(puntos: PuntoTendencia[]): Runway | null {
   return null;
 }
 
-/** Ingresos y egresos indexados (base 100 = primer mes con ambos > 0); null antes de la base. */
+const VENTANA_INDICE = 3; // meses promediados al inicio y al final del rango (suaviza meses atípicos o incompletos)
+
+const conMovimiento = (puntos: PuntoTendencia[]): PuntoTendencia[] =>
+  puntos.filter((p: PuntoTendencia): boolean => p.ingresos > 0 && p.egresos > 0);
+const promedio = (ps: PuntoTendencia[], v: (p: PuntoTendencia) => number): number =>
+  ps.reduce((acc: number, p: PuntoTendencia): number => acc + v(p), 0) / ps.length;
+const etiquetaVentana = (ps: PuntoTendencia[]): string => ps[0].periodo + ' a ' + ps[ps.length - 1].periodo;
+
+/** Ingresos y egresos indexados: 100 = promedio de los primeros 3 meses con ambos > 0; null antes de la base. */
 export function indexados(puntos: PuntoTendencia[]): { ingresos: Serie; egresos: Serie; base: string | null } {
-  const b = puntos.find((p: PuntoTendencia): boolean => p.ingresos > 0 && p.egresos > 0);
-  const idx = b ? puntos.indexOf(b) : -1;
-  const serie = (v: (p: PuntoTendencia) => number): Array<number | null> =>
-    puntos.map((p: PuntoTendencia, i: number): number | null => b && i >= idx ? Math.round(v(p) / v(b) * 1000) / 10 : null);
+  const m = conMovimiento(puntos);
+  if (m.length < VENTANA_INDICE) {
+    const vacia = puntos.map((): null => null);
+    return { ingresos: vacia, egresos: vacia, base: null };
+  }
+  const base = m.slice(0, VENTANA_INDICE);
+  const idx = puntos.indexOf(base[0]);
+  const serie = (v: (p: PuntoTendencia) => number): Serie => {
+    const ref = promedio(base, v);
+    return puntos.map((p: PuntoTendencia, i: number): number | null => i >= idx ? Math.round(v(p) / ref * 1000) / 10 : null);
+  };
   return {
     ingresos: serie((p: PuntoTendencia): number => p.ingresos),
     egresos: serie((p: PuntoTendencia): number => p.egresos),
-    base: b ? b.periodo : null
+    base: etiquetaVentana(base)
+  };
+}
+
+export interface Crecimiento {
+  ingresosPct: number;
+  egresosPct: number;
+  base: string;
+  reciente: string;
+}
+
+/** Crecimiento % del promedio de los últimos 3 meses vs los primeros 3 (meses con ingresos y egresos); null con menos de 6. */
+export function crecimiento(puntos: PuntoTendencia[]): Crecimiento | null {
+  const m = conMovimiento(puntos);
+  if (m.length < VENTANA_INDICE * 2) { return null; }
+  const ini = m.slice(0, VENTANA_INDICE);
+  const fin = m.slice(-VENTANA_INDICE);
+  const pct = (v: (p: PuntoTendencia) => number): number => (promedio(fin, v) / promedio(ini, v) - 1) * 100;
+  return {
+    ingresosPct: pct((p: PuntoTendencia): number => p.ingresos),
+    egresosPct: pct((p: PuntoTendencia): number => p.egresos),
+    base: etiquetaVentana(ini),
+    reciente: etiquetaVentana(fin)
   };
 }
 
@@ -71,6 +108,7 @@ function ultimo(valores: Array<number | null>): number | null {
 }
 
 const uno = (n: number): string => n.toLocaleString('es-CL', { maximumFractionDigits: 1 });
+const conSigno = (n: number): string => (n > 0 ? '+' : '') + uno(n);
 
 /** Frases accionables para el rango; vacío si no hay datos suficientes. */
 export function diagnosticos(puntos: PuntoTendencia[]): Diagnostico[] {
@@ -89,15 +127,13 @@ export function diagnosticos(puntos: PuntoTendencia[]): Diagnostico[] {
         ' Revisar precios o costos.' }
       : { tipo: 'success', texto: 'Margen del último mes con ingresos: ' + uno(m) + ' %, sobre la meta de ' + META_MARGEN_PCT + ' %.' });
   }
-  const ix = indexados(puntos);
-  const ii = ultimo(ix.ingresos);
-  const ie = ultimo(ix.egresos);
-  if (ix.base && ii !== null && ie !== null && ii !== 100) {
-    const brecha = ie - ii;
-    out.push(brecha > 0
-      ? { tipo: 'warning', texto: 'Desde ' + ix.base + ' los egresos crecieron ' + uno(brecha) + ' puntos más que los ingresos:' +
-        ' los costos escalan más rápido que las ventas.' }
-      : { tipo: 'success', texto: 'Desde ' + ix.base + ' los ingresos crecieron al menos al ritmo de los egresos.' });
+  const c = crecimiento(puntos);
+  if (c) {
+    const detalle = 'Ingresos ' + conSigno(c.ingresosPct) + ' % y egresos ' + conSigno(c.egresosPct) + ' % (promedio ' + c.reciente +
+      ' vs ' + c.base + ')';
+    out.push(c.egresosPct > c.ingresosPct
+      ? { tipo: 'warning', texto: detalle + ': los costos crecen más rápido que las ventas.' }
+      : { tipo: 'success', texto: detalle + ': las ventas crecen al menos al ritmo de los costos.' });
   }
   return out;
 }

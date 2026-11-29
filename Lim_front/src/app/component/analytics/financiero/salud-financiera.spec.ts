@@ -1,5 +1,5 @@
 import { PuntoTendencia } from '../../../model/analytics';
-import { diagnosticos, indexados, margenes, runwayActual, serieRunway } from './salud-financiera';
+import { crecimiento, diagnosticos, indexados, margenes, runwayActual, serieRunway } from './salud-financiera';
 
 const p = (periodo: string, ingresos: number, egresos: number, saldo: number | null): PuntoTendencia =>
   ({ periodo: periodo, ingresos: ingresos, egresos: egresos, utilidad: ingresos - egresos, saldo: saldo });
@@ -25,16 +25,31 @@ describe('salud-financiera', () => {
     expect(runwayActual([])).toBeNull();
   });
 
-  it('indexados con base en el primer mes con ingresos y egresos', () => {
-    const ix = indexados([p('2026-01', 0, 0, null), p('2026-02', 1000, 500, 1), p('2026-03', 1100, 600, 1)]);
-    expect(ix.base).toBe('2026-02');
-    expect(ix.ingresos).toEqual([null, 100, 110]);
-    expect(ix.egresos).toEqual([null, 100, 120]);
+  it('indexados: 100 = promedio de los primeros 3 meses con ingresos y egresos', () => {
+    const ix = indexados([p('2026-01', 0, 0, null), p('2026-02', 900, 100, 1), p('2026-03', 1000, 500, 1),
+      p('2026-04', 1100, 900, 1), p('2026-05', 1500, 1000, 1)]);
+    expect(ix.base).toBe('2026-02 a 2026-04');
+    expect(ix.ingresos).toEqual([null, 90, 100, 110, 150]); // base ingresos 1000
+    expect(ix.egresos).toEqual([null, 20, 100, 180, 200]); // base egresos 500: un mes bajo ya no infla el índice
+    expect(indexados(puntos.slice(0, 2)).base).toBeNull();
   });
 
-  it('diagnósticos: alerta de runway, margen y costos que crecen más que ventas', () => {
+  it('crecimiento %: promedio últimos 3 vs primeros 3; null con menos de 6 meses', () => {
+    const serie = ['01', '02', '03', '04', '05', '06'].map((m, i) => p('2026-' + m, 1000 + (i >= 3 ? 100 : 0), 500 + (i >= 3 ? 250 : 0), 1));
+    const c = crecimiento(serie);
+    expect(c.ingresosPct).toBeCloseTo(10, 5);
+    expect(c.egresosPct).toBeCloseTo(50, 5);
+    expect(c.base).toBe('2026-01 a 2026-03');
+    expect(c.reciente).toBe('2026-04 a 2026-06');
+    expect(crecimiento(serie.slice(0, 5))).toBeNull();
+    const d = diagnosticos(serie);
+    expect(d[d.length - 1].tipo).toBe('warning');
+    expect(d[d.length - 1].texto).toContain('Ingresos +10 % y egresos +50 %');
+  });
+
+  it('diagnósticos: alerta de runway y margen (sin crecimiento con menos de 6 meses)', () => {
     const d = diagnosticos(puntos);
-    expect(d.length).toBe(3);
+    expect(d.length).toBe(2);
     expect(d.every((x) => x.tipo === 'warning')).toBe(true);
     expect(d[0].texto).toContain('1,8 meses');
   });

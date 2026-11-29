@@ -100,7 +100,7 @@
                 <app-grafico tipo="line" titulo="Margen % mensual" [etiquetas]="etiquetas" [series]="seriesMargen"></app-grafico>
               </div>
             </div>
-            <app-grafico *ngIf="baseIndice" tipo="line" titulo="Crecimiento de ingresos vs egresos (base {{ baseIndice }} = 100)" [etiquetas]="etiquetas" [series]="seriesIndexadas"></app-grafico>
+            <app-grafico *ngIf="baseIndice" tipo="line" titulo="Crecimiento de ingresos vs egresos (100 = promedio {{ baseIndice }})" [etiquetas]="etiquetas" [series]="seriesIndexadas"></app-grafico>
           </div>
         </div>
       </div>
