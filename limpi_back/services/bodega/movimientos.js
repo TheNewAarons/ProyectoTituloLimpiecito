@@ -8,6 +8,7 @@ const Op = require('sequelize').Op;
 const Movimiento = require('../../modelos/sistema_bodega/Movimiento_bodega');
 const Producto = require('../../modelos/sistema_base/Producto');
 const AppError = require('../../libs/app-error');
+const { nombresDeUsuarios, quien } = require('../auditoria/quien');
 
 const ZONA = 'America/Santiago';
 
@@ -57,10 +58,11 @@ async function listar(filtros) {
   const productos = ids.length
     ? (await Producto.findAll({ where: { id: { [Op.in]: ids } }, attributes: ['id', 'nombre'] })).reduce((acc, p) => { acc[p.id] = p.nombre; return acc; }, {})
     : {};
+  const nombres = await nombresDeUsuarios(r.rows);
   return {
     data: r.rows.map((m) => Object.assign({
       id: m.id, producto_id: m.producto_id, producto: productos[m.producto_id] || null, tipo: m.tipo, cantidad: m.cantidad,
-      referencia_tipo: m.referencia_tipo, referencia_id: m.referencia_id, contexto_usuario: m.contexto_usuario, usuario_id: m.usuario_id, created_at: m.created_at
+      referencia_tipo: m.referencia_tipo, referencia_id: m.referencia_id, contexto_usuario: m.contexto_usuario, usuario_id: m.usuario_id, usuario: quien(m, nombres).nombre, created_at: m.created_at
     }, saldo(m))),
     meta: { page: filtros.page, limit: filtros.limit, total: r.count }
   };
@@ -93,6 +95,7 @@ async function kardex(productoId, filtros) {
     Movimiento.findAndCountAll({ where: where, order: [['id', 'ASC']], limit: filtros.limit, offset: (filtros.page - 1) * filtros.limit }),
     Movimiento.findOne({ where: { producto_id: productoId, stock_resultante: { [Op.ne]: null } }, order: [['id', 'DESC']] })
   ]);
+  const nombres = await nombresDeUsuarios(r.rows);
   const stockKardex = ultimo ? Number(ultimo.stock_resultante) : null;
   const valor = ultimo ? Number(ultimo.valor_saldo_resultante) : null;
   return {
@@ -104,7 +107,7 @@ async function kardex(productoId, filtros) {
         // false: productos.stock se modificó fuera del kardex; el próximo movimiento deja un AJUSTE de descuadre
         cuadrado: stockKardex === null ? null : stockKardex === Number(producto.stock || 0)
       },
-      movimientos: r.rows.map((m) => Object.assign({ id: m.id, tipo: m.tipo, cantidad: m.cantidad, referencia_tipo: m.referencia_tipo, referencia_id: m.referencia_id, contexto_usuario: m.contexto_usuario, usuario_id: m.usuario_id, created_at: m.created_at }, saldo(m)))
+      movimientos: r.rows.map((m) => Object.assign({ id: m.id, tipo: m.tipo, cantidad: m.cantidad, referencia_tipo: m.referencia_tipo, referencia_id: m.referencia_id, contexto_usuario: m.contexto_usuario, usuario_id: m.usuario_id, usuario: quien(m, nombres).nombre, created_at: m.created_at }, saldo(m)))
     },
     meta: { page: filtros.page, limit: filtros.limit, total: r.count }
   };
