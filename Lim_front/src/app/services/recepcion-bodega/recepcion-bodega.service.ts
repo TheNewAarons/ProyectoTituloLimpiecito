@@ -135,6 +135,11 @@ export class RecepcionBodegaService {
     return this.http.get<RespuestaBodega<Proveedor[]>>(this.url_bodega + '/proveedores', { headers: this.obtenerCabeceras(), params: params });
   }
 
+  //ASIGNA (O QUITA CON null) EL PROVEEDOR DE UN PRODUCTO. VALIDA ROL, PROVEEDOR ACTIVO Y AUDITA
+  asignarProveedorProducto(productoId: number, proveedorId: number | null): Observable<RespuestaBodega<ProductoOc>> {
+    return this.http.patch<RespuestaBodega<ProductoOc>>(this.url_bodega + '/productos/' + productoId + '/proveedor', { proveedor_id: proveedorId }, { headers: this.obtenerCabeceras() });
+  }
+
   crearProveedor(datos: DatosProveedor): Observable<RespuestaBodega<Proveedor>> {
     return this.http.post<RespuestaBodega<Proveedor>>(this.url_bodega + '/proveedores', datos, { headers: this.obtenerCabeceras() });
   }

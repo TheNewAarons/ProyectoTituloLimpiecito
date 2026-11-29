@@ -221,6 +221,12 @@
               <mat-option value="EPP">EPP</mat-option>
             </mat-select>
           </mat-form-field>
+          <mat-form-field class="example-full-width" *ngIf="proveedores.length">
+            <mat-select placeholder="Proveedor (opcional)" name="proveedor" [(ngModel)]="proveedorId">
+              <mat-option [value]="null">Sin proveedor</mat-option>
+              <mat-option *ngFor="let p of proveedores" [value]="p.id">{{ p.nombre }}</mat-option>
+            </mat-select>
+          </mat-form-field>
           <mat-form-field class="example-full-width">
             <input
               matInput
@@ -295,6 +301,13 @@
             <mat-select placeholder="Categoría" name="categoria1" [(ngModel)]="productoEdit.categoria" required>
               <mat-option value="INSUMO">Insumo</mat-option>
               <mat-option value="EPP">EPP</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field class="example-full-width" *ngIf="proveedores.length">
+            <mat-select placeholder="Proveedor (opcional)" name="proveedor1" [(ngModel)]="proveedorEditId">
+              <mat-option [value]="null">Sin proveedor</mat-option>
+              <mat-option *ngIf="proveedorEditInactivo()" [value]="proveedorEditOriginal">Proveedor actual (inactivo)</mat-option>
+              <mat-option *ngFor="let p of proveedores" [value]="p.id">{{ p.nombre }}</mat-option>
             </mat-select>
           </mat-form-field>
           <mat-form-field class="example-full-width">
