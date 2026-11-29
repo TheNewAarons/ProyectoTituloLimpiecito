@@ -129,7 +129,7 @@ VARCHAR y no ENUM para que RF-BOD-02/04 no necesiten cambiar la columna. Constan
 
 - **Supervisor = `trabajadores`, no `acceso_trabajadores`.** El login real de supervisores es `POST /acces_laboral/login` (tabla `accesos_laborales`, `tipo = 1` "Trabajador y Supervisor"); su token trae el `id` de `trabajadores` y `tipo_acceso`, sin `roleId`. `acceso_trabajadores` ni siquiera declara `id` en su modelo.
 - **Centros permitidos del supervisor:** sus filas en `centro_costo_trabajadores` con centro abierto (`centro_costos.estado = 1`). Si es uno solo, la UI lo preselecciona.
-- **Productos solicitables:** `productos` con `estado = 1`, sin `stock` ni `precio` (regla 6). No se filtra por `productos.tipo` porque no está documentado qué valor es EPP o insumo SEO/BP; la columna `categoria` de la spec queda para RF-BOD-02.
+- **Productos solicitables:** `productos` con `estado = 1`, sin `stock` ni `precio` (regla 6). No se usa `productos.tipo` (significado no documentado). La clasificación va en `productos.categoria` (`INSUMO` | `EPP`, DEFAULT `INSUMO`, migración `20261128120000`), editable en el mantenedor de productos; la solicitud sigue siendo una sola, pero el formulario y el detalle muestran los productos en dos secciones (EPP e Insumos). Límite: 100 unidades por producto y 100 productos por solicitud.
 - **Cruce inmediato (regla 7):** lo implementa RF-BOD-02. RF-BOD-01 deja la solicitud en `PENDIENTE` con `cantidad_faltante = NULL`.
 - **Anulación:** hoy sólo exige `PENDIENTE`; la condición "sin orden de compra enviada" se agrega cuando exista RF-BOD-03.
 

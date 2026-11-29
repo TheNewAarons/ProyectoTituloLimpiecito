@@ -54,6 +54,7 @@
                       <tr>
                         <th>Nombre</th>
                         <th>Descripción</th>
+                        <th>Categoría</th>
                         <th>Precio Costo</th>
                         <th>Cantidad</th>
                         <th class="text-right">Acciones</th>
@@ -63,6 +64,7 @@
                       <tr *ngFor="let producto of productos | slice: (page - 1) * pageSize:(page - 1) * pageSize + pageSize">
                         <td>{{ producto.nombre }}</td>
                         <td>{{ producto.descripcion }}</td>
+                        <td>{{ producto.categoria === 'EPP' ? 'EPP' : 'Insumo' }}</td>
                         <td>
                           {{ producto.precio | currency: 'USD':'symbol':'1.0' }}
                         </td>
@@ -127,6 +129,7 @@
                       <tr>
                         <th>Nombre</th>
                         <th>Descripción</th>
+                        <th>Categoría</th>
                         <th>Precio Costo</th>
                         <th>Cantidad</th>
                         <th class="text-right">Acciones</th>
@@ -136,6 +139,7 @@
                       <tr *ngFor="let productoInactivo of productosInactivos | slice: (page1 - 1) * pageSize1:(page1 - 1) * pageSize1 + pageSize1">
                         <td>{{ productoInactivo.nombre }}</td>
                         <td>{{ productoInactivo.descripcion }}</td>
+                        <td>{{ productoInactivo.categoria === 'EPP' ? 'EPP' : 'Insumo' }}</td>
                         <td>
                           {{ productoInactivo.precio | currency: 'USD':'symbol':'1.0' }}
                         </td>
@@ -212,6 +216,12 @@
             <input matInput placeholder="Descripción" name="descripcion" #descripcion="ngModel" [(ngModel)]="producto.descripcion" type="text" />
           </mat-form-field>
           <mat-form-field class="example-full-width">
+            <mat-select placeholder="Categoría" name="categoria" [(ngModel)]="producto.categoria" required>
+              <mat-option value="INSUMO">Insumo</mat-option>
+              <mat-option value="EPP">EPP</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field class="example-full-width">
             <input
               matInput
               placeholder="Stock"
@@ -280,6 +290,12 @@
               [(ngModel)]="productoEdit.descripcion"
               type="text"
             />
+          </mat-form-field>
+          <mat-form-field class="example-full-width">
+            <mat-select placeholder="Categoría" name="categoria1" [(ngModel)]="productoEdit.categoria" required>
+              <mat-option value="INSUMO">Insumo</mat-option>
+              <mat-option value="EPP">EPP</mat-option>
+            </mat-select>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input

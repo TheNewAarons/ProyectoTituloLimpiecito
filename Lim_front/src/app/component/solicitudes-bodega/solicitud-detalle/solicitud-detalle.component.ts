@@ -6,7 +6,7 @@ import swal from 'sweetalert2';
 import { SolicitudBodegaService } from '../../../services/solicitud-bodega/solicitud-bodega.service';
 import { AlertasService } from '../../../services/alertas/alertas.service';
 import { LoginService } from '../../../services/login/login.service';
-import { SolicitudBodega, AccionesSolicitud, BADGE_ESTADO, RespuestaBodega } from '../../../model/solicitud-bodega';
+import { SolicitudBodega, AccionesSolicitud, BADGE_ESTADO, RespuestaBodega, ItemSolicitud, CategoriaProducto, SECCIONES_CATEGORIA } from '../../../model/solicitud-bodega';
 import { mostrarErrorBodega } from '../solicitudes-bodega.errores';
 
 // RF-BOD-01: detalle con ítems; anulación según meta.acciones (lo decide el backend)
@@ -19,6 +19,7 @@ export class SolicitudDetalleComponent implements OnInit {
   solicitud: SolicitudBodega = null;
   acciones: AccionesSolicitud = { puede_anular: false };
   badge = BADGE_ESTADO;
+  readonly secciones = SECCIONES_CATEGORIA;
   loading = false;
   enviando = false;
 
@@ -86,6 +87,11 @@ export class SolicitudDetalleComponent implements OnInit {
         }
       );
     });
+  }
+
+  itemsDe(categoria: CategoriaProducto): ItemSolicitud[] {
+    // Sin categoría (producto inexistente) se muestra en Insumos, el valor por defecto de productos.categoria
+    return (this.solicitud.items || []).filter((i) => (i.categoria || 'INSUMO') === categoria);
   }
 
   volver() {

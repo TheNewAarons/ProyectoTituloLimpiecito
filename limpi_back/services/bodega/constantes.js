@@ -20,9 +20,13 @@ const TIPOS_MOVIMIENTO = {
   ENTRADA_MANUAL: 'ENTRADA_MANUAL'
 };
 
+// productos.categoria (VARCHAR validado aquí); separa las secciones de la solicitud.
+const CATEGORIAS_PRODUCTO = ['INSUMO', 'EPP'];
+
 module.exports = {
   ESTADOS_SOLICITUD,
   TIPOS_MOVIMIENTO,
+  CATEGORIAS_PRODUCTO,
   // Etiqueta para la UI (Jira SCRUM-8: Pendiente / En proceso / Entregada).
   ETIQUETA_ESTADO: {
     PENDIENTE: 'Pendiente',
