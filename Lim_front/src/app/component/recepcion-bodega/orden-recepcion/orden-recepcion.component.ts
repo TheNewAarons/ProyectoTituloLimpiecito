@@ -322,10 +322,11 @@ export class OrdenRecepcionComponent implements OnInit {
   }
 
   verSolicitud(id: number) {
-    this.router.navigate(['/bodega/solicitudes', id]);
+    this.router.navigate(['/bodega/solicitudes', id], { state: { volver: this.router.url } });
   }
 
-  volver() {
-    this.router.navigate(['/bodega/ordenes-compra']);
+  volver(): void {
+    // Vuelve a la pantalla de origen si la pasó en state (p. ej. Inicio Bodega); si no, a la lista
+    this.router.navigateByUrl((history.state && history.state.volver) || '/bodega/ordenes-compra');
   }
 }

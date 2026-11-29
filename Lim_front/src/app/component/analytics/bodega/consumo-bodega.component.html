@@ -7,7 +7,7 @@
             <div class="card-icon"><i class="material-icons">inventory_2</i></div>
             <h4 class="card-title">Consumo de bodega <small>{{ desde }} a {{ hasta }}</small></h4>
             <br />
-            <button mat-raised-button type="button" matTooltip="Volver a Analytics" class="btn btn-rose btn-sm" routerLink="/analytics/inicio" [queryParams]="{ desde: desde, hasta: hasta }">
+            <button mat-raised-button type="button" matTooltip="Volver" class="btn btn-rose btn-sm" (click)="volver()">
               <span class="btn-label"><i class="material-icons">arrow_back</i></span>
               Volver
             </button>
