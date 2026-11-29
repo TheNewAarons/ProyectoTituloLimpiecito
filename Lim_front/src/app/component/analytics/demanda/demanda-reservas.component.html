@@ -1,5 +1,13 @@
 <div class="main-content">
   <div class="container-fluid">
+    <div class="avisos-flotantes" *ngIf="datos?.proyeccion.disponible && datos.proyeccion.alertas.length && pestana !== 2 && !alertaCerrada">
+      <div class="alert alert-warning alert-with-icon">
+        <button type="button" class="close" aria-label="Cerrar" (click)="alertaCerrada = true"><i class="material-icons">close</i></button>
+        <i class="material-icons" data-notify="icon">event_busy</i>
+        <span>{{ datos.proyeccion.alertas.length }} {{ datos.proyeccion.alertas.length === 1 ? 'día' : 'días' }} sin cupos suficientes en las próximas 4 semanas.
+        <a href="javascript:void(0)" (click)="cambiarPestana(2)">Ver proyección</a></span>
+      </div>
+    </div>
     <div class="row">
       <div class="col-md-12">
         <div class="card">

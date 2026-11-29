@@ -13,9 +13,11 @@ import { nuevaPaginacion } from '../../paginacion/paginacion';
 // RF-BI-02: Rentabilidad por cliente / centro de costo. Rango por defecto: últimos 3 meses. El detalle se abre en la misma página.
 @Component({
   selector: 'app-rentabilidad',
-  templateUrl: './rentabilidad.component.html'
+  templateUrl: './rentabilidad.component.html',
+  styleUrls: ['../inicio/analytics-inicio.component.css'] // reusa estilo de avisos flotantes del inicio
 })
 export class RentabilidadComponent implements OnInit, OnDestroy {
+  alertaCerrada = false;
   // AUT-024 (revisión): paginación de las listas que crecen con el uso
   pagFilas = nuevaPaginacion();
   pagPeriodos = nuevaPaginacion();

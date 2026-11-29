@@ -19,10 +19,14 @@
                 <small class="text-muted">Utilidad y saldo son del mes "hasta"; proyección, liquidaciones, por cobrar y por pagar muestran el estado actual. El gráfico muestra todo el rango.</small>
               </div>
             </div>
-            <div class="alert alert-warning" *ngIf="resumen?.alerta_utilidad.activa">
-              Alerta de utilidad baja
-              ({{ resumen.alerta_utilidad.motivo === 'UTILIDAD_REAL_BAJA' ? 'utilidad real del mes' : 'utilidad proyectada' }}
-              bajo el umbral de {{ resumen.alerta_utilidad.umbral | currency:'CLP':'symbol':'1.0-0' }}).
+            <div class="avisos-flotantes" *ngIf="resumen?.alerta_utilidad.activa && !alertaCerrada">
+              <div class="alert alert-warning alert-with-icon">
+                <button type="button" class="close" aria-label="Cerrar" (click)="alertaCerrada = true"><i class="material-icons">close</i></button>
+                <i class="material-icons" data-notify="icon">trending_down</i>
+                <span>Alerta de utilidad baja
+                ({{ resumen.alerta_utilidad.motivo === 'UTILIDAD_REAL_BAJA' ? 'utilidad real del mes' : 'utilidad proyectada' }}
+                bajo el umbral de {{ resumen.alerta_utilidad.umbral | currency:'CLP':'symbol':'1.0-0' }}).</span>
+              </div>
             </div>
             <div class="row">
               <div class="col-12 col-sm-6 col-lg-4">
