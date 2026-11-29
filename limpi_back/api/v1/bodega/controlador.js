@@ -8,7 +8,7 @@ const servicio = require('../../../services/bodega/solicitudes');
 const { ESTADOS_SOLICITUD: E, ROL_BODEGA_ADMIN_NOMBRES } = require('../../../services/bodega/constantes');
 
 const MAX_ITEMS = 100;
-const MAX_CANTIDAD = 100000;
+const MAX_CANTIDAD = 100;
 const MAX_TEXTO = 500;
 const LIMIT_DEFECTO = 20;
 const LIMIT_MAX = 100;

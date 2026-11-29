@@ -21,7 +21,7 @@ interface LineaSolicitud {
   styleUrls: ['../solicitudes-bodega.css']
 })
 export class SolicitudNuevaComponent implements OnInit {
-  static readonly MAX_CANTIDAD = 100000;
+  static readonly MAX_CANTIDAD = 100;
 
   productos: ProductoSolicitable[] = [];
   centros: CentroPermitido[] = [];
