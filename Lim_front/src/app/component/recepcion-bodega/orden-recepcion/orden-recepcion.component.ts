@@ -125,13 +125,25 @@ export class OrdenRecepcionComponent implements OnInit {
     return numero.length > 50 ? 'El número admite hasta 50 caracteres' : '';
   }
 
+  //UNIDADES QUE QUEDAN PENDIENTES TRAS ESTA RECEPCION (> 0 = RECEPCION PARCIAL)
+  get totalPendienteTras(): number {
+    return this.orden ? this.orden.items.reduce((a, l) =>
+      a + Math.max(l.pendiente - (Number(this.cantidades[l.item_id]) || 0) - this.rechazada(l.item_id), 0), 0) : 0;
+  }
+
+  //RECEPCION PARCIAL: EL MOTIVO (OBSERVACION) ES OBLIGATORIO (EL BACKEND VUELVE A VALIDAR)
+  errorObservacion(): string {
+    return this.totalPendienteTras > 0 && !(this.documento.observacion || '').trim()
+      ? 'Recepción parcial: indique el motivo' : '';
+  }
+
   get totalARecibir(): number {
     return this.orden ? this.orden.items.reduce((a, l) => a + (Number(this.cantidades[l.item_id]) || 0), 0) : 0;
   }
 
   puedeConfirmar(): boolean {
     return !!this.orden && this.orden.recibible && !this.enviando && this.totalARecibir + this.totalRechazado > 0
-      && !this.errorDocumento()
+      && !this.errorDocumento() && !this.errorObservacion()
       && this.orden.items.every((l) => l.pendiente === 0
         || (!this.errorLinea(l.item_id, l.pendiente) && !this.errorCosto(l.item_id) && !this.errorRechazo(l.item_id)));
   }
@@ -160,7 +172,8 @@ export class OrdenRecepcionComponent implements OnInit {
     swal.fire({
       title: '¿Confirmar recepción?',
       text: 'Se sumarán ' + this.totalARecibir + ' unidades al stock y se asignarán a las solicitudes pendientes más antiguas.'
-        + (this.totalRechazado ? ' Se registrarán ' + this.totalRechazado + ' unidades rechazadas (no entran al stock).' : ''),
+        + (this.totalRechazado ? ' Se registrarán ' + this.totalRechazado + ' unidades rechazadas (no entran al stock).' : '')
+        + (this.totalPendienteTras ? ' Quedarán ' + this.totalPendienteTras + ' unidades pendientes. Motivo: ' + documento.observacion + '.' : ''),
       icon: 'question',
       showCancelButton: true,
       buttonsStyling: false,

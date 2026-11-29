@@ -14,6 +14,7 @@ const Proveedor = require('../../modelos/sistema_bodega/Proveedor');
 const Producto = require('../../modelos/sistema_base/Producto');
 const Recepcion_compra = require('../../modelos/sistema_bodega/Recepcion_compra');
 const Recepcion_item = require('../../modelos/sistema_bodega/Recepcion_item');
+const { nombresDeUsuarios, quien } = require('../auditoria/quien');
 
 const porId = (filas) => filas.reduce((m, f) => { m[f.id] = f; return m; }, {});
 const numeroONulo = (v) => v === null || v === undefined ? null : Number(v);
@@ -53,6 +54,9 @@ async function detalleRecepcion(id) {
   const lineasRecepcion = recepciones.length
     ? await Recepcion_item.findAll({ where: { recepcion_id: { [Op.in]: recepciones.map((r) => r.id) } }, order: [['id', 'ASC']] })
     : [];
+  // quien registró la recepción: created_by + contexto_usuario (historicas pueden venir sin autor)
+  const autores = recepciones.map((r) => ({ usuario_id: r.created_by, contexto_usuario: r.contexto_usuario }));
+  const nombres = await nombresDeUsuarios(autores);
   return {
     id: orden.id, estado: orden.estado, proveedor: proveedor ? proveedor.nombre : null, enviada_at: orden.enviada_at,
     recibible: orden.estado === 'ENVIADA' || orden.estado === 'RECIBIDA_PARCIAL',
@@ -62,9 +66,10 @@ async function detalleRecepcion(id) {
       cantidad_rechazada: Number(l.cantidad_rechazada || 0), pendiente: pendiente(l),
       costo_unitario: numeroONulo(l.costo_unitario)
     })),
-    recepciones: recepciones.map((r) => ({
+    recepciones: recepciones.map((r, i) => ({
       id: r.id, fecha_recepcion: r.fecha_recepcion, documento_tipo: r.documento_tipo, documento_numero: r.documento_numero,
       observacion: r.observacion, estado: r.estado, historica: Boolean(r.historica),
+      usuario: r.created_by ? quien(autores[i], nombres).nombre : null,
       items: lineasRecepcion.filter((li) => li.recepcion_id === r.id).map((li) => ({
         item_id: li.orden_item_id, producto_id: li.producto_id, producto: productos[li.producto_id] ? productos[li.producto_id].nombre : null,
         cantidad: Number(li.cantidad), costo_unitario: numeroONulo(li.costo_unitario),

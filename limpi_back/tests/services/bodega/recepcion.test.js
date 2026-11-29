@@ -27,6 +27,7 @@ const solicitudes = require('../../../services/bodega/solicitudes');
 
 const ADMIN = { id: 1, contexto: 'usuarios', rol_nombre: 'Administrador' };
 const ctx = { usuario: { id: 1, contexto: 'usuarios' }, ip: '::1' };
+const PARCIAL = { observacion: 'Proveedor sin stock' };
 
 // Producto 1 sin stock; tres solicitudes PARCIAL (FIFO por id) con faltante del producto 1; orden 10 ENVIADA.
 function escenario(extra) {
@@ -78,7 +79,7 @@ describe('recepción y asignación FIFO', () => {
   });
 
   it('el stock queda igual a la suma de movimientos (stock inicial 0)', async () => {
-    await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 7 }], ctx);
+    await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 7 }], ctx, PARCIAL);
     const suma = tabla('movimientos').filter((m) => m.producto_id === 1).reduce((a, m) => a + m.cantidad, 0);
     expect(fila('productos', 1).stock).toBe(suma);
   });
@@ -95,7 +96,7 @@ describe('parcial vs total', () => {
   beforeEach(() => escenario());
 
   it('recibir menos de lo pedido deja la orden RECIBIDA_PARCIAL; completar en una segunda recepción la deja RECIBIDA', async () => {
-    const r1 = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 4 }], ctx);
+    const r1 = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 4 }], ctx, PARCIAL);
     expect(r1.estado).toBe('RECIBIDA_PARCIAL');
     expect(fila('orden_items', 100).cantidad_recibida).toBe(4);
     const r2 = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 6 }], ctx);
@@ -112,7 +113,7 @@ describe('parcial vs total', () => {
 
   it('acepta 0 en una línea (no llegó) si otra línea trae cantidad', async () => {
     tabla('orden_items').push({ id: 101, orden_id: 10, producto_id: 2, cantidad: 3, cantidad_recibida: 0, costo_unitario: 500 });
-    const r = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 0 }, { item_id: 101, cantidad_recibida: 3 }], ctx);
+    const r = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 0 }, { item_id: 101, cantidad_recibida: 3 }], ctx, PARCIAL);
     expect(r.recibidos).toEqual([{ producto_id: 2, cantidad: 3, costo_unitario: 500 }]);
     expect(r.estado).toBe('RECIBIDA_PARCIAL');
   });
@@ -122,7 +123,7 @@ describe('RF-BOD-04b: recepciones como eventos', () => {
   beforeEach(() => escenario({ solicitudes: [], items: [] }));
 
   it('dos recepciones parciales con costos distintos: 2 cabeceras, 2 ENTRADA_COMPRA enlazadas y CPP', async () => {
-    const r1 = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 4 }], ctx, { documento_tipo: 'GUIA', documento_numero: '55' });
+    const r1 = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 4 }], ctx, { documento_tipo: 'GUIA', documento_numero: '55', observacion: 'Proveedor sin stock' });
     const r2 = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 6, costo_unitario: 1500 }], ctx, { documento_tipo: 'FACTURA', documento_numero: '901' });
 
     expect([r1.recepcion_id, r2.recepcion_id]).toEqual([1, 2]);
@@ -146,14 +147,14 @@ describe('RF-BOD-04b: recepciones como eventos', () => {
   });
 
   it('costo real distinto al de la OC queda marcado en diferencias_precio y en la auditoría', async () => {
-    const r = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 2, costo_unitario: 1100 }], ctx);
+    const r = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 2, costo_unitario: 1100 }], ctx, PARCIAL);
     expect(r.diferencias_precio).toEqual([{ item_id: 100, producto_id: 1, costo_oc: 1000, costo_real: 1100 }]);
     const aud = tabla('auditoria').filter((a) => a.accion === 'RECEPCION')[0];
     expect(aud).toMatchObject({ motivo: 'DIFERENCIA_PRECIO' });
   });
 
   it('mismo costo que la OC: sin diferencias', async () => {
-    const r = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 2, costo_unitario: 1000 }], ctx);
+    const r = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 2, costo_unitario: 1000 }], ctx, PARCIAL);
     expect(r.diferencias_precio).toEqual([]);
   });
 
@@ -176,6 +177,18 @@ describe('validaciones', () => {
 
   it('todo en 0 -> 400 SIN_CANTIDADES', async () => {
     await expect(recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 0 }], ctx)).rejects.toMatchObject({ code: 'SIN_CANTIDADES' });
+  });
+
+  it('recepción parcial sin observación -> 400 MOTIVO_PARCIAL_REQUERIDO y no escribe nada', async () => {
+    await expect(recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 4 }], ctx, { observacion: '  ' }))
+      .rejects.toMatchObject({ code: 'MOTIVO_PARCIAL_REQUERIDO', httpStatus: 400 });
+    expect(tabla('recepciones')).toEqual([]);
+    expect(fila('orden_items', 100).cantidad_recibida).toBe(0);
+  });
+
+  it('recepción que salda la orden no exige observación', async () => {
+    const r = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 6, cantidad_rechazada: 4, motivo_rechazo: 'Rotos' }], ctx);
+    expect(r.estado).toBe('RECIBIDA');
   });
 
   it('item de otra orden -> 400 ITEM_NO_PERTENECE', async () => {
@@ -206,7 +219,7 @@ describe('RF-BOD-04: merma (unidades rechazadas)', () => {
   });
 
   it('solo rechazo (0 recibidas): sin movimiento de stock ni asignación, deja de estar pendiente', async () => {
-    const r = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 0, cantidad_rechazada: 4, motivo_rechazo: 'No llegó' }], ctx);
+    const r = await recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 0, cantidad_rechazada: 4, motivo_rechazo: 'No llegó' }], ctx, PARCIAL);
     expect(r.estado).toBe('RECIBIDA_PARCIAL');
     expect(r.asignaciones).toEqual([]);
     expect(tabla('movimientos')).toHaveLength(0);
@@ -280,8 +293,8 @@ describe('orden de locks y concurrencia', () => {
       orden_items: [{ id: 100, orden_id: 10, producto_id: 1, cantidad: 6, cantidad_recibida: 0, costo_unitario: 1000 }]
     });
     const r = await sinDeadlock(Promise.allSettled([
-      recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 4 }], ctx),
-      recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 4 }], ctx)
+      recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 4 }], ctx, PARCIAL),
+      recepcion.recibir(10, [{ item_id: 100, cantidad_recibida: 4 }], ctx, PARCIAL)
     ]));
     // 4 + 4 > 6: una entra y la otra se rechaza por exceder lo pendiente (2).
     expect(r.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
