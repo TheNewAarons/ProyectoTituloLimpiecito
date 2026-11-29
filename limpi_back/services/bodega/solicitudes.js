@@ -51,8 +51,8 @@ async function etiquetasCentros(centros) {
 
 // Productos activos, sin stock ni precio (regla 6: el supervisor no los ve).
 async function listarProductosSolicitables() {
-  const filas = await Producto.findAll({ where: { estado: PRODUCTO_ACTIVO }, attributes: ['id', 'nombre', 'descripcion', 'tipo'], order: [['nombre', 'ASC']] });
-  return filas.map((p) => ({ id: p.id, nombre: p.nombre, descripcion: p.descripcion, tipo: p.tipo }));
+  const filas = await Producto.findAll({ where: { estado: PRODUCTO_ACTIVO }, attributes: ['id', 'nombre', 'descripcion', 'tipo', 'categoria'], order: [['nombre', 'ASC']] });
+  return filas.map((p) => ({ id: p.id, nombre: p.nombre, descripcion: p.descripcion, tipo: p.tipo, categoria: p.categoria }));
 }
 
 // Supervisor: sus centros abiertos (centro_costo_trabajadores). Usuario intranet: todos los abiertos.
@@ -121,7 +121,7 @@ async function serializar(solicitudes, usuario, conItems) {
   const ids = planas.map((s) => s.id);
   const items = ids.length ? await Item.findAll({ where: { solicitud_id: { [Op.in]: ids } }, order: [['id', 'ASC']] }) : [];
   const productos = conItems && items.length
-    ? porId(await Producto.findAll({ where: { id: { [Op.in]: unicos(items.map((i) => i.producto_id)) } }, attributes: ['id', 'nombre'] }))
+    ? porId(await Producto.findAll({ where: { id: { [Op.in]: unicos(items.map((i) => i.producto_id)) } }, attributes: ['id', 'nombre', 'categoria'] }))
     : {};
   const centros = porId(await etiquetasCentros(await Centro.findAll({ where: { id: { [Op.in]: unicos(planas.map((s) => s.centro_costo_id)) } }, attributes: ['id', 'numero_cc', 'clienteId'] })));
   const trabajadores = porId(await Trabajadore.findAll({ where: { id: { [Op.in]: unicos(planas.map((s) => s.trabajador_id)) } }, attributes: ['id', 'nombre', 'apellido'] }));
@@ -148,7 +148,8 @@ async function serializar(solicitudes, usuario, conItems) {
     };
     if (conItems) {
       salida.items = propios.map((i) => {
-        const fila = { id: i.id, producto_id: i.producto_id, producto: productos[i.producto_id] ? productos[i.producto_id].nombre : null, cantidad_pedida: i.cantidad_pedida };
+        const p = productos[i.producto_id];
+        const fila = { id: i.id, producto_id: i.producto_id, producto: p ? p.nombre : null, categoria: p ? p.categoria : null, cantidad_pedida: i.cantidad_pedida };
         if (verCruce) { fila.cantidad_asignada = i.cantidad_asignada; fila.cantidad_faltante = i.cantidad_faltante; }
         return fila;
       });

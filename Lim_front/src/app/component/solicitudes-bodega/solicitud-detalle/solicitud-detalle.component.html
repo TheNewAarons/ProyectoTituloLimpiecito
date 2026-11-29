@@ -48,12 +48,17 @@
                     <tr *ngIf="!solicitud.items || solicitud.items.length === 0">
                       <td colspan="4" class="text-center">Sin registros</td>
                     </tr>
-                    <tr *ngFor="let item of solicitud.items">
-                      <td class="text-left">{{ item.producto || ('Producto ' + item.producto_id) }}</td>
-                      <td class="text-right">{{ item.cantidad_pedida | number:'1.0-0' }}</td>
-                      <td class="text-right">{{ item.cantidad_asignada | number:'1.0-0' }}</td>
-                      <td class="text-right">{{ item.cantidad_faltante === null ? 'Sin cruzar' : (item.cantidad_faltante | number:'1.0-0') }}</td>
-                    </tr>
+                    <ng-container *ngFor="let s of secciones">
+                      <tr *ngIf="itemsDe(s.valor).length > 0">
+                        <th colspan="4" class="text-left">{{ s.nombre }}</th>
+                      </tr>
+                      <tr *ngFor="let item of itemsDe(s.valor)">
+                        <td class="text-left">{{ item.producto || ('Producto ' + item.producto_id) }}</td>
+                        <td class="text-right">{{ item.cantidad_pedida | number:'1.0-0' }}</td>
+                        <td class="text-right">{{ item.cantidad_asignada | number:'1.0-0' }}</td>
+                        <td class="text-right">{{ item.cantidad_faltante === null ? 'Sin cruzar' : (item.cantidad_faltante | number:'1.0-0') }}</td>
+                      </tr>
+                    </ng-container>
                   </tbody>
                 </table>
               </div>

@@ -28,11 +28,20 @@ export const BADGE_ESTADO: { [estado: string]: string } = {
   ANULADA: 'badge badge-danger'
 };
 
+// productos.categoria: la solicitud muestra los productos en dos secciones (EPP primero)
+export type CategoriaProducto = 'INSUMO' | 'EPP';
+
+export const SECCIONES_CATEGORIA: { valor: CategoriaProducto, nombre: string }[] = [
+  { valor: 'EPP', nombre: 'EPP' },
+  { valor: 'INSUMO', nombre: 'Insumos' }
+];
+
 export interface ProductoSolicitable {
   id: number;
   nombre: string;
   descripcion?: string;
   tipo?: number;
+  categoria: CategoriaProducto;
 }
 
 export interface CentroPermitido {
@@ -45,6 +54,7 @@ export interface ItemSolicitud {
   id: number;
   producto_id: number;
   producto: string;
+  categoria: CategoriaProducto;
   cantidad_pedida: number;
   cantidad_asignada?: number;
   cantidad_faltante?: number;

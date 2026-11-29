@@ -24,7 +24,9 @@
               <div class="row align-items-end">
                 <div class="col-12 col-sm-7">
                   <ng-select [items]="productos" bindLabel="nombre" name="producto" [(ngModel)]="producto"
-                    placeholder="Buscar producto..." notFoundText="Sin resultados" [clearable]="true"></ng-select>
+                    groupBy="categoria" placeholder="Buscar producto..." notFoundText="Sin resultados" [clearable]="true">
+                    <ng-template ng-optgroup-tmp let-item="item">{{ nombreSeccion(item.categoria) }}</ng-template>
+                  </ng-select>
                 </div>
                 <div class="col-6 col-sm-3">
                   <mat-form-field class="example-full-width">
@@ -40,7 +42,8 @@
                 <div class="col-12"><small class="text-danger" *ngIf="errorLinea">{{ errorLinea }}</small></div>
               </div>
 
-              <div class="table-responsive mt-2">
+              <div class="table-responsive mt-2" *ngFor="let s of secciones">
+                <h5 class="mb-1">{{ s.nombre }}</h5>
                 <table class="table tabla-compacta">
                   <thead>
                     <tr>
@@ -50,14 +53,14 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr *ngIf="lineas.length === 0">
+                    <tr *ngIf="lineasDe(s.valor).length === 0">
                       <td colspan="3" class="text-center">Sin productos agregados</td>
                     </tr>
-                    <tr *ngFor="let l of lineas; let i = index">
+                    <tr *ngFor="let l of lineasDe(s.valor)">
                       <td class="text-left">{{ l.producto.nombre }}</td>
                       <td class="text-right">{{ l.cantidad | number:'1.0-0' }}</td>
                       <td class="td-actions text-right">
-                        <button mat-raised-button type="button" matTooltip="Quitar" class="btn btn-danger btn-round" (click)="quitar(i)">
+                        <button mat-raised-button type="button" matTooltip="Quitar" class="btn btn-danger btn-round" (click)="quitar(l)">
                           <i class="material-icons">close</i>
                         </button>
                       </td>

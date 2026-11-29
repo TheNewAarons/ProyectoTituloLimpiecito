@@ -8,4 +8,6 @@ export class Producto {
         public stock:string,
         public precio:string        
 	){}
+	// RF-BOD-01: INSUMO | EPP (secciones de la solicitud de bodega)
+	public categoria: string = 'INSUMO';
 }
