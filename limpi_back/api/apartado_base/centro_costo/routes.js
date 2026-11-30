@@ -2,8 +2,9 @@ const express = require('express')
 const router = express.Router()
 const controlador = require('./controlador')
 // RNF-SEC-02 (AUT-020): cerrar exige sesión; mismos roles que hoy ven el botón Cerrar (todos menos APOYO_LVL_1).
+// Sin Supervisor: el front calcula los totales del cierre con montos que al Supervisor ya no se le envían.
 const { autenticar, requerirRol } = require('../../../middleware/auth')
-const PUEDEN_CERRAR = ['Administrador', 'RRHH', 'Supervisor', 'Operaciones']
+const PUEDEN_CERRAR = ['Administrador', 'RRHH', 'Operaciones']
 
 router.post('/crear',controlador.crearCentroCosto)
 router.put('/editar/:id',controlador.editarCentroCosto)

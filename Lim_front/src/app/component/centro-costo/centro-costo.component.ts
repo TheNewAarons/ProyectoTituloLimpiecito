@@ -30,6 +30,7 @@ export class CentroCostoComponent implements OnInit {
   public searchInactivo;
   public usuario;
   public esAdmin = false;
+  public esSupervisor = false;
   public page = 1;
   public pageSize = 12;
   public page1 = 1;
@@ -53,6 +54,8 @@ export class CentroCostoComponent implements OnInit {
     // reabrir un CC: solo Administrador (el backend también lo exige)
     const nombreRol = this.usuario && this.usuario.role && this.usuario.role.nombre;
     this.esAdmin = !!(nombreRol && String(nombreRol).toUpperCase() === 'ADMINISTRADOR');
+    // Supervisor no ve montos ni crea CC (el alta pide precio del servicio)
+    this.esSupervisor = nombreRol === 'Supervisor';
   }
   //OBTENER CAJA ACTIVA
   obtenerCajaActiva() {

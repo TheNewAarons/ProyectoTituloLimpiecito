@@ -10,7 +10,7 @@
             <h4 class="card-title">
               CENTRO DE COSTO
               <button
-                *ngIf="usuario.role.nombre != 'APOYO_LVL_1'"
+                *ngIf="usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()"
                 mat-raised-button
                 type="button"
                 matTooltip="PDF"
@@ -26,7 +26,7 @@
               CENTROS
             </button>
             <button
-              *ngIf="usuario.role.nombre != 'APOYO_LVL_1'"
+              *ngIf="usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()"
               mat-raised-button
               matTooltip="Volver Caja"
               style="float: right;"
@@ -43,24 +43,24 @@
               <label class="col-md-4"><strong>Número:</strong>{{ centro?.numero_cc }}</label>
             </div>
             <div class="row">
-              <label *ngIf="usuario.role.nombre != 'APOYO_LVL_1'" class="col-md-4"
+              <label *ngIf="usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()" class="col-md-4"
                 ><strong>Valor Servicio:</strong>{{ centro?.precio_servicio | currency: 'USD':'symbol':'1.0' }}</label
               >
               <!-- SI CENTRO COSTO ESTA CERRADO SE MUESTRA SUS VALORES CORRESPONDIENTES, SI NO SE MUESTRA LOS FICTIOSOS-->
-              <label *ngIf="centro?.estado == 0 && usuario.role.nombre != 'APOYO_LVL_1'" class="col-md-4"
+              <label *ngIf="centro?.estado == 0 && usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()" class="col-md-4"
                 ><strong>Utilidad:</strong>{{ centro?.utilidad | currency: 'USD':'symbol':'1.0' }}</label
               >
-              <label *ngIf="centro?.estado == 0 && usuario.role.nombre != 'APOYO_LVL_1'" class="col-md-4"
+              <label *ngIf="centro?.estado == 0 && usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()" class="col-md-4"
                 ><strong>Total Costos:</strong>{{ centro?.total_costos | currency: 'USD':'symbol':'1.0' }}</label
               >
-              <label *ngIf="centro?.estado == 1 && usuario.role.nombre != 'APOYO_LVL_1'" class="col-md-4"
+              <label *ngIf="centro?.estado == 1 && usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()" class="col-md-4"
                 ><strong>Utilidad:</strong>{{ utilidadMoment | currency: 'USD':'symbol':'1.0' }}</label
               >
-              <label *ngIf="centro?.estado == 1 && usuario.role.nombre != 'APOYO_LVL_1'" class="col-md-4"
+              <label *ngIf="centro?.estado == 1 && usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()" class="col-md-4"
                 ><strong>Total Costos:</strong>{{ total_costosMoment | currency: 'USD':'symbol':'1.0' }}</label
               >
             </div>
-            <div class="row" *ngIf="usuario.role.nombre != 'APOYO_LVL_1'">
+            <div class="row" *ngIf="usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()">
               <label class="col-md-4"><strong>Insumos:</strong>{{ totalLista | currency: 'USD':'symbol':'1.0' }}</label>
               <label class="col-md-4"><strong>Egresos:</strong>{{ totalEgresos | currency: 'USD':'symbol':'1.0' }}</label>
               <label class="col-md-4"><strong>Liquidaciones:</strong>{{ totalLiquidacion | currency: 'USD':'symbol':'1.0' }}</label>
@@ -80,7 +80,7 @@
               Asociar Trabajador
             </button>
             <button
-              *ngIf="centro?.estado == 1 && usuario.role.nombre != 'APOYO_LVL_1' && usuario.role.nombre != 'ADMINISTRADOR_LVL_3'"
+              *ngIf="centro?.estado == 1 && usuario.role.nombre != 'APOYO_LVL_1' && usuario.role.nombre != 'ADMINISTRADOR_LVL_3' && !esSupervisor()"
               mat-raised-button
               matTooltip="Cerrar"
               style="float: right;"
@@ -106,7 +106,7 @@
                     <th>Apellido</th>
                     <th>Telefono</th>
                     <th>Telefono Emer.</th>
-                    <th>Liquidación</th>
+                    <th *ngIf="!esSupervisor()">Liquidación</th>
                     <th class="text-right">Acciones</th>
                   </tr>
                 </thead>
@@ -117,17 +117,17 @@
                     <td>{{ trabajador.trabajadore.apellido }}</td>
                     <td>{{ trabajador.trabajadore.telefono }}</td>
                     <td>{{ trabajador.trabajadore.telefono_emergencia }}</td>
-                    <td *ngIf="trabajador.liquidacione">{{ trabajador.liquidacione?.estado == 1 ? 'Abierta' : 'Cerrada' }}
+                    <td *ngIf="trabajador.liquidacione && !esSupervisor()">{{ trabajador.liquidacione?.estado == 1 ? 'Abierta' : 'Cerrada' }}
                       <i *ngIf="liquidacionesModificadas.indexOf(trabajador.liquidacione.id) !== -1" class="material-icons text-warning punto-modificada" title="Reabierta o modificada" aria-label="Reabierta o modificada">fiber_manual_record</i>
                     </td>
-                    <td *ngIf="!trabajador.liquidacione">Sin Liquidación</td>
+                    <td *ngIf="!trabajador.liquidacione && !esSupervisor()">Sin Liquidación</td>
                     <td class="td-actions text-right">
                       <button
                         mat-raised-button
                         type="button"
                         matTooltip="Crear Liquidación"
                         class="btn btn-success btn-round"
-                        *ngIf="trabajador.liquidacione == null && usuario.role.nombre != 'APOYO_LVL_1'"
+                        *ngIf="trabajador.liquidacione == null && usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()"
                         [routerLink]="['/liquidacion/crear/', trabajador.trabajadore.id, centro.id, trabajador.id]"
                       >
                         <i class="material-icons">add</i>
@@ -137,7 +137,7 @@
                         type="button"
                         matTooltip="Ver Liquidación"
                         class="btn btn-info btn-round"
-                        *ngIf="trabajador.liquidacione && usuario.role.nombre != 'APOYO_LVL_1'"
+                        *ngIf="trabajador.liquidacione && usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()"
                         [routerLink]="['/liquidacion/ver/', trabajador.liquidacione.id]"
                       >
                         <i class="material-icons">remove_red_eye</i>
@@ -162,7 +162,7 @@
                       >
                         <i class="material-icons">close</i>
                       </button>
-                      <app-historial *ngIf="trabajador.liquidacione" [compacto]="true" entidad="liquidaciones" [entidadId]="trabajador.liquidacione.id" [titulo]="'Liquidación de ' + trabajador.trabajadore.nombre + ' ' + trabajador.trabajadore.apellido"></app-historial>
+                      <app-historial *ngIf="trabajador.liquidacione && !esSupervisor()" [compacto]="true" entidad="liquidaciones" [entidadId]="trabajador.liquidacione.id" [titulo]="'Liquidación de ' + trabajador.trabajadore.nombre + ' ' + trabajador.trabajadore.apellido"></app-historial>
                     </td>
                   </tr>
                 </tbody>
@@ -194,7 +194,7 @@
                   <tr>
                     <th class="text-center">#</th>
                     <th>Fecha</th>
-                    <th>Total</th>
+                    <th *ngIf="!esSupervisor()">Total</th>
                     <th>Creada Por</th>
                     <th>Aprobada Por</th>
                     <th>Estado</th>
@@ -205,7 +205,7 @@
                   <tr *ngFor="let listaInsumo of listaInsumos | paginar: pagListasInsumo">
                     <td class="text-center">-</td>
                     <td>{{ listaInsumo.fecha | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
-                    <td>{{ listaInsumo.total | currency: 'USD':'symbol':'1.0' }}</td>
+                    <td *ngIf="!esSupervisor()">{{ listaInsumo.total | currency: 'USD':'symbol':'1.0' }}</td>
                     <td>{{ listaInsumo.crea ? listaInsumo.crea.nombre + listaInsumo.crea.apellido : ''}}</td>
                     <td>{{ listaInsumo.aprueba ? listaInsumo.aprueba.nombre + listaInsumo.aprueba.apellido : ''}}</td>
                     <td>{{ listaInsumo.estado == 1 ? 'Aprobado' : 'En Espera' }}</td>
@@ -232,7 +232,7 @@
                         <i class="material-icons">picture_as_pdf</i>
                       </button>
                       <button
-                        *ngIf="listaInsumo.estado == 1"
+                        *ngIf="listaInsumo.estado == 1 && !esSupervisor()"
                         mat-raised-button
                         type="button"
                         matTooltip="Pdf"
@@ -270,7 +270,7 @@
             </div>
             <!-- END TABLE RESPONSIVE-->
             <button
-              *ngIf="centro?.estado == 1 && usuario.role.nombre != 'APOYO_LVL_1'"
+              *ngIf="centro?.estado == 1 && usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()"
               mat-raised-button
               matTooltip="Crear Perdida"
               class="btn btn-warning btn-sm"
@@ -283,9 +283,9 @@
               </span>
               Crear Egreso
             </button>
-            <h4 *ngIf="centro?.estado == 0 && usuario.role.nombre != 'APOYO_LVL_1'"><strong>LISTA DE EGRESOS</strong></h4>
+            <h4 *ngIf="centro?.estado == 0 && usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()"><strong>LISTA DE EGRESOS</strong></h4>
             <!-- TABLA DE PERDIDA -->
-            <div class="table-responsive" *ngIf="usuario.role.nombre != 'APOYO_LVL_1'">
+            <div class="table-responsive" *ngIf="usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()">
               <!-- TABLE RESPONSIVE -->
               <table class="table">
                 <thead>
@@ -324,7 +324,7 @@
             <!-- END TABLE RESPONSIVE-->
             <!-- Tabla Ingreso -->
             <button
-              *ngIf="centro?.estado == 1 && usuario.role.nombre != 'APOYO_LVL_1'"
+              *ngIf="centro?.estado == 1 && usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()"
               mat-raised-button
               matTooltip="Crear Ingreso"
               class="btn btn-warning btn-sm"
@@ -337,9 +337,9 @@
               </span>
               Crear Ingreso
             </button>
-            <h4 *ngIf="centro?.estado == 0 && usuario.role.nombre != 'APOYO_LVL_1'"><strong>LISTA DE INGRESOS</strong></h4>
+            <h4 *ngIf="centro?.estado == 0 && usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()"><strong>LISTA DE INGRESOS</strong></h4>
             <!-- TABLA DE PERDIDA -->
-            <div class="table-responsive" *ngIf="usuario.role.nombre != 'APOYO_LVL_1'">
+            <div class="table-responsive" *ngIf="usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()">
               <!-- TABLE RESPONSIVE -->
               <table class="table">
                 <thead>
@@ -482,18 +482,18 @@
               <thead>
                 <tr>
                   <th>Producto</th>
-                  <th>Precio</th>
+                  <th *ngIf="!esSupervisor()">Precio</th>
                   <th>Cantidad</th>
-                  <th>SubTotal</th>
+                  <th *ngIf="!esSupervisor()">SubTotal</th>
                   <th class="text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 <tr *ngFor="let detalle of detalles">
                   <td>{{ detalle.nombre }}</td>
-                  <td>{{ detalle.precio | currency: 'USD':'symbol':'1.0' }}</td>
+                  <td *ngIf="!esSupervisor()">{{ detalle.precio | currency: 'USD':'symbol':'1.0' }}</td>
                   <td>{{ detalle.cantidad }}</td>
-                  <td>{{ detalle.total_linea | currency: 'USD':'symbol':'1.0' }}</td>
+                  <td *ngIf="!esSupervisor()">{{ detalle.total_linea | currency: 'USD':'symbol':'1.0' }}</td>
                   <td class="td-actions text-right">
                     <button
                       mat-raised-button
@@ -570,19 +570,19 @@
           <thead>
             <tr>
               <th><strong>Producto</strong></th>
-              <th><strong>Precio</strong></th>
+              <th *ngIf="!esSupervisor()"><strong>Precio</strong></th>
               <th><strong>Cantidad</strong></th>
-              <th><strong>SubTotal</strong></th>
+              <th *ngIf="!esSupervisor()"><strong>SubTotal</strong></th>
             </tr>
           </thead>
           <tbody>
             <tr *ngFor="let detaLista of viewLista?.linea_insumos">
               <td>{{ detaLista.producto.nombre }}</td>
-              <td>{{ detaLista.precio | currency: 'USD':'symbol':'1.0' }}</td>
+              <td *ngIf="!esSupervisor()">{{ detaLista.precio | currency: 'USD':'symbol':'1.0' }}</td>
               <td>{{ detaLista.cantidad }}</td>
-              <td>{{ detaLista.total_linea | currency: 'USD':'symbol':'1.0' }}</td>
+              <td *ngIf="!esSupervisor()">{{ detaLista.total_linea | currency: 'USD':'symbol':'1.0' }}</td>
             </tr>
-            <tr>
+            <tr *ngIf="!esSupervisor()">
               <td colspan="2"></td>
               <td><strong>TOTAL:</strong></td>
               <td>{{ viewLista?.total | currency: 'USD':'symbol':'1.0' }}</td>

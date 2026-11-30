@@ -10,7 +10,7 @@
             <h4 class="card-title">Centro de Costos</h4>
             <br />
             <button
-              *ngIf="caja_activa != null && usuario.role.nombre != 'APOYO_LVL_1' && usuario && clientes.length > 0"
+              *ngIf="caja_activa != null && usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor && usuario && clientes.length > 0"
               mat-raised-button
               matTooltip="Crear "
               class="btn btn-warning btn-sm"
@@ -63,9 +63,11 @@
                       <tr>
                         <th>Cliente</th>
                         <th>Fecha Inicio</th>
-                        <th>Valor CC</th>
-                        <th>Total Costo</th>
-                        <th>Utilidad</th>
+                        <ng-container *ngIf="!esSupervisor">
+                          <th>Valor CC</th>
+                          <th>Total Costo</th>
+                          <th>Utilidad</th>
+                        </ng-container>
                         <th class="text-right">Acciones</th>
                       </tr>
                     </thead>
@@ -76,6 +78,7 @@
                         <td>
                           {{ centroActivo.fecha_inicio | date: 'dd/MM/yyyy HH:mm:ss' }}
                         </td>
+                        <ng-container *ngIf="!esSupervisor">
                         <td *ngIf="usuario.role.nombre != 'APOYO_LVL_1'">
                           {{ centroActivo.precio_servicio | currency: 'USD':'symbol':'1.0' }}
                         </td>
@@ -88,6 +91,7 @@
                         <td>
                           {{ centroActivo.utilidad | currency: 'USD':'symbol':'1.0' }}
                         </td>
+                        </ng-container>
                         <td class="td-actions text-right">
                           <button
                             mat-raised-button
@@ -136,9 +140,11 @@
                         <th>Cliente</th>
                         <th>Fecha Inicio</th>
                         <th>Fecha Cierre</th>
-                        <th>Valor CC</th>
-                        <th>Total Costo</th>
-                        <th>Utilidad</th>
+                        <ng-container *ngIf="!esSupervisor">
+                          <th>Valor CC</th>
+                          <th>Total Costo</th>
+                          <th>Utilidad</th>
+                        </ng-container>
                         <th class="text-right">Acciones</th>
                       </tr>
                     </thead>
@@ -147,6 +153,7 @@
                         <td>{{ centroInactivo.cliente.representante }}</td>
                         <td>{{ centroInactivo.fecha_inicio | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
                         <td>{{ centroInactivo.fecha_cierre | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                        <ng-container *ngIf="!esSupervisor">
                         <td *ngIf="usuario.role.nombre != 'APOYO_LVL_1'">
                           {{ centroInactivo.precio_servicio | currency: 'USD':'symbol':'1.0' }}
                         </td>
@@ -165,6 +172,7 @@
                         <td *ngIf="usuario.role.nombre === 'APOYO_LVL_1'">
                           -
                         </td>
+                        </ng-container>
                         <td class="td-actions text-right">
                           <button
                             mat-raised-button

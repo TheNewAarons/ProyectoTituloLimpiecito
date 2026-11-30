@@ -89,6 +89,10 @@ export class VerCentroComponent implements OnInit {
     private liquidacionService: LiquidacionService
   ) {}
 
+  // Supervisor no ve montos del CC (spec: restricción de vistas del Supervisor)
+  esSupervisor(): boolean {
+    return !!(this.usuario && this.usuario.role && this.usuario.role.nombre === 'Supervisor');
+  }
   esAdmin(): boolean {
     return !!(this.usuario && this.usuario.role && String(this.usuario.role.nombre).toUpperCase() === 'ADMINISTRADOR');
   }
