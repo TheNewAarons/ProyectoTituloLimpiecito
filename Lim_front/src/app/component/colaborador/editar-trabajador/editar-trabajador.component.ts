@@ -9,6 +9,7 @@ import { DescuentoService } from './../../../services/descuento/descuento.servic
 declare const $: any;
 import swal from 'sweetalert2';
 import { AlertasService } from 'src/app/services/alertas/alertas.service';
+import { SUELDO_MAXIMO_LIQUIDACION } from './../../../model/liquidacion';
 
 @Component({
   selector: 'app-editar-trabajador',
@@ -94,6 +95,10 @@ export class EditarTrabajadorComponent implements OnInit {
   }
    //EDITAR TRABAJADOR
   editarTrabajador(valid){
+    if (valid && Number(String(this.trabajador.dato_liquidacione.sueldo_base).replace(/,/g, '')) > SUELDO_MAXIMO_LIQUIDACION) {
+      this.alertaService.alertaErrorMsj('Sueldo inválido', 'El sueldo base no puede superar $' + SUELDO_MAXIMO_LIQUIDACION.toLocaleString('es-CL') + '.');
+      return;
+    }
     if(valid){
       this.trabajador.dato_liquidacione.sueldo_base = this.trabajador.dato_liquidacione.sueldo_base.replace(/,/g,''); 
       this.trabajador.dato_liquidacione.responsabilidad = this.trabajador.dato_liquidacione.responsabilidad.replace(/,/g,'');
@@ -116,7 +121,8 @@ export class EditarTrabajadorComponent implements OnInit {
           }
         },
         error => {
-          console.log(error);
+          const mensaje = error && error.error && error.error.error && error.error.error.message;
+          this.alertaService.alertaErrorMsj('No se pudo editar el trabajador', mensaje || 'Intente nuevamente.');
         }
       )
     }

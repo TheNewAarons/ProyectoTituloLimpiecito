@@ -1,5 +1,15 @@
 const logicaDB = require('./logica')
 
+// Mismo tope de negocio que la liquidación (api/apartado_base/liquidacion/controlador.js).
+const SUELDO_MAXIMO = 10000000
+const sueldoInvalido = (res, datoLiquidacion) => {
+    if (datoLiquidacion && Number(String(datoLiquidacion.sueldo_base).replace(/,/g, '')) > SUELDO_MAXIMO) {
+        res.status(400).json({ ok: false, error: { code: 'SUELDO_INVALIDO', message: 'El sueldo base no puede superar $10.000.000.' } })
+        return true
+    }
+    return false
+}
+
 const crearTrabajador = async(req,res) => {
     const trabajadore = JSON.parse(req.body.trabajadore);
     if (require('../../../services/validacion/fechas-rango').responderSiInvalidas(res, 'trabajador', trabajadore)) return // AUT-026
@@ -25,6 +35,7 @@ const crearTrabajador = async(req,res) => {
         datoLiquidacioneId: trabajadore.datoLiquidacioneId
     };
     const dato_liquidacione = JSON.parse(req.body.dato_liquidacione);
+    if (sueldoInvalido(res, dato_liquidacione)) return
     const dato_liquidacioneData = {
         sueldo_base: dato_liquidacione.sueldo_base,
         gratificacion: dato_liquidacione.gratificacion,
@@ -85,6 +96,7 @@ const editarTrabajador = async(req,res) => {
         institutoPrevisioneId: trabajadore.institutoPrevisioneId
     };
     const dato_liquidacioneData = trabajadore.dato_liquidacione;
+    if (sueldoInvalido(res, dato_liquidacioneData)) return
     if (trabajadore.fecha_nacimiento == null) {
         trabajadoreData.fecha_nacimiento = null;
     }
