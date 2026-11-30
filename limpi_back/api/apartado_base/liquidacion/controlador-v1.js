@@ -163,16 +163,41 @@ const pagarLote = async (req, res) => {
 };
 
 /**
- * PATCH /api/v1/liquidaciones/:id/revertir-pago { motivo }
- * Solo Admin (matriz de permisos spec §2.3). Si la caja del pago está cerrada, el servicio
- * responde 409 MES_CERRADO (hay que reabrir el mes antes de revertir).
+ * Revertir el pago, en dos pasos como reabrir (solo Admin, matriz de permisos spec §2.3):
+ * POST /:id/revertir-pago/codigo { motivo } envía un código al correo; PATCH /:id/revertir-pago { codigo } revierte.
+ * Si la caja del pago está cerrada, el servicio responde 409 MES_CERRADO (hay que reabrir el mes antes de revertir).
  */
+const claveCodigoReversion = (id) => 'liq-revertir:' + id;
+
+const pedirCodigoReversion = async (req, res) => {
+  const id = parsearId(req.params.id);
+  const motivo = req.body && typeof req.body.motivo === 'string' ? req.body.motivo.trim() : '';
+  if (motivo.length < 5 || motivo.length > 500) {
+    throw new AppError('MOTIVO_REQUERIDO', 'motivo obligatorio (entre 5 y 500 caracteres)', 400);
+  }
+  // Chequeo previo para no mandar un código inútil; el servicio vuelve a validar todo al revertir.
+  const liquidacion = await Liquidacion.findById(id, { attributes: ['id', 'estado_pago'] });
+  if (!liquidacion) {
+    throw new AppError('LIQUIDACION_NO_EXISTE', 'no existe la liquidacion ' + id, 404, { liquidacion_id: id });
+  }
+  if (liquidacion.estado_pago !== 'PAGADA') {
+    throw new AppError('ESTADO_PAGO_INVALIDO', 'la liquidacion ' + id + ' no esta PAGADA', 409, { liquidacion_id: id });
+  }
+  const usuario = await Usuario.findById(req.usuario.id, { attributes: ['id', 'nombre', 'correo'] });
+  const envio = await codigoReapertura.emitirCodigo(
+    { id: req.usuario.id, nombre: usuario && usuario.nombre, correo: usuario && usuario.correo },
+    { clave: claveCodigoReversion(id), descripcion: 'de la liquidación N° ' + id, accion: 'revertir el pago' },
+    motivo
+  );
+  return res.json({ ok: true, data: envio, meta: {} });
+};
+
 const revertirPago = async (req, res) => {
   const id = parsearId(req.params.id);
-  const motivo = req.body && req.body.motivo;
+  const motivo = codigoReapertura.consumirCodigo(req.usuario.id, claveCodigoReversion(id), req.body && req.body.codigo);
 
   const resultado = await pagoService.revertirPago(id, {
-    motivo: motivo,
+    motivo: motivo + ' [confirmado con código por correo]',
     usuario: usuarioDesdeRequest(req),
     ip: req.ip
   });
@@ -247,5 +272,6 @@ module.exports = {
   pendientesResumen: pendientesResumen,
   pagar: pagar,
   pagarLote: pagarLote,
-  revertirPago: revertirPago
+  revertirPago: revertirPago,
+  pedirCodigoReversion: pedirCodigoReversion
 };

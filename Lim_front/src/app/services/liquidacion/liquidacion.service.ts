@@ -108,11 +108,18 @@ export class LiquidacionService {
     );
   }
 
-  //REVERTIR EL PAGO DE UNA LIQUIDACION (SOLO ADMIN)
-  revertirPago(id: number, motivo: string): Observable<ApiOkResponse<LiquidacionPago>> {
+  //REVERTIR EL PAGO DE UNA LIQUIDACION (SOLO ADMIN): 1) motivo -> código al correo, 2) código -> revierte
+  pedirCodigoReversionPago(id: number, motivo: string): Observable<ApiOkResponse<{ correo: string }>> {
+    return this.http.post<ApiOkResponse<{ correo: string }>>(
+      this.url_backend_v1 + '/liquidaciones/' + id + '/revertir-pago/codigo',
+      { motivo },
+      { headers: this.obtenerCabeceras() }
+    );
+  }
+  revertirPago(id: number, codigo: string): Observable<ApiOkResponse<LiquidacionPago>> {
     return this.http.patch<ApiOkResponse<LiquidacionPago>>(
       this.url_backend_v1 + '/liquidaciones/' + id + '/revertir-pago',
-      { motivo },
+      { codigo },
       { headers: this.obtenerCabeceras() }
     );
   }
