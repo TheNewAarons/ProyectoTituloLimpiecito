@@ -15,7 +15,15 @@ jest.mock('../../modelos/sistema_base/Role', () => ({
   findById: jest.fn()
 }));
 jest.mock('../../modelos/sistema_base/Liquidacion', () => ({
-  findAll: jest.fn()
+  findAll: jest.fn(),
+  findById: jest.fn()
+}));
+jest.mock('../../modelos/sistema_base/Usuario', () => ({
+  findById: jest.fn()
+}));
+jest.mock('../../services/centro-costo/codigo-reapertura', () => ({
+  emitirCodigo: jest.fn(),
+  consumirCodigo: jest.fn()
 }));
 jest.mock('../../database/database', () => ({
   sequelize: {
@@ -36,6 +44,8 @@ const Role = require('../../modelos/sistema_base/Role');
 const Liquidacion = require('../../modelos/sistema_base/Liquidacion');
 const pagoService = require('../../services/liquidaciones/pago');
 const AppError = require('../../libs/app-error');
+const Usuario = require('../../modelos/sistema_base/Usuario');
+const codigoReapertura = require('../../services/centro-costo/codigo-reapertura');
 
 const routerLiquidaciones = require('../../api/apartado_base/liquidacion/routes-v1');
 const { manejadorErrores, noEncontrado } = require('../../middleware/errores');
@@ -114,17 +124,19 @@ describe('API /api/v1/liquidaciones', () => {
       expect(pagoService.revertirPago).not.toHaveBeenCalled();
     });
 
-    it('Admin puede revertir-pago (200) y el servicio recibe usuario/contexto desde el token', async () => {
+    it('Admin puede revertir-pago con código (200): el motivo auditado es el ligado al código', async () => {
+      codigoReapertura.consumirCodigo.mockReturnValue('pago duplicado');
       pagoService.revertirPago.mockResolvedValue({ id: 1, estado_pago: 'EN_ESPERA' });
       const res = await request(app)
         .patch('/api/v1/liquidaciones/1/revertir-pago')
         .set('x-access-token', TOKEN_ADMIN)
-        .send({ motivo: 'pago duplicado' });
+        .send({ codigo: '123456' });
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ ok: true, data: { id: 1, estado_pago: 'EN_ESPERA' } });
+      expect(codigoReapertura.consumirCodigo).toHaveBeenCalledWith(1, 'liq-revertir:1', '123456');
       expect(pagoService.revertirPago).toHaveBeenCalledWith(
         1,
-        expect.objectContaining({ motivo: 'pago duplicado', usuario: { id: 1, contexto: 'usuarios' } })
+        expect.objectContaining({ motivo: 'pago duplicado [confirmado con código por correo]', usuario: { id: 1, contexto: 'usuarios' } })
       );
     });
 
@@ -246,8 +258,70 @@ describe('API /api/v1/liquidaciones', () => {
     });
   });
 
+  describe('POST /api/v1/liquidaciones/:id/revertir-pago/codigo', () => {
+    it('envía el código al correo del Admin si la liquidación está PAGADA', async () => {
+      Liquidacion.findById.mockResolvedValue({ id: 1, estado_pago: 'PAGADA' });
+      Usuario.findById.mockResolvedValue({ id: 1, nombre: 'Admin User', correo: 'a@a.com' });
+      codigoReapertura.emitirCodigo.mockResolvedValue({ correo: 'a***@a.com', vigencia_segundos: 600 });
+      const res = await request(app)
+        .post('/api/v1/liquidaciones/1/revertir-pago/codigo')
+        .set('x-access-token', TOKEN_ADMIN)
+        .send({ motivo: 'pago duplicado' });
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ ok: true, data: { correo: 'a***@a.com' } });
+      expect(codigoReapertura.emitirCodigo).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 1, correo: 'a@a.com' }),
+        expect.objectContaining({ clave: 'liq-revertir:1' }),
+        'pago duplicado'
+      );
+    });
+
+    it('RRHH recibe 403', async () => {
+      const res = await request(app)
+        .post('/api/v1/liquidaciones/1/revertir-pago/codigo')
+        .set('x-access-token', TOKEN_RRHH)
+        .send({ motivo: 'pago duplicado' });
+      expect(res.status).toBe(403);
+      expect(codigoReapertura.emitirCodigo).not.toHaveBeenCalled();
+    });
+
+    it('motivo corto responde 400 MOTIVO_REQUERIDO', async () => {
+      const res = await request(app)
+        .post('/api/v1/liquidaciones/1/revertir-pago/codigo')
+        .set('x-access-token', TOKEN_ADMIN)
+        .send({ motivo: 'x' });
+      expect(res.status).toBe(400);
+      expect(res.body).toMatchObject({ ok: false, error: { code: 'MOTIVO_REQUERIDO' } });
+    });
+
+    it('liquidación no PAGADA responde 409 sin enviar código', async () => {
+      Liquidacion.findById.mockResolvedValue({ id: 1, estado_pago: 'EN_ESPERA' });
+      const res = await request(app)
+        .post('/api/v1/liquidaciones/1/revertir-pago/codigo')
+        .set('x-access-token', TOKEN_ADMIN)
+        .send({ motivo: 'pago duplicado' });
+      expect(res.status).toBe(409);
+      expect(res.body).toMatchObject({ ok: false, error: { code: 'ESTADO_PAGO_INVALIDO' } });
+      expect(codigoReapertura.emitirCodigo).not.toHaveBeenCalled();
+    });
+  });
+
   describe('PATCH /api/v1/liquidaciones/:id/revertir-pago', () => {
+    it('código inválido responde 400 sin revertir', async () => {
+      codigoReapertura.consumirCodigo.mockImplementation(() => {
+        throw new AppError('CODIGO_INVALIDO', 'código incorrecto', 400);
+      });
+      const res = await request(app)
+        .patch('/api/v1/liquidaciones/1/revertir-pago')
+        .set('x-access-token', TOKEN_ADMIN)
+        .send({ codigo: '000000' });
+      expect(res.status).toBe(400);
+      expect(res.body).toMatchObject({ ok: false, error: { code: 'CODIGO_INVALIDO' } });
+      expect(pagoService.revertirPago).not.toHaveBeenCalled();
+    });
+
     it('propaga PAGO_HISTORICO_NO_REVERSIBLE del servicio como 409 (histórico con egreso_id NULL)', async () => {
+      codigoReapertura.consumirCodigo.mockReturnValue('intento');
       pagoService.revertirPago.mockRejectedValue(
         new AppError('PAGO_HISTORICO_NO_REVERSIBLE', 'pago historico sin egreso, no reversible', 409)
       );
@@ -260,6 +334,7 @@ describe('API /api/v1/liquidaciones', () => {
     });
 
     it('propaga MES_CERRADO del servicio como 409 al revertir', async () => {
+      codigoReapertura.consumirCodigo.mockReturnValue('motivo');
       pagoService.revertirPago.mockRejectedValue(new AppError('MES_CERRADO', 'la caja esta cerrada', 409));
       const res = await request(app)
         .patch('/api/v1/liquidaciones/1/revertir-pago')

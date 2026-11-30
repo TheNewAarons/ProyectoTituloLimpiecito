@@ -26,7 +26,8 @@ router.post('/pagar-lote', autenticar, requerirRol.apply(null, ADMIN_Y_RRHH), as
 
 router.patch('/:id/pagar', autenticar, requerirRol.apply(null, ADMIN_Y_RRHH), asyncHandler(controlador.pagar));
 
-// Solo Admin: la matriz de permisos (spec §2.3) no habilita a RRHH para revertir pagos.
+// Solo Admin: la matriz de permisos (spec §2.3) no habilita a RRHH para revertir pagos. motivo -> código por correo -> revierte.
+router.post('/:id/revertir-pago/codigo', autenticar, requerirRol.apply(null, ROL_ADMIN_NOMBRES), asyncHandler(controlador.pedirCodigoReversion));
 router.patch('/:id/revertir-pago', autenticar, requerirRol.apply(null, ROL_ADMIN_NOMBRES), asyncHandler(controlador.revertirPago));
 
 // Solo Admin, igual que reabrir un centro de costo: motivo -> código por correo -> reabre.

@@ -240,13 +240,35 @@ export class LiquidacionComponent implements OnInit {
     this.alertaService.alertaErrorMsj(mensaje);
   }
 
+  //FECHA DE PAGO OBLIGATORIA Y NO FUTURA (max del input no impide escribirla a mano)
+  private validarFechaPago(campo: HTMLInputElement, hoy: string): string | false {
+    if (!campo || !campo.value) {
+      swal.showValidationMessage('La fecha de pago es obligatoria');
+      return false;
+    }
+    if (campo.value > hoy) {
+      swal.showValidationMessage('La fecha de pago no puede ser futura');
+      return false;
+    }
+    return campo.value;
+  }
+
+  //EL NOMBRE VIENE DE LA BD Y SE INSERTA EN HTML DEL DIALOGO
+  private escaparHtml(texto: string): string {
+    return texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
   //MARCAR UNA LIQUIDACION COMO PAGADA
   marcarComoPagada(centroTrabajador): void {
     const hoy = formatDate(new Date(), 'yyyy-MM-dd', 'en-US'); // hora local, no UTC
+    const trabajador = centroTrabajador.trabajadore || {};
+    const nombre = this.escaparHtml(((trabajador.nombre || '') + ' ' + (trabajador.apellido || '')).trim());
+    const monto = Number(centroTrabajador.liquidacione && centroTrabajador.liquidacione.liquido_pagar) || 0;
     swal.fire({
       title: 'Marcar como pagada',
-      html: '<label>Fecha de pago</label>' +
-        '<input type="date" id="swal-fecha-pago" class="swal2-input" value="' + hoy + '">',
+      html: 'Pagar a <b>' + nombre + '</b> por <b>$' + monto.toLocaleString('es-CL') + '</b>.<br/><br/>' +
+        '<label>Fecha de pago</label>' +
+        '<input type="date" id="swal-fecha-pago" class="swal2-input" value="' + hoy + '" max="' + hoy + '">',
       showCancelButton: true,
       buttonsStyling: false,
       allowOutsideClick: false,
@@ -259,11 +281,7 @@ export class LiquidacionComponent implements OnInit {
       cancelButtonText: 'Cancelar',
       preConfirm: () => {
         const campo = document.getElementById('swal-fecha-pago') as HTMLInputElement;
-        if (!campo || !campo.value) {
-          swal.showValidationMessage('La fecha de pago es obligatoria');
-          return false;
-        }
-        return campo.value;
+        return this.validarFechaPago(campo, hoy);
       }
     }).then(result => {
       if (result.value) {
@@ -291,9 +309,9 @@ export class LiquidacionComponent implements OnInit {
     swal.fire({
       title: '¿Pagar liquidaciones seleccionadas?',
       html: 'Se marcarán como pagadas <b>' + cantidad + '</b> liquidaciones por un total de <b>' +
-        monto.toLocaleString('es-CL') + '</b>.<br/><br/>' +
+        '$' + monto.toLocaleString('es-CL') + '</b>.<br/><br/>' +
         '<label>Fecha de pago</label>' +
-        '<input type="date" id="swal-fecha-pago-lote" class="swal2-input" value="' + hoy + '">',
+        '<input type="date" id="swal-fecha-pago-lote" class="swal2-input" value="' + hoy + '" max="' + hoy + '">',
       showCancelButton: true,
       buttonsStyling: false,
       allowOutsideClick: false,
@@ -306,11 +324,7 @@ export class LiquidacionComponent implements OnInit {
       cancelButtonText: 'Cancelar',
       preConfirm: () => {
         const campo = document.getElementById('swal-fecha-pago-lote') as HTMLInputElement;
-        if (!campo || !campo.value) {
-          swal.showValidationMessage('La fecha de pago es obligatoria');
-          return false;
-        }
-        return campo.value;
+        return this.validarFechaPago(campo, hoy);
       }
     }).then(result => {
       if (result.value) {
@@ -345,22 +359,48 @@ export class LiquidacionComponent implements OnInit {
       confirmButtonText: 'Si, Revertir!',
       cancelButtonText: 'Cancelar',
       inputValidator: (valor: string) => {
-        if (!valor || valor.trim().length === 0) {
-          return 'El motivo es obligatorio';
-        }
-        return null;
+        const longitud = (valor || '').trim().length;
+        return longitud < 5 || longitud > 500 ? 'El motivo debe tener entre 5 y 500 caracteres' : null;
       }
     }).then(result => {
       if (result.value) {
         this.alertaService.loading();
-        this.liquidacionService.revertirPago(centroTrabajador.liquidacioneId, result.value).subscribe(
-          () => {
+        this.liquidacionService.pedirCodigoReversionPago(centroTrabajador.liquidacioneId, result.value.trim()).subscribe(
+          respuesta => {
             this.alertaService.cerrarAlerta();
-            this.alertaService.alertaExitoMsj('Pago revertido correctamente.');
-            this.obtenerLiquidaciones();
+            this.confirmarReversionConCodigo(centroTrabajador.liquidacioneId, respuesta.data.correo);
           },
           error => this.mostrarErrorBackend(error)
         );
+      }
+    });
+  }
+
+  //PIDE EL CODIGO ENVIADO AL CORREO; SI ES INCORRECTO MUESTRA EL ERROR SIN CERRAR EL DIALOGO
+  private confirmarReversionConCodigo(idLiquidacion: number, correo: string): void {
+    swal.fire({
+      title: 'Código de confirmación',
+      text: 'Enviamos un código de 6 dígitos a ' + correo + '. Vence en 10 minutos.',
+      input: 'text',
+      inputPlaceholder: '000000',
+      inputAttributes: { maxlength: '6', inputmode: 'numeric', autocomplete: 'one-time-code' },
+      showCancelButton: true,
+      buttonsStyling: false,
+      customClass: { confirmButton: 'btn btn-danger', cancelButton: 'btn btn-default' },
+      confirmButtonText: 'Confirmar',
+      cancelButtonText: 'Cancelar',
+      showLoaderOnConfirm: true,
+      allowOutsideClick: () => !swal.isLoading(),
+      inputValidator: (valor: string) => /^\d{6}$/.test((valor || '').trim()) ? null : 'Ingresa los 6 dígitos del código',
+      preConfirm: (valor: string) =>
+        this.liquidacionService.revertirPago(idLiquidacion, valor.trim()).toPromise().catch(error => {
+          const mensaje = error && error.error && error.error.error && error.error.error.message;
+          swal.showValidationMessage(mensaje || 'Ha ocurrido un problema al procesar la solicitud.');
+        })
+    }).then(result => {
+      if (result.value) {
+        this.alertaService.alertaExitoMsj('Pago revertido correctamente.');
+        this.obtenerLiquidaciones();
       }
     });
   }
