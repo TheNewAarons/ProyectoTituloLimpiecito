@@ -2,7 +2,7 @@ import { Component, OnInit } from "@angular/core";
 import { Router } from "@angular/router";
 import { ActivatedRoute } from "@angular/router";
 //MODELOS
-import { Liquidacion } from "../../../model/liquidacion";
+import { Liquidacion, montoFueraDeRango, SUELDO_MAXIMO_LIQUIDACION } from "../../../model/liquidacion";
 //SERVICIOS
 import { LiquidacionService } from "../../../services/liquidacion/liquidacion.service";
 import { TrabajadorService } from "../../../services/trabajador/trabajador.service";
@@ -343,6 +343,14 @@ export class LiquidacionComponent implements OnInit {
       this.alertaService.alertaErrorMsj('Liquidación incompleta', 'Ingrese los días trabajados: el líquido a pagar debe ser mayor a 0.');
       return;
     }
+    if (valid && Number(this.liquidacion.sueldo_base) > SUELDO_MAXIMO_LIQUIDACION) {
+      this.alertaService.alertaErrorMsj('Sueldo inválido', 'El sueldo base no puede superar $' + SUELDO_MAXIMO_LIQUIDACION.toLocaleString('es-CL') + '.');
+      return;
+    }
+    if (valid && montoFueraDeRango(this.liquidacion)) {
+      this.alertaService.alertaErrorMsj('Monto fuera de rango', 'Uno de los montos supera el máximo permitido. Revise los valores ingresados.');
+      return;
+    }
     if (valid) {
       this.alertaService.loading()
       this.liquidacion.estado = 1;
@@ -357,7 +365,8 @@ export class LiquidacionComponent implements OnInit {
         },
         (error) => {
           this.alertaService.cerrarAlerta()
-          console.log(error);
+          const mensaje = error && error.error && error.error.error && error.error.error.message;
+          this.alertaService.alertaErrorMsj('No se pudo crear la liquidación', mensaje || 'Intente nuevamente.');
         }
       );
     }

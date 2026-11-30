@@ -44,3 +44,14 @@ export class Liquidacion {
 
   {}
 }
+
+// Las columnas de liquidaciones son INT de MySQL: sobre este valor la BD rechaza el registro.
+export const MONTO_MAXIMO_LIQUIDACION = 2147483647;
+
+// Tope de negocio: un sueldo base sobre este valor se considera un error de digitación.
+export const SUELDO_MAXIMO_LIQUIDACION = 10000000;
+
+/** Indica si algún monto (ingresado o calculado) supera el máximo que acepta la BD. */
+export function montoFueraDeRango(liquidacion: Liquidacion): boolean {
+  return Object.keys(liquidacion).some(campo => Number(liquidacion[campo]) > MONTO_MAXIMO_LIQUIDACION);
+}

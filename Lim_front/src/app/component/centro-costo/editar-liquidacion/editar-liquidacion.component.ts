@@ -6,6 +6,7 @@ import { LiquidacionService } from "../../../services/liquidacion/liquidacion.se
 import { TrabajadorService } from "../../../services/trabajador/trabajador.service";
 
 import { AlertasService } from "src/app/services/alertas/alertas.service";
+import { montoFueraDeRango, SUELDO_MAXIMO_LIQUIDACION } from "../../../model/liquidacion";
 
 @Component({
   selector: "app-editar-liquidacion",
@@ -92,6 +93,14 @@ export class EditarLiquidacionComponent implements OnInit {
       this.alertaService.alertaErrorMsj('Liquidación incompleta', 'Ingrese los días trabajados: el líquido a pagar debe ser mayor a 0.');
       return;
     }
+    if (valid && Number(this.liquidacion.sueldo_base) > SUELDO_MAXIMO_LIQUIDACION) {
+      this.alertaService.alertaErrorMsj('Sueldo inválido', 'El sueldo base no puede superar $' + SUELDO_MAXIMO_LIQUIDACION.toLocaleString('es-CL') + '.');
+      return;
+    }
+    if (valid && montoFueraDeRango(this.liquidacion)) {
+      this.alertaService.alertaErrorMsj('Monto fuera de rango', 'Uno de los montos supera el máximo permitido. Revise los valores ingresados.');
+      return;
+    }
     if (valid) {
       this.alertaService.loading()
       this.liquidacionService.editarLiquidacion(this.idLiquidacion, this.liquidacion).subscribe(
@@ -107,7 +116,10 @@ export class EditarLiquidacionComponent implements OnInit {
             if (error.error && error.error.error && error.error.error.code === 'LIQUIDACION_CERRADA') {
               this.alertaService.alertaErrorMsj('Liquidación cerrada', 'Una liquidación cerrada no se puede editar.');
               this.volver();
+              return;
             }
+            const mensaje = error && error.error && error.error.error && error.error.error.message;
+            this.alertaService.alertaErrorMsj('No se pudo editar la liquidación', mensaje || 'Intente nuevamente.');
           }
         );
     }
