@@ -9,7 +9,6 @@ const ACCIONES: { [k: string]: string } = {
   REENVIAR: 'Reenvió al proveedor',
   ENVIAR_FALLIDO: 'Falló el envío al proveedor',
   CRUCE_STOCK: 'Asignó stock',
-  CRUZAR: 'Asignó stock',
   REVERSA_STOCK: 'Devolvió stock',
   ASIGNACION_RECEPCION: 'Asignó stock recibido',
   STOCK_MINIMO: 'Cambió el stock mínimo',
@@ -72,8 +71,8 @@ const CAMPOS: { [entidad: string]: { [campo: string]: Campo } } = {
     telefono: { etiqueta: 'Teléfono' },
     telefono_emergencia: { etiqueta: 'Teléfono de emergencia' },
     correo: { etiqueta: 'Correo' },
-    direccion: { etiqueta: 'Dirección' },
-    enfermedad_cronica: { etiqueta: 'Enfermedad crónica' }
+    direccion: { etiqueta: 'Dirección' }
+    // enfermedad_cronica se omite a propósito: dato de salud, solo en la ficha del trabajador.
   },
   clientes: {
     estado: { etiqueta: 'Estado', valores: { '1': 'Activo', '0': 'Inactivo' } },
