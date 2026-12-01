@@ -61,6 +61,7 @@ import { RolGuardService } from './services/guard/rol-guard.service';
 
 import { NgxCleaveDirectiveModule } from 'ngx-cleave-directive';
 import { SoloPermitidosModule } from './shared/solo-permitidos/solo-permitidos.directive';
+import { ConfirmarModule } from './shared/confirmar/confirmar.directive';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { SesionHttpModule } from './services/sesion/token-sesion.interceptor';
 
@@ -106,6 +107,7 @@ registerLocaleData(localeEsCl);
     MatTabsModule,
     MatToolbarModule,
     MatTooltipModule,
+    ConfirmarModule, // retroalimentación: [appConfirmar] pide confirmación antes de borrar/desactivar con un clic
     // Se exporta aquí porque todos los módulos con formularios ya importan MaterialModule.
     SoloPermitidosModule
   ],

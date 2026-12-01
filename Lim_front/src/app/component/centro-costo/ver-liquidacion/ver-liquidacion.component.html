@@ -20,6 +20,7 @@
             </button> 
             
             <button *ngIf="liquidacion?.estado == 1" mat-raised-button title="Cerrar" style="float:right" class="btn btn-warning btn-sm"
+            appConfirmar="¿Cerrar esta liquidación?" confirmarTexto="Queda registrado en el historial. Se puede reabrir después." confirmarBoton="Sí, cerrar"
             (click)="cerrarLiquidacion()">
               <span class="btn-label">
                 <i class="material-icons">close</i>

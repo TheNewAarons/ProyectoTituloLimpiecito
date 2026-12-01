@@ -59,7 +59,10 @@
             <div class="row" *ngIf="carpetas_existe.length > 0">
               <div class="card col-md-3" id="card_carpeta" *ngFor="let carpeta of carpetas" >
                 <div class="card-header" id="card_cabecera">
-                  <button mat-button type="button" class="close btn-sm" aria-hidden="true" (click)="eliminarCarpeta(carpeta.id)">
+                  <!-- AUT-034: confirmar antes de eliminar (la ✕ parecía "cerrar") -->
+                  <button mat-button type="button" class="close btn-sm" aria-hidden="true" matTooltip="Eliminar carpeta"
+                    appConfirmar="¿Eliminar la carpeta {{ carpeta.nombre }}?" confirmarTexto="Solo se puede si está vacía. Esta acción no se puede deshacer." confirmarBoton="Sí, eliminar"
+                    (click)="eliminarCarpeta(carpeta.id)">
                     <i id="icono_cerrar" class="material-icons">close</i>
                   </button>
                 </div>

@@ -28,6 +28,7 @@
                       type="button"
                       class="btn btn-link btn-sm btn-round"
                       matTooltip="Quitar Trabajador"
+                      appConfirmar="¿Quitar a {{ trabajador?.trabajadore?.nombre }} {{ trabajador?.trabajadore?.apellido }} de este cronograma?" confirmarBoton="Sí, quitar"
                       (click)="quitarTrabajador(trabajador.id,trabajador.trabajadore.n_empleado)"
                     >
                       <i class="material-icons rojo">close</i>

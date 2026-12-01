@@ -48,8 +48,9 @@
                       <button
                         mat-raised-button
                         type="button"
-                        matTooltip="Eliminar Documento"
+                        matTooltip="Quitar del trabajador (no borra el documento)"
                         class="btn btn-danger btn-round"
+                        appConfirmar="¿Quitar este documento a {{ asoc.trabajadore?.nombre }} {{ asoc.trabajadore?.apellido }}?" confirmarTexto="El documento no se borra, pero el trabajador deja de tenerlo asociado. Para recuperarlo hay que asociarlo de nuevo." confirmarBoton="Sí, quitar"
                         (click)="eliminarAsoTrabajador(asoc.id)"
                       >
                         <i class="material-icons">close</i>
