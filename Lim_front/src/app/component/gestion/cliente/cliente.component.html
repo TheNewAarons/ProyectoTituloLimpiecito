@@ -74,6 +74,7 @@
                           {{ clienteActivo.fecha_facturacion | date: 'dd/MM/yyyy ':'UTC' }}
                         </td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="clientes" [entidadId]="clienteActivo.id" [titulo]="'Cliente ' + clienteActivo.representante"></app-historial>
                           <button mat-raised-button type="button" matTooltip="Gestion PEV" class="btn btn-info btn-round"
                             [routerLink]="['/gestion/cliente-pev',clienteActivo?.id]">
                                 <i class="material-icons">library_books</i>
@@ -160,6 +161,7 @@
                           {{ clienteInactivo.fecha_facturacion | date: 'dd/MM/yyyy ':'UTC' }}
                         </td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="clientes" [entidadId]="clienteInactivo.id" [titulo]="'Cliente ' + clienteInactivo.representante"></app-historial>
                           <button
                             mat-raised-button
                             type="button"

@@ -9,6 +9,7 @@ import { ProductoComponent } from './producto/producto.component';
 import { StockComponent } from './stock/stock.component';
 
 import { MaterialModule } from '../../app.module';
+import { HistorialModule } from '../historial/historial.module'; // retroalimentación: Historial de productos
 
 import { NgxCleaveDirectiveModule } from 'ngx-cleave-directive';
 
@@ -22,6 +23,7 @@ import { CrearStockComponent } from './crear-stock/crear-stock.component';
 @NgModule({
   imports: [
     CommonModule,
+    HistorialModule,
     RouterModule.forChild(BodegaRoutes),
     NgbModule,
     FormsModule,

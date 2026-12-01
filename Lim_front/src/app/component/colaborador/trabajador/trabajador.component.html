@@ -77,6 +77,7 @@
                         </td>
                         <td>{{ trabajador.rut | rut }}</td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="trabajadores" [entidadId]="trabajador.id" [titulo]="'Trabajador ' + trabajador.nombre + ' ' + trabajador.apellido"></app-historial>
                           <button
                             mat-raised-button
                             title="Ver Información"
@@ -159,6 +160,7 @@
                         </td>
                         <td>{{ trabajadorInactivo.rut }}</td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="trabajadores" [entidadId]="trabajadorInactivo.id" [titulo]="'Trabajador ' + trabajadorInactivo.nombre + ' ' + trabajadorInactivo.apellido"></app-historial>
                           <button
                             mat-raised-button
                             title="Ver Información"

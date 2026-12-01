@@ -13,6 +13,8 @@
               <span class="btn-label"></span>
               Volver
             </button>
+            <!-- Retroalimentación: quién creó, aprobó, rechazó (con motivo) o finalizó la reserva -->
+            <app-historial *ngIf="reserva" entidad="reservas" [entidadId]="reserva.id" [titulo]="'Reserva N° ' + reserva.orden"></app-historial>
             <button
               mat-raised-button
               style="float: right"
