@@ -53,6 +53,7 @@
                     <td class="text-center">{{ s.total_items }}</td>
                     <td><span [class]="badge[s.estado]">{{ s.etiqueta_estado }}</span></td>
                     <td class="td-actions text-right">
+                      <app-historial [compacto]="true" entidad="solicitudes_bodega" [entidadId]="s.id" [titulo]="'Solicitud N° ' + s.id"></app-historial>
                       <button mat-raised-button type="button" matTooltip="Ver Detalle" class="btn btn-info btn-round" (click)="ver(s.id)">
                         <i class="material-icons">remove_red_eye</i>
                       </button>

@@ -6,6 +6,7 @@ import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { NgSelectModule } from '@ng-select/ng-select';
 
 import { MaterialModule } from '../../app.module';
+import { HistorialModule } from '../historial/historial.module'; // retroalimentación: Historial de solicitudes
 import { LoadingModule } from 'src/app/loading/loading.module';
 import { EntregaSolicitudModule } from '../entrega-solicitud/entrega-solicitud.module';
 
@@ -18,6 +19,7 @@ import { SolicitudNuevaComponent } from './solicitud-nueva/solicitud-nueva.compo
 @NgModule({
   imports: [
     CommonModule,
+    HistorialModule,
     RouterModule.forChild(SolicitudesBodegaRoutes),
     FormsModule,
     NgbModule,

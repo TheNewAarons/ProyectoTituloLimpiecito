@@ -70,6 +70,7 @@
                         </td>
                         <td>{{ producto.stock | number: '1.0' }}</td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="productos" [entidadId]="producto.id" [titulo]="'Producto ' + producto.nombre"></app-historial>
                           <button
                             *ngIf="usuario.role.nombre != 'APOYO_LVL_1'"
                             mat-raised-button
@@ -145,6 +146,7 @@
                         </td>
                         <td>{{ productoInactivo.stock | number: '1.0' }}</td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="productos" [entidadId]="productoInactivo.id" [titulo]="'Producto ' + productoInactivo.nombre"></app-historial>
                           <!--<button mat-raised-button type="button" class="btn btn-info btn-round">
                               <i class="material-icons">person</i>
                           </button>-->

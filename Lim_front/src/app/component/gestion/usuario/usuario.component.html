@@ -96,6 +96,7 @@
                         <td>{{ usuario.correo }}</td>
                         <td>{{ usuario.role?.nombre }}</td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="usuarios" [entidadId]="usuario.id" [titulo]="'Usuario ' + usuario.nombre + ' ' + usuario.apellido"></app-historial>
                           <button
                             *ngIf="usuarioLog.role.id < usuario.role?.id"
                             mat-raised-button
@@ -191,6 +192,7 @@
                         <td>{{ usuarioInactivo.apellido }}</td>
                         <td>{{ usuarioInactivo.correo }}</td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="usuarios" [entidadId]="usuarioInactivo.id" [titulo]="'Usuario ' + usuarioInactivo.nombre + ' ' + usuarioInactivo.apellido"></app-historial>
                           <!--<button mat-raised-button type="button" title="hola" class="btn btn-info btn-round">
                                 <i class="material-icons">person</i>
                             </button>-->
