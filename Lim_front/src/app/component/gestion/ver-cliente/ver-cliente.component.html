@@ -131,6 +131,7 @@
                         type="button"
                         matTooltip="Eliminar Acceso"
                         class="btn btn-danger btn-round"
+                        appConfirmar="¿Eliminar el acceso de {{ acceso.correo }}?" confirmarTexto="Ya no podrá entrar al portal de documentos. Esta acción no se puede deshacer." confirmarBoton="Sí, eliminar"
                         (click)="eliminarAcceso(acceso.id)"
                       >
                         <i class="material-icons">delete</i>

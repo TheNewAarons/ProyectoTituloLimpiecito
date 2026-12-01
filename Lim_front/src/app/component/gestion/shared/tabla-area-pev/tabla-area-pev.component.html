@@ -18,7 +18,9 @@
                 <input (change)="cambiarEstadoArea(area.id, area.estado)" type="checkbox" [checked]="area.estado">
                 <span class="toggle"></span>
               </label>
-              <a (click)="eliminarArea(area.id)" matTooltip="Eliminar Tarea" class="btn btn-link btn-round btn-danger"><i class="material-icons">delete</i></a>
+              <!-- AUT-034: confirmar antes de eliminar (el tooltip decía "Eliminar Tarea") -->
+              <a (click)="eliminarArea(area.id)" matTooltip="Eliminar Área" class="btn btn-link btn-round btn-danger"
+                appConfirmar="¿Eliminar el área {{ area.nombre }}?" confirmarTexto="Solo se puede si no tiene tareas asociadas. Esta acción no se puede deshacer." confirmarBoton="Sí, eliminar"><i class="material-icons">delete</i></a>
             </div>
             <!-- <a (click)="cambiarEstadoArea(area.id, area.estado)" matTooltip="Agregar Tarea" class="btn btn-info btn-round"><i class="material-icons">add_task</i></a> -->
           </div>

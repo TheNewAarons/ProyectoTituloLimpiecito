@@ -88,6 +88,7 @@
                         type="button"
                         matTooltip="Desactivar Bloque (no se elimina)"
                         class="btn btn-danger btn-round"
+                        appConfirmar="¿Desactivar el bloque {{ bloque.hora_inicio }} – {{ bloque.hora_fin }}?" confirmarTexto="Deja de ofrecerse para reservas en la app. Se puede reactivar después." confirmarBoton="Sí, desactivar"
                         (click)="desactivarBloque(bloque.id)"
                       >
                         <i class="material-icons">toggle_off</i>

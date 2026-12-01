@@ -15,7 +15,9 @@
                     <input (change)="cambiarEstadoSector(sector.id, sector.estado)" type="checkbox" [checked]="sector.estado">
                     <span class="toggle"></span>
                   </label>
-                  <a (click)="eliminarSector(sector.id)" matTooltip="Eliminar" class="btn btn-link btn-round btn-danger"><i class="material-icons">delete</i></a>
+                  <!-- AUT-034: confirmar antes de eliminar -->
+                  <a (click)="eliminarSector(sector.id)" matTooltip="Eliminar Sector" class="btn btn-link btn-round btn-danger"
+                    appConfirmar="¿Eliminar el sector {{ sector.nombre }}?" confirmarTexto="Solo se puede si no tiene áreas asociadas. Esta acción no se puede deshacer." confirmarBoton="Sí, eliminar"><i class="material-icons">delete</i></a>
                 </div>
             </div>
           </div>
