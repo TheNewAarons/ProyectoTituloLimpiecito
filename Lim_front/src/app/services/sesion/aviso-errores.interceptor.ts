@@ -17,6 +17,9 @@ import { AlertasService } from '../alertas/alertas.service';
 const ESPERA_MS = 400;
 const REPETICION_MS = 4000;
 
+// Textos que delatan una excepción o SQL: no se muestran al usuario.
+const TECNICO = /sequelize|stack|<html|select |insert |update |typeerror|referenceerror|cannot read|undefined|is not a function|ER_[A-Z_]+/i;
+
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 
 export function esRutaNueva(url: string): boolean {
@@ -35,12 +38,14 @@ export function textoError(estado: number, cuerpo: any): string {
   const e = cuerpo && typeof cuerpo === 'object' ? cuerpo : null;
   // Texto plano que Angular no pudo leer como JSON (p. ej. 'Contraseña Incorrecta!'): usar el texto, no el SyntaxError.
   if (e && e.error instanceof Error) {
-    return typeof e.text === 'string' && e.text.length < 200 && !/sequelize|stack|<html/i.test(e.text) ?
-      e.text : 'No se pudo completar la acción.';
+    // 'error' + excepción (res.send('error' + error) del backend antiguo) es técnico: se usa el mensaje genérico.
+    if (typeof e.text === 'string' && e.text.length < 200 && !/^\s*error/i.test(e.text) && !TECNICO.test(e.text)) { return e.text; }
+    cuerpo = null;
+    if (estado < 400) { estado = 500; } // un 200 que no se pudo leer es una falla del servidor
   }
   const delBackend = e && ((e.error && typeof e.error === 'object' && e.error.message) || e.mensaje ||
     (typeof e.message === 'string' && e.message) || (typeof e.error === 'string' && e.error.length < 200 && e.error));
-  if (delBackend && typeof delBackend === 'string' && !/sequelize|stack|select |insert |update /i.test(delBackend)) { return delBackend; }
+  if (cuerpo && delBackend && typeof delBackend === 'string' && !TECNICO.test(delBackend)) { return delBackend; }
   if (estado === 0) { return 'Sin conexión con el servidor. Revisa tu conexión e intenta de nuevo.'; }
   if (estado === 401) { return 'Tu sesión expiró o no iniciaste sesión. Vuelve a ingresar.'; }
   if (estado === 403) { return 'No tienes permiso para realizar esta acción.'; }
