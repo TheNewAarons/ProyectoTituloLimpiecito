@@ -65,7 +65,7 @@ export class VistaCategoriasComponent implements OnInit {
               this.obtenerCategorias();
               this.alertaService.alertaExitoMsj('Eliminado')
             } else {
-              this.alertaService.alertaExitoMsj(response.mensaje)
+              this.alertaService.alertaErrorMsj(response.mensaje) // AUT-035: el rechazo se mostraba como éxito
             }
           },
           (error) => {
