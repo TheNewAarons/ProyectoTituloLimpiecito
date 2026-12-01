@@ -23,6 +23,7 @@ import { GraficoComponent } from './compartido/grafico/grafico.component';
 import { FiltroPeriodoComponent } from './compartido/filtro-periodo/filtro-periodo.component';
 import { SelectorCentroCostoComponent } from './compartido/selector-centro-costo/selector-centro-costo.component';
 import { SelectorClienteComponent } from './compartido/selector-cliente/selector-cliente.component';
+import { BuscadorOpcionComponent, BuscadorClienteComponent } from './compartido/buscador-opcion/buscador-opcion.component';
 import { PaginacionModule } from '../paginacion/paginacion';
 import { ObservacionesPevDialogoModule } from './productividad/observaciones-pev-dialogo';
 
@@ -43,6 +44,8 @@ import { ObservacionesPevDialogoModule } from './productividad/observaciones-pev
     ChartsModule
   ],
   declarations: [
+    BuscadorOpcionComponent, // retroalimentación: buscadores con autocompletado (Productividad PEV)
+    BuscadorClienteComponent,
     AnalyticsInicioComponent,
     DashboardFinancieroComponent,
     RentabilidadComponent,
