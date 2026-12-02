@@ -49,7 +49,7 @@ const eliminarEgresoDB = async(id, contexto) => {
                 throw new AppError('CAJA_CERRADA', 'no se puede anular un egreso de una caja cerrada', 409, { periodo: caja.periodo })
             }
         }
-        const antes = egreso.get({ plain: true })
+        const antes = egreso.get({ plain: true, clone: true })
         await egreso.update({ estado: EGRESO_ANULADO }, { transaction: t })
         await auditar({
             transaction: t,

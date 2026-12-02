@@ -51,7 +51,7 @@ async function cambiarEstado(accion, idTexto, contexto) {
       throw new AppError('ESTADO_INVALIDO', 'No se puede ' + accion + ' una reserva ' + (TEXTO[r.estado] || r.estado).toLowerCase() + '.', 409,
         { id: id, estado: Number(r.estado) });
     }
-    const antes = r.get({ plain: true });
+    const antes = r.get({ plain: true, clone: true });
     await r.update(Object.assign({ estado: regla.a }, regla.extra || {}), { transaction: t });
     await auditar({
       transaction: t, usuario: c.usuario, entidad: 'reservas', entidad_id: id, accion: regla.auditoria,

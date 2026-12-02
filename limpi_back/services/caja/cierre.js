@@ -197,7 +197,7 @@ async function cerrarMes(periodo, contexto) {
       const mov = await calcularSaldo(periodo, { transaction: t });
       const saldoFinal = saldoInicial + mov.ingresos - mov.egresos.total;
 
-      const antesCaja = caja.get({ plain: true });
+      const antesCaja = caja.get({ plain: true, clone: true });
       await caja.update(
         {
           estado: CAJA_CERRADA,
@@ -301,7 +301,7 @@ async function reabrirMes(periodo, contexto) {
         throw new AppError('MES_NO_CERRADO', 'la caja de ' + periodo + ' no esta cerrada', 409, { periodo: periodo });
       }
 
-      const antes = caja.get({ plain: true });
+      const antes = caja.get({ plain: true, clone: true });
       await caja.update({ estado: CAJA_ABIERTA, saldo_final: null, fecha_cierre: null, cerrada_por: null }, { transaction: t });
       await auditar({
         transaction: t,
@@ -348,7 +348,7 @@ async function recalcularCascada(desdePeriodo, contexto) {
   const cajas = todas.filter(function (c) { return c.periodo >= desdePeriodo; });
   for (let i = 0; i < cajas.length; i++) {
     const caja = cajas[i];
-    const antes = caja.get({ plain: true });
+    const antes = caja.get({ plain: true, clone: true });
     const siAntes = aEnteroCLP(caja.saldo_inicial);
     const sfAntes = caja.saldo_final === null || caja.saldo_final === undefined ? null : aEnteroCLP(caja.saldo_final);
 

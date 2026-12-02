@@ -101,7 +101,7 @@ async function pagar(config, id, datos) {
           estado_pago: fila.estado_pago
         });
       }
-      const antes = fila.get({ plain: true });
+      const antes = fila.get({ plain: true, clone: true });
       const cambios = { estado_pago: 'PAGADA', fecha_pago: datos.fecha_pago };
       if (config.impactaCaja) cambios.cajaId = caja.id;
       await fila.update(cambios, { transaction: t });
@@ -156,7 +156,7 @@ async function anular(config, id, datos) {
       if (cajaIdBloqueada !== null && fila.cajaId !== cajaIdBloqueada) {
         throw new AppError('CAJA_CAMBIO_CONCURRENTE', 'la caja del registro cambio durante la operacion, reintentar', 409, { id: id });
       }
-      const antes = fila.get({ plain: true });
+      const antes = fila.get({ plain: true, clone: true });
       await fila.update({ estado_pago: 'ANULADA' }, { transaction: t });
       await auditar({
         transaction: t,
@@ -215,7 +215,7 @@ async function revertir(config, id, datos) {
       if (cajaIdBloqueada !== null && fila.cajaId !== cajaIdBloqueada) {
         throw new AppError('CAJA_CAMBIO_CONCURRENTE', 'la caja del registro cambio durante la operacion, reintentar', 409, { id: id });
       }
-      const antes = fila.get({ plain: true });
+      const antes = fila.get({ plain: true, clone: true });
       await fila.update({ estado_pago: 'PENDIENTE', fecha_pago: null }, { transaction: t });
       await auditar({
         transaction: t,

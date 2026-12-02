@@ -261,7 +261,7 @@ async function marcarPaso(lineaId, paso, contexto) {
       if (Number(linea[campo]) === 1) {
         return { sin_cambios: true, linea: serializarLineaPev(linea, lista) };
       }
-      const antes = linea.get({ plain: true });
+      const antes = linea.get({ plain: true, clone: true });
       await linea.update({ [campo]: 1, [campoHora]: horaServidor() }, { transaction: t, fields: [campo, campoHora] });
       await auditar({
         transaction: t,
@@ -309,7 +309,7 @@ async function chequear(lineaId, ronda, valores, contexto) {
       if (!hayCambio) {
         return { sin_cambios: true, linea: serializarLineaSuper(linea, listaSuper) };
       }
-      const antes = linea.get({ plain: true });
+      const antes = linea.get({ plain: true, clone: true });
       await linea.update(cambios, { transaction: t, fields: Object.keys(cambios) });
       await auditar({
         transaction: t,
@@ -345,7 +345,7 @@ async function observar(lineaId, observaciones, contexto) {
       if (actual === nuevo) {
         return { sin_cambios: true, linea: serializarLineaSuper(linea, listaSuper) };
       }
-      const antes = linea.get({ plain: true });
+      const antes = linea.get({ plain: true, clone: true });
       await linea.update({ observaciones: nuevo }, { transaction: t, fields: ['observaciones'] });
       await auditar({
         transaction: t,

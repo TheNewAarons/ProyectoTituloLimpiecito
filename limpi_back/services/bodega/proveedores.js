@@ -179,7 +179,7 @@ async function editar(id, cambios, contexto) {
 
   return db.sequelize.transaction(async function (t) {
     const proveedor = await obtenerOFallar(id, t);
-    const antes = proveedor.get({ plain: true });
+    const antes = proveedor.get({ plain: true, clone: true });
 
     await proveedor.update(datosActualizados, { transaction: t });
 
@@ -241,7 +241,7 @@ async function cambiarActivo(id, activo, accion, contexto) {
     if (Number(proveedor.activo) === activo) {
       throw new AppError('PROVEEDOR_SIN_CAMBIO', 'el proveedor ya está ' + (activo ? 'activo' : 'inactivo'), 409, { id: id });
     }
-    const antes = proveedor.get({ plain: true });
+    const antes = proveedor.get({ plain: true, clone: true });
     await proveedor.update({ activo: activo }, { transaction: t });
     await auditar({
       transaction: t,

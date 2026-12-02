@@ -178,7 +178,7 @@ async function recibir(ordenId, entradas, contexto, documento) {
           asignaciones.push({ solicitud_id: solicitud.id, producto_id: producto.id, cantidad: asignar });
         }
         if (propios.every((i) => (Number(i.cantidad_faltante) || 0) === 0)) {
-          const antes = solicitud.get({ plain: true });
+          const antes = solicitud.get({ plain: true, clone: true });
           await solicitud.update({ estado: E.LISTA_ENTREGA }, { transaction: t });
           await auditar({
             transaction: t, usuario: usuario, entidad: 'solicitudes_bodega', entidad_id: solicitud.id,
