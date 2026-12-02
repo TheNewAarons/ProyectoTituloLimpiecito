@@ -18,15 +18,13 @@
                 <app-filtro-periodo fuente="productividad" [desde]="desde" [hasta]="hasta" (cambio)="cambiarPeriodo($event)"></app-filtro-periodo>
               </div>
               <div class="col-12 col-sm-6 col-lg-3">
-                <app-selector-cliente [valor]="clienteId" (cambio)="cambiarCliente($event)"></app-selector-cliente>
+                <!-- AUT-033: buscadores con autocompletado (se escribe y se filtra al instante) -->
+                <app-buscador-cliente [valor]="clienteId" (cambio)="cambiarCliente($event)"></app-buscador-cliente>
               </div>
               <div class="col-12 col-sm-6 col-lg-3">
-                <mat-form-field class="w-100">
-                  <mat-select placeholder="Supervisor" [(ngModel)]="supervisor" (selectionChange)="cambiarSupervisor()">
-                    <mat-option [value]="null">Todos</mat-option>
-                    <mat-option *ngFor="let s of supervisores" [value]="s.n_empleado">{{ s.nombre }}</mat-option>
-                  </mat-select>
-                </mat-form-field>
+                <app-buscador-opcion placeholder="Supervisor" [opciones]="supervisores" campoValor="n_empleado" campoTexto="nombre"
+                  campoDetalle="n_empleado" prefijoDetalle="N° " [valor]="supervisor"
+                  (cambio)="supervisor = $event; cambiarSupervisor()"></app-buscador-opcion>
               </div>
             </div>
             <p class="text-muted">

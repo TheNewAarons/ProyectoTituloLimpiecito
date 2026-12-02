@@ -60,8 +60,11 @@ import { LvlAppGuardService } from './services/guard/lvl-app-guard.service';
 import { RolGuardService } from './services/guard/rol-guard.service';
 
 import { NgxCleaveDirectiveModule } from 'ngx-cleave-directive';
+import { SoloPermitidosModule } from './shared/solo-permitidos/solo-permitidos.directive';
+import { ConfirmarModule } from './shared/confirmar/confirmar.directive';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { SesionHttpModule } from './services/sesion/token-sesion.interceptor';
+import { AvisoErroresHttpModule } from './services/sesion/aviso-errores.interceptor';
 
 //RECUPERAR PASSWORD
 import { RecuperarPasswordComponent } from './component/recuperar-password/recuperar-password.component';
@@ -104,7 +107,10 @@ registerLocaleData(localeEsCl);
     MatTableModule,
     MatTabsModule,
     MatToolbarModule,
-    MatTooltipModule
+    MatTooltipModule,
+    ConfirmarModule, // retroalimentación: [appConfirmar] pide confirmación antes de borrar/desactivar con un clic
+    // Se exporta aquí porque todos los módulos con formularios ya importan MaterialModule.
+    SoloPermitidosModule
   ],
   declarations: []
 })
@@ -127,6 +133,7 @@ export class MaterialModule {}
     FooterModule,
     HttpClientModule,
     SesionHttpModule, // RNF-SEC-02: la sesión viaja también en las llamadas de las pantallas antiguas (auditoría con usuario)
+    AvisoErroresHttpModule, // retroalimentación: aviso flotante cuando una pantalla antigua falla en silencio
     NgxCleaveDirectiveModule,
     NgbModule.forRoot()
   ],

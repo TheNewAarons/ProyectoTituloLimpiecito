@@ -2,9 +2,11 @@ import { Component, OnInit } from '@angular/core';
 //SERVICIOS
 import { ProductoService } from '../../../services/producto/producto.service';
 import { LoginService } from '../../../services/login/login.service';
+import { RecepcionBodegaService } from '../../../services/recepcion-bodega/recepcion-bodega.service';
 
 //MODELOS
 import { Producto } from './../../../model/producto';
+import { Proveedor } from '../../../model/recepcion-bodega';
 
 declare const $: any;
 import swal from 'sweetalert2';
@@ -31,22 +33,49 @@ export class ProductoComponent implements OnInit {
   public pageSize1 = 12;
 
   public loading: Boolean = false;
+  public proveedores: Proveedor[] = []; // activos; vacío si el rol no tiene acceso a proveedores
+  public proveedorId: number = null; // opcional al crear
+  public proveedorEditId: number = null;
+  public proveedorEditOriginal: number = null; // para no llamar al PATCH si no cambió
 
   constructor(
     private productoService: ProductoService, private loginService: LoginService,
-    private alertaService:AlertasService
+    private alertaService:AlertasService, private recepcionBodegaService: RecepcionBodegaService
   ) {}
 
   ngOnInit() {
     this.obtenerDatosUsuario();
     this.obtenerProductos();
     this.obtenerProductosInactivos();
+    this.obtenerProveedores();
     this.producto = new Producto(1, '', '', 1, 1, '0', '0');
     this.productoEdit = new Producto(1, '', '', 1, 1, '0', '0');
   }
   //OBTENER DATOS DEL USUARIO LOGEADO
   obtenerDatosUsuario() {
     this.usuario = this.loginService.obtenerDatosUsuario();
+  }
+  //PROVEEDORES ACTIVOS PARA EL FORMULARIO DE CREAR (el backend acepta limite <= 100)
+  obtenerProveedores(): void {
+    this.recepcionBodegaService.listarProveedores(1, 1, 100).subscribe(
+      (r) => { this.proveedores = r.data || []; },
+      () => { this.proveedores = []; } // sin permiso (no Admin/Operaciones): se oculta el campo
+    );
+  }
+  //ASIGNA PROVEEDOR AL PRODUCTO (PATCH v1: valida rol, proveedor activo y audita)
+  private asignarProveedor(productoId: number, proveedorId: number | null, error: string): void {
+    this.recepcionBodegaService.asignarProveedorProducto(productoId, proveedorId).subscribe(
+      () => {
+        // la lista puede haberse recargado antes del PATCH: se corrige en memoria para el próximo "Editar"
+        const p = (this.productos || []).find((x) => x.id === productoId);
+        if (p) p.proveedor_id = proveedorId;
+      },
+      () => this.alertaService.alertaErrorMsj(error, 'Asígnelo desde Proveedores → Productos.')
+    );
+  }
+  //EL PROVEEDOR ACTUAL NO ESTÁ ENTRE LOS ACTIVOS (inactivo): se muestra igual para no dejar el campo en blanco
+  proveedorEditInactivo(): boolean {
+    return !!this.proveedorEditOriginal && !this.proveedores.some((p) => p.id === this.proveedorEditOriginal);
   }
   //CREAR PRODUCTO
   crearProducto(valid) {
@@ -57,6 +86,8 @@ export class ProductoComponent implements OnInit {
       this.productoService.crearProducto(this.producto).subscribe(
         (response: any) => {
           if (response.producto) {
+            if (this.proveedorId) this.asignarProveedor(response.producto.id, this.proveedorId, 'Producto creado sin proveedor');
+            this.proveedorId = null;
             this.producto = new Producto(1, '', '', 1, 1, '0', '0');
             this.obtenerProductos();
             $('#createModal').modal('hide');
@@ -179,6 +210,7 @@ export class ProductoComponent implements OnInit {
   //ASIGNAR VARIABLE PARA EDITAR
   asignarEditar(producto_editar) {
     this.productoEdit = Object.assign({}, producto_editar);
+    this.proveedorEditId = this.proveedorEditOriginal = producto_editar.proveedor_id || null;
   }
   //EDITAR PRODUCTO
   editarProducto(valid) {
@@ -189,6 +221,9 @@ export class ProductoComponent implements OnInit {
       this.productoService.editarProducto(this.productoEdit, this.productoEdit.id).subscribe(
         (response: any) => {
           if (response.filas > 0) {
+            if (this.proveedores.length && this.proveedorEditId !== this.proveedorEditOriginal) {
+              this.asignarProveedor(this.productoEdit.id, this.proveedorEditId, 'No se pudo cambiar el proveedor');
+            }
             this.obtenerProductos();
             $('#editModal').modal('hide');
             this.alertaService.alertaExitoMsj('Producto Editado Correctamente!')

@@ -59,7 +59,11 @@ describeDB('QA-01: evidencias del kardex contra MySQL (copia desechable)', () =>
 
   it('T1: dos solicitudes simultáneas (5 y 3) sobre stock 5 no dejan stock negativo', async () => {
     const id = await producto('T1', 5, 1000);
-    const pedir = (cantidad) => solicitudes.crear({ centro_costo_id: centroId, items: [{ producto_id: id, cantidad: cantidad }], observacion: PREFIJO + 'T1' }, ACTOR, '::1');
+    // El cruce de stock corre al aprobar (la solicitud se crea PENDIENTE).
+    const pedir = async (cantidad) => {
+      const s = await solicitudes.crear({ centro_costo_id: centroId, items: [{ producto_id: id, cantidad: cantidad }], observacion: PREFIJO + 'T1' }, ACTOR, '::1');
+      return solicitudes.aprobar(s.id, ACTOR, '::1');
+    };
     const creadas = await Promise.all([pedir(5), pedir(3)]);
 
     const asignado = await una(
@@ -74,7 +78,10 @@ describeDB('QA-01: evidencias del kardex contra MySQL (copia desechable)', () =>
 
   it('T1b: 10 solicitudes simultáneas sobre un producto con kardex previo dejan la cadena de saldos intacta', async () => {
     const id = await producto('T1b', 50, 1000);
-    const pedir = () => solicitudes.crear({ centro_costo_id: centroId, items: [{ producto_id: id, cantidad: 1 }], observacion: PREFIJO + 'T1b' }, ACTOR, '::1');
+    const pedir = async () => {
+      const s = await solicitudes.crear({ centro_costo_id: centroId, items: [{ producto_id: id, cantidad: 1 }], observacion: PREFIJO + 'T1b' }, ACTOR, '::1');
+      return solicitudes.aprobar(s.id, ACTOR, '::1');
+    };
     await pedir(); // deja SALDO_INICIAL + primera salida
     await Promise.all(Array.from({ length: 10 }, pedir));
 
@@ -108,6 +115,7 @@ describeDB('QA-01: evidencias del kardex contra MySQL (copia desechable)', () =>
   it('T3: anular una solicitud con stock asignado genera REVERSA enlazada a la salida y con su mismo costo', async () => {
     const id = await producto('T3', 5, 800);
     const s = await solicitudes.crear({ centro_costo_id: centroId, items: [{ producto_id: id, cantidad: 3 }], observacion: PREFIJO + 'T3' }, ACTOR, '::1');
+    await solicitudes.aprobar(s.id, ACTOR, '::1');
     expect(await stockDe(id)).toBe(2);
 
     await solicitudes.anular(s.id, PREFIJO + 'T3 anulación', ACTOR, '::1');

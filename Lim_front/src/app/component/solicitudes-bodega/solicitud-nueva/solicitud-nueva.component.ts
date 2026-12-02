@@ -6,7 +6,7 @@ import { forkJoin } from 'rxjs';
 import { SolicitudBodegaService } from '../../../services/solicitud-bodega/solicitud-bodega.service';
 import { AlertasService } from '../../../services/alertas/alertas.service';
 import { LoginService } from '../../../services/login/login.service';
-import { ProductoSolicitable, CentroPermitido } from '../../../model/solicitud-bodega';
+import { ProductoSolicitable, CentroPermitido, CategoriaProducto, SECCIONES_CATEGORIA } from '../../../model/solicitud-bodega';
 import { mostrarErrorBodega } from '../solicitudes-bodega.errores';
 
 interface LineaSolicitud {
@@ -21,7 +21,8 @@ interface LineaSolicitud {
   styleUrls: ['../solicitudes-bodega.css']
 })
 export class SolicitudNuevaComponent implements OnInit {
-  static readonly MAX_CANTIDAD = 100000;
+  static readonly MAX_CANTIDAD = 100;
+  readonly secciones = SECCIONES_CATEGORIA;
 
   productos: ProductoSolicitable[] = [];
   centros: CentroPermitido[] = [];
@@ -45,7 +46,8 @@ export class SolicitudNuevaComponent implements OnInit {
     this.loading = true;
     forkJoin(this.solicitudService.obtenerProductos(), this.solicitudService.obtenerCentros()).subscribe(
       ([productos, centros]) => {
-        this.productos = productos.data;
+        // EPP primero para que los grupos del buscador sigan el orden de las secciones
+        this.productos = productos.data.slice().sort((a, b) => (a.categoria === b.categoria ? 0 : a.categoria === 'EPP' ? -1 : 1));
         this.centros = centros.data;
         // Regla 3: si hay un único centro, se preselecciona
         if (this.centros.length === 1) { this.centroId = this.centros[0].id; }
@@ -80,8 +82,17 @@ export class SolicitudNuevaComponent implements OnInit {
     this.cantidad = null;
   }
 
-  quitar(i: number) {
-    this.lineas.splice(i, 1);
+  quitar(linea: LineaSolicitud) {
+    this.lineas = this.lineas.filter((l) => l !== linea);
+  }
+
+  lineasDe(categoria: CategoriaProducto): LineaSolicitud[] {
+    return this.lineas.filter((l) => l.producto.categoria === categoria);
+  }
+
+  nombreSeccion(categoria: CategoriaProducto): string {
+    const s = SECCIONES_CATEGORIA.find((x) => x.valor === categoria);
+    return s ? s.nombre : categoria;
   }
 
   puedeEnviar(): boolean {

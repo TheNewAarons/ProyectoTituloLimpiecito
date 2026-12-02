@@ -3,6 +3,8 @@
  */
 jest.mock('../../../modelos/sistema_bodega/Movimiento_bodega', () => ({ findAndCountAll: jest.fn(), findOne: jest.fn() }));
 jest.mock('../../../modelos/sistema_base/Producto', () => ({ findById: jest.fn() }));
+jest.mock('../../../modelos/sistema_base/Usuario', () => ({ findAll: jest.fn().mockResolvedValue([{ id: 1, nombre: 'Ana', apellido: 'Pérez', roleId: null }]) }));
+jest.mock('../../../modelos/sistema_base/Role', () => ({ findAll: jest.fn() }));
 
 const Movimiento = require('../../../modelos/sistema_bodega/Movimiento_bodega');
 const Producto = require('../../../modelos/sistema_base/Producto');
@@ -27,7 +29,7 @@ describe('kardex', () => {
 
     expect(Movimiento.findAndCountAll).toHaveBeenCalledWith(expect.objectContaining({ where: { producto_id: 7 }, order: [['id', 'ASC']] }));
     expect(r.data.saldo).toEqual({ stock: 15, stock_kardex: 15, valor_saldo: 16500, costo_promedio: 1100, cuadrado: true });
-    expect(r.data.movimientos[1]).toMatchObject({ costo_unitario: 1300, valor_movimiento: 6500, valor_saldo_resultante: 16500 });
+    expect(r.data.movimientos[1]).toMatchObject({ costo_unitario: 1300, valor_movimiento: 6500, valor_saldo_resultante: 16500, usuario: 'Ana Pérez' });
     expect(r.meta).toEqual({ page: 1, limit: 50, total: 2 });
   });
 

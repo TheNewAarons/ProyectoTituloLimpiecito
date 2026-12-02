@@ -13,6 +13,7 @@ import { DatoLiquidacione } from './../../../model/dato_liquidacione';
 declare const $: any;
 import swal from 'sweetalert2';
 import { AlertasService } from 'src/app/services/alertas/alertas.service';
+import { SUELDO_MAXIMO_LIQUIDACION } from './../../../model/liquidacion';
 
 @Component({
   selector: 'app-crear-trabajador',
@@ -46,6 +47,10 @@ export class CrearTrabajadorComponent implements OnInit {
   }
    //CREAR TRABAJADOR
    crearTrabajador(valid){
+    if (valid && Number(String(this.dato_liquidacione.sueldo_base).replace(/,/g, '')) > SUELDO_MAXIMO_LIQUIDACION) {
+      this.alertaService.alertaErrorMsj('Sueldo inválido', 'El sueldo base no puede superar $' + SUELDO_MAXIMO_LIQUIDACION.toLocaleString('es-CL') + '.');
+      return;
+    }
     if(valid){
       /** para los datos de liquidación */
       this.dato_liquidacione.sueldo_base = this.dato_liquidacione.sueldo_base.replace(/,/g,''); 
@@ -64,7 +69,8 @@ export class CrearTrabajadorComponent implements OnInit {
           this.volver();
         },
         error => {
-          console.log(error);
+          const mensaje = error && error.error && error.error.error && error.error.error.message;
+          this.alertaService.alertaErrorMsj('No se pudo crear el trabajador', mensaje || 'Intente nuevamente.');
         }
       )
     }

@@ -23,6 +23,12 @@ const Producto = db.sequelize.define(
         estado:{
             type: Sequelize.INTEGER
         },
+        // RF-BOD-01 (migración 20261128120000): INSUMO | EPP, separa las secciones de la solicitud de bodega
+        categoria:{
+            type: Sequelize.STRING(10),
+            allowNull: false,
+            defaultValue: 'INSUMO'
+        },
         stock:{
             type: Sequelize.INTEGER
         },

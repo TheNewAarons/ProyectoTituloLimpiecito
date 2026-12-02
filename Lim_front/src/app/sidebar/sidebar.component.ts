@@ -33,6 +33,7 @@ const ADMIN_OPS = ['Administrador', 'Operaciones'];
 const APOYO = 'APOYO_LVL_1';
 const ARCHIVO = 'LVL_ARCHIVO';
 const LVL_APP = 'LVL_APP';
+const SUP = 'Supervisor';
 
 //ITEMS DEL MENU
 export const ROUTES: RouteInfo[] = [
@@ -73,7 +74,7 @@ export const ROUTES: RouteInfo[] = [
     excluir: [ARCHIVO, LVL_APP],
     children: [
       { path: 'inicio', title: 'Inicio Bodega', ab: 'IB', roles: ADMIN_OPS }, // RF-BOD-05: entrada del módulo
-      { path: 'producto', title: 'Producto EPP ', ab: 'P' },
+      { path: 'producto', title: 'Productos / EPP', ab: 'P' },
       { path: 'solicitudes', title: 'Solicitudes', ab: 'So', roles: ADMIN_OPS }, // RF-BOD-01
       { path: 'ordenes-compra', title: 'Órdenes De Compra', ab: 'OC', roles: ADMIN_OPS }, // RF-BOD-04
       { path: 'proveedores', title: 'Proveedores', ab: 'Pv', roles: ADMIN_OPS }, // RF-BOD-03
@@ -89,7 +90,7 @@ export const ROUTES: RouteInfo[] = [
     type: 'sub',
     icontype: 'diversity_3',
     collapse: 'colaborador',
-    excluir: [LVL_APP],
+    excluir: [LVL_APP, SUP],
     children: [
       { path: 'trabajador', title: 'Trabajadores', ab: 'Tr' },
       { path: 'liquidacion', title: 'Liquidaciones', ab: 'Lq' }
@@ -102,7 +103,7 @@ export const ROUTES: RouteInfo[] = [
     type: 'sub',
     icontype: 'money_off',
     collapse: 'descuento',
-    excluir: [APOYO, ARCHIVO, LVL_APP],
+    excluir: [APOYO, ARCHIVO, LVL_APP, SUP],
     children: [
       { path: 'prevision', title: 'Previsiones', ab: 'Pr' },
       { path: 'salud', title: 'Salud', ab: 'A' },
@@ -115,7 +116,7 @@ export const ROUTES: RouteInfo[] = [
     type: 'sub',
     icontype: 'apartment',
     collapse: 'gestion',
-    excluir: [LVL_APP],
+    excluir: [LVL_APP, SUP],
     children: [
       { path: 'usuarios', title: 'Usuarios', ab: 'Us' },
       { path: 'clientes', title: 'Clientes', ab: 'CL' },
@@ -129,7 +130,7 @@ export const ROUTES: RouteInfo[] = [
     type: 'sub',
     icontype: 'apps',
     collapse: 'archivo',
-    excluir: [APOYO, LVL_APP],
+    excluir: [APOYO, LVL_APP, SUP],
     children: [
       { path: 'categorias', title: 'Categorias Documentos', ab: 'CD' },
       { path: 'documentos', title: 'Documentos', ab: 'DC' },
@@ -144,7 +145,7 @@ export const ROUTES: RouteInfo[] = [
     type: 'sub',
     icontype: 'cleaning_services',
     collapse: 'cate_servicios',
-    excluir: [APOYO, ARCHIVO],
+    excluir: [APOYO, ARCHIVO, SUP],
     children: [
       { path: 'cate_servicios', title: 'Servicios', ab: 'SE' },
       { path: 'servicios', title: 'Productos', ab: 'PR' },
@@ -159,7 +160,7 @@ export const ROUTES: RouteInfo[] = [
     type: 'sub',
     icontype: 'public',
     collapse: 'pagina_web',
-    excluir: [ARCHIVO],
+    excluir: [ARCHIVO, SUP],
     children: [
       { path: 'catalogo', title: 'Catálogo', ab: 'CA', roles: ADMIN },
       { path: 'anuncios', title: 'Anuncios', ab: 'AN' }
@@ -171,7 +172,7 @@ export const ROUTES: RouteInfo[] = [
     type: 'sub',
     icontype: 'folder',
     collapse: 'carpeta',
-    excluir: [APOYO, ARCHIVO, LVL_APP],
+    excluir: [APOYO, ARCHIVO, LVL_APP, SUP],
     children: [
       { path: 'vista_clientes', title: 'Clientes', ab: 'CL' }
     ]
@@ -204,10 +205,26 @@ export function menuDelRol(rol: string): RouteInfo[] {
     .filter((item) => !item.children || item.children.length > 0);
 }
 
-// Ítem del menú con `roles` que cubre la URL (por segmentos: 'bodega/producto' no cubre 'bodega/productos/1/kardex').
-export function rolesDeUrl(url: string): string[] | null {
+// URL cubierta por el path, por segmentos: 'bodega/producto' no cubre 'bodega/productos/1/kardex'.
+function cubreUrl(url: string, path: string): boolean {
   const ruta = url.split(/[?#]/)[0];
-  const cubre = (path: string): boolean => ruta === path || ruta.indexOf(path + '/') === 0;
+  return ruta === path || ruta.indexOf(path + '/') === 0;
+}
+
+// Pantallas fuera del menú con montos (liquidaciones, PDFs con precios, ficha de trabajador) que el Supervisor no abre.
+const SUP_URLS_EXTRA = ['/trabajador', '/liquidacion', '/centro_costos/vista_previa', '/lista_insumo/vista_previa'];
+
+// true si el rol está en `excluir` del ítem que cubre la URL (o en las URLs extra del Supervisor).
+export function excluidoDeUrl(url: string, rol: string): boolean {
+  if (rol === SUP && SUP_URLS_EXTRA.some((path) => cubreUrl(url, path))) {
+    return true;
+  }
+  return ROUTES.some((item) => !!item.excluir && item.excluir.indexOf(rol) !== -1 && cubreUrl(url, item.path));
+}
+
+// Ítem del menú con `roles` que cubre la URL.
+export function rolesDeUrl(url: string): string[] | null {
+  const cubre = (path: string): boolean => cubreUrl(url, path);
   for (const item of ROUTES) {
     if (item.roles && cubre(item.path)) return item.roles;
     for (const hijo of item.children || []) {

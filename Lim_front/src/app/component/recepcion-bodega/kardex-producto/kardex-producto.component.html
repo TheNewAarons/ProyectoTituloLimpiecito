@@ -30,6 +30,7 @@
                       <th class="text-left">Fecha</th>
                       <th>Tipo</th>
                       <th>Referencia</th>
+                      <th>Usuario</th>
                       <th class="text-right">Cantidad</th>
                       <th class="text-right">Costo Unitario</th>
                       <th class="text-right">Valor</th>
@@ -39,12 +40,13 @@
                   </thead>
                   <tbody>
                     <tr *ngIf="kardex.movimientos.length === 0">
-                      <td colspan="8" class="text-center">Sin registros</td>
+                      <td colspan="9" class="text-center">Sin registros</td>
                     </tr>
                     <tr *ngFor="let m of kardex.movimientos">
                       <td class="text-left">{{ m.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
                       <td>{{ nombreTipo(m.tipo) }}<br *ngIf="m.motivo" /><small *ngIf="m.motivo">{{ m.motivo }}</small></td>
                       <td>{{ referencia(m) }}</td>
+                      <td>{{ m.usuario || '—' }}</td>
                       <td class="text-right" [class.text-success]="m.cantidad > 0" [class.text-danger]="m.cantidad < 0">
                         {{ m.cantidad > 0 ? '+' : '' }}{{ m.cantidad | number:'1.0-0' }}
                       </td>

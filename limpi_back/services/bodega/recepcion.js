@@ -84,6 +84,12 @@ async function recibir(ordenId, entradas, contexto, documento) {
     const lineas = await Orden_compra_item.findAll({ where: { orden_id: orden.id }, order: [['id', 'ASC']], transaction: t });
     const recepcion = resolverCantidades(lineas, entradas).filter((r) => r.cantidad > 0 || r.rechazada > 0);
     if (!recepcion.length) throw new AppError('SIN_CANTIDADES', 'no hay cantidades para recibir ni rechazar', 400);
+    // Recepción parcial (alguna línea sigue con pendiente): el motivo va en la observación y es obligatorio
+    const procesado = {};
+    recepcion.forEach((r) => { procesado[r.linea.id] = r.cantidad + r.rechazada; });
+    if (lineas.some((l) => pendiente(l) - (procesado[l.id] || 0) > 0) && !String(doc.observacion || '').trim()) {
+      throw new AppError('MOTIVO_PARCIAL_REQUERIDO', 'la recepcion es parcial: indique el motivo en la observacion', 400, { campo: 'observacion' });
+    }
 
     const recibidoPorProducto = {};
     const costoPorProducto = {};

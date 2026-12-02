@@ -1,4 +1,10 @@
 const logicaDB = require('./logica')
+const { CATEGORIAS_PRODUCTO } = require('../../../services/bodega/constantes')
+
+// RF-BOD-01: solo INSUMO | EPP; si no viene o no es válida no se toca (al crear queda el DEFAULT INSUMO de la BD).
+function categoriaValida(destino, valor) {
+    if (CATEGORIAS_PRODUCTO.indexOf(valor) !== -1) destino.categoria = valor
+}
 
 const crearProducto = async (req, res) => {
     const producto = JSON.parse(req.body.producto);
@@ -10,6 +16,7 @@ const crearProducto = async (req, res) => {
         stock: producto.stock,
         precio: producto.precio
     };
+    categoriaValida(productoData, producto.categoria);
     try {
         let producto_existe = await logicaDB.buscarProductoNombreDB(productoData.nombre)
         if (producto_existe) {
@@ -33,6 +40,7 @@ const editarProducto = async (req, res) => {
         stock: producto.stock,
         precio: producto.precio
     };
+    categoriaValida(productoData, producto.categoria);
     try {
         let producto_existe = await logicaDB.buscarProductoNombreDB(productoData.nombre)
         if (producto_existe && req.params.id != producto_existe.id) {

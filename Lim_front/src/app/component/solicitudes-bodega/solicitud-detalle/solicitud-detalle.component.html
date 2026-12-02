@@ -48,12 +48,17 @@
                     <tr *ngIf="!solicitud.items || solicitud.items.length === 0">
                       <td colspan="4" class="text-center">Sin registros</td>
                     </tr>
-                    <tr *ngFor="let item of solicitud.items">
-                      <td class="text-left">{{ item.producto || ('Producto ' + item.producto_id) }}</td>
-                      <td class="text-right">{{ item.cantidad_pedida | number:'1.0-0' }}</td>
-                      <td class="text-right">{{ item.cantidad_asignada | number:'1.0-0' }}</td>
-                      <td class="text-right">{{ item.cantidad_faltante === null ? 'Sin cruzar' : (item.cantidad_faltante | number:'1.0-0') }}</td>
-                    </tr>
+                    <ng-container *ngFor="let s of secciones">
+                      <tr *ngIf="itemsDe(s.valor).length > 0">
+                        <th colspan="4" class="text-left">{{ s.nombre }}</th>
+                      </tr>
+                      <tr *ngFor="let item of itemsDe(s.valor)">
+                        <td class="text-left">{{ item.producto || ('Producto ' + item.producto_id) }}</td>
+                        <td class="text-right">{{ item.cantidad_pedida | number:'1.0-0' }}</td>
+                        <td class="text-right">{{ item.cantidad_asignada | number:'1.0-0' }}</td>
+                        <td class="text-right">{{ item.cantidad_faltante === null ? 'Sin cruzar' : (item.cantidad_faltante | number:'1.0-0') }}</td>
+                      </tr>
+                    </ng-container>
                   </tbody>
                 </table>
               </div>
@@ -61,9 +66,14 @@
               <app-entrega-solicitud [solicitud]="solicitud" (entregada)="cargar()"></app-entrega-solicitud>
             </div>
           </div>
-          <div class="card-footer" *ngIf="!loading && solicitud && acciones.puede_anular">
+          <div class="card-footer" *ngIf="!loading && solicitud && (acciones.puede_anular || acciones.puede_aprobar)">
             <div class="row w-100">
               <div class="col-12 text-right">
+                <button *ngIf="acciones.puede_aprobar" mat-raised-button type="button" class="btn btn-success mb-2 mr-2"
+                  [disabled]="enviando" matTooltip="Aprobar Solicitud" (click)="aprobar()">
+                  <span class="btn-label"><i class="material-icons">check</i></span>
+                  Aprobar
+                </button>
                 <button *ngIf="acciones.puede_anular" mat-raised-button type="button" class="btn btn-danger mb-2"
                   [disabled]="enviando" matTooltip="Anular Solicitud" (click)="anular()">
                   <span class="btn-label"><i class="material-icons">close</i></span>

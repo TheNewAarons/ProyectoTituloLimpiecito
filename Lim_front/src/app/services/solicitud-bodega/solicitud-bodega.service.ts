@@ -51,6 +51,10 @@ export class SolicitudBodegaService {
   }
 
   //ANULAR (NO HAY BORRADO FISICO)
+  aprobar(id: number): Observable<RespuestaBodega<SolicitudBodega>> {
+    return this.http.patch<RespuestaBodega<SolicitudBodega>>(this.url_bodega + '/solicitudes/' + id + '/aprobar', {}, { headers: this.obtenerCabeceras() });
+  }
+
   anular(id: number, motivo: string): Observable<RespuestaBodega<SolicitudBodega>> {
     return this.http.patch<RespuestaBodega<SolicitudBodega>>(this.url_bodega + '/solicitudes/' + id + '/anular', { motivo: motivo }, { headers: this.obtenerCabeceras() });
   }

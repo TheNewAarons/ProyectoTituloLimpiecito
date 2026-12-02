@@ -28,7 +28,7 @@ Rama `feature/RF-BOD-01-solicitudes-bodega-bastian` (desde `develop` en `fcd5b92
 1. `cd limpi_back && npx sequelize-cli db:migrate` (sólo BD local) y `npm start` (`npm run dev` no funciona: `nodemon` no está en `package.json`).
 2. `cd Lim_front`, `NODE_OPTIONS=--openssl-legacy-provider npx ng serve`, entrar como Administrador.
 3. Datos mínimos desde las pantallas existentes: caja del mes, cliente, centro de costo abierto y algún producto.
-4. Menú **Bodega → Solicitudes**: crear, listar, filtrar por estado ("En proceso" = `PARCIAL` + `LISTA_ENTREGA`), ver detalle y anular.
+4. Menú **Bodega → Solicitudes**: crear, listar, filtrar por estado ("En proceso" = `PARCIAL` + `LISTA_ENTREGA`), ver detalle, aprobar (Admin/Operaciones) y anular.
 5. Supervisor (sin pantalla aún): crear trabajador, darle acceso laboral tipo "Trabajador y Supervisor" en *Colaborador → Trabajadores → Ver → Acciones*, asignarlo al centro de costo, y desde la consola del navegador hacer `POST /web-limpiecito/acces_laboral/login` con `{ credenciales: { correo, password } }` y usar el `token` contra `/api/v1/bodega`. **Ese acceso no sirve en el login de Lim_front** (que valida contra `usuarios`).
 
 ### ❓ Decisión abierta: ¿quién es "el supervisor"?
@@ -50,7 +50,8 @@ Header `x-access-token`. Respuestas `{ ok, data, meta }` / `{ ok:false, error:{ 
 | POST | `/solicitudes` | Supervisor, Admin | Body `{ centro_costo_id, items:[{producto_id, cantidad}], observacion }`. 1–100 ítems, cantidad entera 1–100000, repetidos se suman. 201. |
 | GET | `/solicitudes/mias` | Supervisor, Admin | Las creadas por quien consulta (columna de su contexto). |
 | GET | `/solicitudes?estado=&centro_costo_id=&page=&limit=` | Admin | `estado` acepta varios separados por coma (`PARCIAL,LISTA_ENTREGA` = "En proceso"). `limit` ≤ 100, `page` ≤ 10000. |
-| GET | `/solicitudes/:id` | Dueño, Admin | Supervisor no dueño → 404. `meta.acciones.puede_anular`. |
+| GET | `/solicitudes/:id` | Dueño, Admin | Supervisor no dueño → 404. `meta.acciones.puede_anular` / `puede_aprobar`. |
+| PATCH | `/solicitudes/:id/aprobar` | Admin/Operaciones | Solo desde `PENDIENTE` (si no, 409 `ESTADO_NO_PERMITE_APROBAR`). Cruza con stock en la misma transacción; audita `APROBAR`. También aplica a las que creó el propio admin. |
 | PATCH | `/solicitudes/:id/anular` | Supervisor (propia y `PENDIENTE`), Admin (no finalizada) | Body `{ motivo? }`. Queda en `auditoria`. |
 
 **No hay cambio de estado manual** (decisión tras la revisión): `PARCIAL`/`LISTA_ENTREGA` los pone el cruce (RF-BOD-02) y `ENTREGADA` la entrega (RF-BOD-04), para que nunca exista una entrega sin su movimiento de stock.
@@ -117,7 +118,7 @@ FK con `ON UPDATE CASCADE` y `ON DELETE RESTRICT`. La migración copia el `COLUM
 
 | BD (spec §7) | Pantalla (Jira) | Quién lo pone |
 |---|---|---|
-| `PENDIENTE` | Pendiente | Al crear (RF-BOD-01) |
+| `PENDIENTE` | Por aprobar | Al crear (supervisor o admin); espera la aprobación del admin |
 | `PARCIAL` | En proceso | Cruce con faltantes (RF-BOD-02) |
 | `LISTA_ENTREGA` | En proceso | Cruce sin faltantes / recepción (RF-BOD-02, RF-BOD-04) |
 | `ENTREGADA` | Entregada | Entrega (RF-BOD-04) |
@@ -129,13 +130,13 @@ VARCHAR y no ENUM para que RF-BOD-02/04 no necesiten cambiar la columna. Constan
 
 - **Supervisor = `trabajadores`, no `acceso_trabajadores`.** El login real de supervisores es `POST /acces_laboral/login` (tabla `accesos_laborales`, `tipo = 1` "Trabajador y Supervisor"); su token trae el `id` de `trabajadores` y `tipo_acceso`, sin `roleId`. `acceso_trabajadores` ni siquiera declara `id` en su modelo.
 - **Centros permitidos del supervisor:** sus filas en `centro_costo_trabajadores` con centro abierto (`centro_costos.estado = 1`). Si es uno solo, la UI lo preselecciona.
-- **Productos solicitables:** `productos` con `estado = 1`, sin `stock` ni `precio` (regla 6). No se filtra por `productos.tipo` porque no está documentado qué valor es EPP o insumo SEO/BP; la columna `categoria` de la spec queda para RF-BOD-02.
+- **Productos solicitables:** `productos` con `estado = 1`, sin `stock` ni `precio` (regla 6). No se usa `productos.tipo` (significado no documentado). La clasificación va en `productos.categoria` (`INSUMO` | `EPP`, DEFAULT `INSUMO`, migración `20261128120000`), editable en el mantenedor de productos; la solicitud sigue siendo una sola, pero el formulario y el detalle muestran los productos en dos secciones (EPP e Insumos). Límite: 100 unidades por producto y 100 productos por solicitud.
 - **Cruce inmediato (regla 7):** lo implementa RF-BOD-02. RF-BOD-01 deja la solicitud en `PENDIENTE` con `cantidad_faltante = NULL`.
 - **Anulación:** hoy sólo exige `PENDIENTE`; la condición "sin orden de compra enviada" se agrega cuando exista RF-BOD-03.
 
 ## RF-BOD-02 (hecho)
 
-El cruce está implementado en `services/bodega/cruceStock.js` (ver `Docs/API_V1.md` §RF-BOD-02 y `Docs/DECISIONES.md` D-052…D-064): `crear()` bloquea los productos y cruza en la misma transacción (actualiza `cantidad_asignada`, `cantidad_faltante` y `estado`); `anular()` repone el stock asignado. No se agregaron columnas nuevas a `productos` (sin `categoria`/`stock_minimo`); solo la tabla aditiva `movimientos_bodega` (migración `20261106150736`).
+El cruce está implementado en `services/bodega/cruceStock.js` (ver `Docs/API_V1.md` §RF-BOD-02 y `Docs/DECISIONES.md` D-052…D-064): `aprobar()` bloquea los productos y cruza en la misma transacción (actualiza `cantidad_asignada`, `cantidad_faltante` y `estado`); `anular()` repone el stock asignado. No se agregaron columnas nuevas a `productos` (sin `categoria`/`stock_minimo`); solo la tabla aditiva `movimientos_bodega` (migración `20261106150736`).
 
 ## Reversión
 

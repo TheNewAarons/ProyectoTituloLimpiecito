@@ -24,6 +24,11 @@ app.use(cors());
 app.use(bodyParser.json({ limit: '50mb' }));
 app.use(bodyParser.urlencoded({ limit: '50mb', extended: true }));
 
+// RNF-SEC-02 (cobertura completa): toda escritura ORM sin auditar() queda en `auditoria` con su usuario.
+const auditoriaHooks = require('./services/auditoria/hooks');
+auditoriaHooks.registrarHooksAuditoria(require('./database/database').sequelize);
+app.use(auditoriaHooks.middlewareContexto);
+
 // RNF-SEC-01 (AUT-015): los documentos internos de uploads/ ya no se sirven sin sesión (las imágenes de la app sí).
 app.use('/web-limpiecito/uploads', require('./middleware/documentos-protegidos'));
 app.use('/web-limpiecito/uploads', express.static(path.resolve('uploads')));
@@ -52,7 +57,19 @@ api.use('/usuario', Usuarios);
 //Rutas para Caja
 // const Cajas = require('./routes/sistema_base/Caja'); //antiguo
 const Cajas = require('./api/apartado_base/caja/routes');
-api.use('/caja', Cajas);
+// Restricción de vistas: el Supervisor no recibe montos (caja activa, centros de costo, egresos, listas) ni liquidaciones.
+const { identificarOpcional } = require('./middleware/auth');
+const { ocultarMontosSupervisor, denegarSupervisor, denegarSupervisorSalvoGet } = require('./middleware/ocultar-montos');
+const sinMontosSupervisor = [identificarOpcional, ocultarMontosSupervisor];
+// Módulos ocultos del Supervisor en el menú (Colaborador, Descuento, Gestión, Archivo, Adm Servicios, Página Web, Documentos):
+// 403 también en el backend. Trabajador/cliente/egreso se comparten con CC, cronograma y dashboard: solo esas lecturas siguen.
+api.use(['/salud', '/seguro', '/instituto_prevision', '/vestimenta', '/categoria', '/documento', '/asociacion', '/descarga',
+  '/acceso', '/archivo_cliente', '/md_app', '/documento_web', '/anuncios_web', '/carpeta_padre', '/carpeta', '/carpeta_documento'],
+  identificarOpcional, denegarSupervisor);
+api.use('/trabajador', identificarOpcional, denegarSupervisorSalvoGet('/activos'));
+api.use('/cliente', identificarOpcional, denegarSupervisorSalvoGet('/ver-activo', '/ver-inactivo', '/busca-activo', '/busca-inactivo'), ocultarMontosSupervisor);
+api.use('/egreso', identificarOpcional, denegarSupervisorSalvoGet('/obtener-caja'));
+api.use('/caja', sinMontosSupervisor, Cajas);
 
 //Rutas para Venta
 // const Roles = require('./routes/sistema_base/Role'); //antiguo
@@ -102,22 +119,25 @@ api.use('/stock', Stock);
 //Ruta para Centro de costo
 // const Centro = require('./routes/sistema_base/Centro_costo'); //antiguo
 const Centro = require('./api/apartado_base/centro_costo/routes');
-api.use('/centro', Centro);
+api.use('/centro/crear', identificarOpcional, denegarSupervisor); // el alta pide precio del servicio
+api.use('/centro', sinMontosSupervisor, Centro);
 
 //Ruta para Centro de costo
 // const Egreso = require('./routes/sistema_base/Egreso'); //antiguo
 const Egreso = require('./api/apartado_base/egreso/routes');
-api.use('/egreso', Egreso);
+api.use('/egreso', sinMontosSupervisor, Egreso);
 
 //Ruta para Centro de costo
 // const DetalleCentro = require('./routes/sistema_base/DetalleCentro'); //antiguo
 const DetalleCentro = require('./api/apartado_base/detalle_centro/routes');
-api.use('/detalle', DetalleCentro);
+// Supervisor: sin egresos/ingresos del CC (solo dinero); listas y asociaciones siguen igual.
+api.use(['/detalle/crear-egreso', '/detalle/eliminar-egreso', '/detalle/crear-ingreso', '/detalle/eliminar-ingreso'], identificarOpcional, denegarSupervisor);
+api.use('/detalle', sinMontosSupervisor, DetalleCentro);
 
 //Ruta para Liquidacion
 // const Liquidacion = require('./routes/sistema_base/Liquidacion'); //antiguo
 const Liquidacion = require('./api/apartado_base/liquidacion/routes');
-api.use('/liquidacion', Liquidacion);
+api.use('/liquidacion', identificarOpcional, denegarSupervisor, Liquidacion);
 
 //Ruta nueva recuperar password
 // const Recuperar = require('./routes/sistema_base/Recuperar_pass'); //antiguo
@@ -324,6 +344,10 @@ app.use(process.env.PREFIJO + '/api/v1/bodega', BodegaV1);
 // RF-FAC-01: estado de pago de ingresos/egresos (facturas), SOLO bajo /api/v1 (solo Admin).
 const FacturasV1 = require('./api/v1/facturas/routes');
 app.use(process.env.PREFIJO + '/api/v1', FacturasV1);
+// RF-BI-05: aprobar/rechazar/finalizar reservas con validación de estado, auditoría y correo (solo Admin).
+app.use(process.env.PREFIJO + '/api/v1/reservas', autenticar, requerirRol.apply(null, ROL_ADMIN_NOMBRES), require('./api/v1/reservas/routes'));
+// Reabrir centro de costo cerrado por error (motivo + auditoría REAPERTURA), SOLO bajo /api/v1.
+app.use(process.env.PREFIJO + '/api/v1/centros-costo', require('./api/v1/centros-costo/routes'));
 
 // RNF-SEC-02: consulta de auditoría (solo lectura, solo Admin).
 const AuditoriaV1 = require('./api/v1/auditoria/routes');

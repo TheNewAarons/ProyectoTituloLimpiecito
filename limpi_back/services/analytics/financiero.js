@@ -160,17 +160,17 @@ async function obtenerUmbral() {
  */
 function filasVista(desde, hasta) {
   return db.sequelize.query(
-    'SELECT periodo, estado, total_ingreso, total_egreso, utilidad_caja FROM v_bi_caja_mensual ' +
+    'SELECT periodo, estado, total_ingreso, total_egreso, utilidad_caja, saldo_final FROM v_bi_caja_mensual ' +
     'WHERE periodo BETWEEN :desde AND :hasta ORDER BY periodo',
     { replacements: { desde: desde, hasta: hasta }, type: db.sequelize.QueryTypes.SELECT }
   );
 }
 
 /**
- * Serie mensual desde..hasta; meses sin caja = 0.
+ * Serie mensual desde..hasta; meses sin caja = 0 (saldo = null: no hay caja, no es saldo cero).
  * @param {string} desde
  * @param {string} hasta
- * @returns {Promise<Array<{periodo: string, ingresos: number, egresos: number, utilidad: number}>>}
+ * @returns {Promise<Array<{periodo: string, ingresos: number, egresos: number, utilidad: number, saldo: number|null}>>}
  */
 async function tendencia(desde, hasta) {
   validarRango(desde, hasta);
@@ -179,15 +179,16 @@ async function tendencia(desde, hasta) {
   for (const f of filas) {
     if (f.estado === CAJA_ABIERTA) {
       const s = await calcularSaldo(f.periodo);
-      porPeriodo[f.periodo] = { ingresos: s.ingresos, egresos: s.egresos.total, utilidad: s.ingresos - s.egresos.total };
+      porPeriodo[f.periodo] = { ingresos: s.ingresos, egresos: s.egresos.total, utilidad: s.ingresos - s.egresos.total, saldo: s.saldo_final };
     } else {
       const ingresos = aEnteroCLP(f.total_ingreso);
       const egresos = aEnteroCLP(f.total_egreso);
-      porPeriodo[f.periodo] = { ingresos: ingresos, egresos: egresos, utilidad: f.utilidad_caja === null ? ingresos - egresos : aEnteroCLP(f.utilidad_caja) };
+      porPeriodo[f.periodo] = { ingresos: ingresos, egresos: egresos, utilidad: f.utilidad_caja === null ? ingresos - egresos : aEnteroCLP(f.utilidad_caja),
+        saldo: f.saldo_final === null ? null : aEnteroCLP(f.saldo_final) };
     }
   }
   return rangoPeriodos(desde, hasta).map(function (p) {
-    return Object.assign({ periodo: p }, porPeriodo[p] || { ingresos: 0, egresos: 0, utilidad: 0 });
+    return Object.assign({ periodo: p }, porPeriodo[p] || { ingresos: 0, egresos: 0, utilidad: 0, saldo: null });
   });
 }
 

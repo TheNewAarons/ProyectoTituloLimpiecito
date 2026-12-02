@@ -71,9 +71,10 @@
                         <td>{{ clienteActivo.encargado_contrato }}</td>
                         <td>{{ clienteActivo.numero_contacto }}</td>
                         <td>
-                          {{ clienteActivo.fecha_facturacion | date: 'dd/MM/yyyy ' }}
+                          {{ clienteActivo.fecha_facturacion | date: 'dd/MM/yyyy ':'UTC' }}
                         </td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="clientes" [entidadId]="clienteActivo.id" [titulo]="'Cliente ' + clienteActivo.representante"></app-historial>
                           <button mat-raised-button type="button" matTooltip="Gestion PEV" class="btn btn-info btn-round"
                             [routerLink]="['/gestion/cliente-pev',clienteActivo?.id]">
                                 <i class="material-icons">library_books</i>
@@ -157,9 +158,10 @@
                         <td>{{ clienteInactivo.encargado_contrato }}</td>
                         <td>{{ clienteInactivo.numero_contacto }}</td>
                         <td>
-                          {{ clienteInactivo.fecha_facturacion | date: 'dd/MM/yyyy ' }}
+                          {{ clienteInactivo.fecha_facturacion | date: 'dd/MM/yyyy ':'UTC' }}
                         </td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="clientes" [entidadId]="clienteInactivo.id" [titulo]="'Cliente ' + clienteInactivo.representante"></app-historial>
                           <button
                             mat-raised-button
                             type="button"
@@ -218,7 +220,7 @@
       <div class="modal-body">
         <form #f1="ngForm" (submit)="crearCliente(f1.valid)" (keydown.enter)="$event.preventDefault()">
           <mat-form-field class="example-full-width">
-            <input
+            <input appSoloPermitidos="letras"
               matInput
               placeholder="Representante"
               name="representante"
@@ -232,7 +234,7 @@
             </small>
           </mat-form-field>
           <mat-form-field class="example-full-width">
-            <input
+            <input appSoloPermitidos="letras"
               matInput
               placeholder="Encargado"
               name="encargado_contrato"
@@ -249,7 +251,9 @@
               #fecha_facturacion="ngModel"
               [(ngModel)]="cliente.fecha_facturacion"
               type="date"
+              appFechaRango="fecha_facturacion"
             />
+            <mat-error *ngIf="fecha_facturacion.errors?.fechaRango">{{ fecha_facturacion.errors.fechaRango }}</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input
@@ -259,7 +263,9 @@
               #fecha_inicio_contrato="ngModel"
               [(ngModel)]="cliente.fecha_inicio_contrato"
               type="date"
+              appFechaRango="fecha_inicio_contrato"
             />
+            <mat-error *ngIf="fecha_inicio_contrato.errors?.fechaRango">{{ fecha_inicio_contrato.errors.fechaRango }}</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input
@@ -269,7 +275,10 @@
               #fecha_termino_contrato="ngModel"
               [(ngModel)]="cliente.fecha_termino_contrato"
               type="date"
+              appFechaRango="fecha_termino_contrato"
+              [fechaDespuesDe]="cliente.fecha_inicio_contrato"
             />
+            <mat-error *ngIf="fecha_termino_contrato.errors?.fechaRango">{{ fecha_termino_contrato.errors.fechaRango }}</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input
@@ -282,7 +291,7 @@
             />
           </mat-form-field>
           <mat-form-field class="example-full-width">
-            <input
+            <input appSoloPermitidos="telefono"
               matInput
               placeholder="Número contacto"
               name="numero_contacto"
@@ -339,7 +348,7 @@
       <div class="modal-body">
         <form #f2="ngForm" (submit)="editarCliente(f2.valid)">
           <mat-form-field class="example-full-width">
-            <input
+            <input appSoloPermitidos="letras"
               matInput
               placeholder="Representante"
               name="representante1"
@@ -353,7 +362,7 @@
             </small>
           </mat-form-field>
           <mat-form-field class="example-full-width">
-            <input
+            <input appSoloPermitidos="letras"
               matInput
               placeholder="Encargado"
               name="encargado_contrato1"
@@ -370,7 +379,9 @@
               #fecha_facturacion1="ngModel"
               [(ngModel)]="clienteEdit.fecha_facturacion"
               type="date"
+              appFechaRango="fecha_facturacion"
             />
+            <mat-error *ngIf="fecha_facturacion1.errors?.fechaRango">{{ fecha_facturacion1.errors.fechaRango }}</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input
@@ -380,7 +391,9 @@
               #fecha_inicio_contrato1="ngModel"
               [(ngModel)]="clienteEdit.fecha_inicio_contrato"
               type="date"
+              appFechaRango="fecha_inicio_contrato"
             />
+            <mat-error *ngIf="fecha_inicio_contrato1.errors?.fechaRango">{{ fecha_inicio_contrato1.errors.fechaRango }}</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input
@@ -390,7 +403,10 @@
               #fecha_termino_contrato1="ngModel"
               [(ngModel)]="clienteEdit.fecha_termino_contrato"
               type="date"
+              appFechaRango="fecha_termino_contrato"
+              [fechaDespuesDe]="clienteEdit.fecha_inicio_contrato"
             />
+            <mat-error *ngIf="fecha_termino_contrato1.errors?.fechaRango">{{ fecha_termino_contrato1.errors.fechaRango }}</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input
@@ -403,7 +419,7 @@
             />
           </mat-form-field>
           <mat-form-field class="example-full-width">
-            <input
+            <input appSoloPermitidos="telefono"
               matInput
               placeholder="Número contacto"
               name="numero_contacto1"

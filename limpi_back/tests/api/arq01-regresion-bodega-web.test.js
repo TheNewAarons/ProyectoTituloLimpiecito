@@ -155,6 +155,17 @@ describe('productos: escrituras (mismo efecto)', () => {
     expect((await v1('put', '/bodega/productos/3').send({})).body.error.code).toBe('SIN_CAMBIOS');
   });
 
+  it('categoria: ambos guardan EPP; v1 rechaza un valor inválido y legacy lo ignora', async () => {
+    await request(app()).put('/producto/editar/3').send({ producto: JSON.stringify({ nombre: 'Guantes', categoria: 'EPP' }) });
+    await v1('put', '/bodega/productos/1').send({ categoria: 'EPP' });
+    await request(app()).put('/producto/editar/3').send({ producto: JSON.stringify({ nombre: 'Guantes', categoria: 'OTRA' }) });
+    const [l, n, ignorado] = mockDatos.updates.map((u) => u.cambios);
+    expect(l.categoria).toBe('EPP');
+    expect(n).toEqual({ categoria: 'EPP' });
+    expect(ignorado.categoria).toBeUndefined();
+    expect((await v1('put', '/bodega/productos/1').send({ categoria: 'OTRA' })).body.error.code).toBe('CAMPO_INVALIDO');
+  });
+
   [['/producto/eliminar/1', 'inactivo', 0], ['/producto/activar/2', 'activo', 1]].forEach(([legacy, estado, valor]) => {
     it('DELETE ' + legacy + ' ≡ PATCH /productos/:id/estado ' + estado, async () => {
       await request(app()).delete(legacy);

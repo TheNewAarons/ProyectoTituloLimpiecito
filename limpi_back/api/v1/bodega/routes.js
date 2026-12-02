@@ -1,6 +1,6 @@
 /**
  * Router de bodega, montado SOLO bajo /api/v1/bodega (ver index.js).
- * RF-BOD-01 (solicitudes): crear = supervisor (propias) + Admin/Operaciones; gestión = Admin/Operaciones (spec §2.3).
+ * RF-BOD-01 (solicitudes): crear = supervisor (propias) + Admin/Operaciones; aprobar y gestión = Admin/Operaciones (spec §2.3).
  * RF-BOD-03 (proveedores, órdenes de compra): Admin y Operaciones
  * (el rol "Operaciones" todavía no existe en la BD local: ver services/constantes.js).
  */
@@ -25,6 +25,8 @@ router.get('/solicitudes', admin, asyncHandler(controlador.listar));
 router.post('/solicitudes', supervisorOAdmin, asyncHandler(controlador.crear));
 router.get('/solicitudes/:id', supervisorOAdmin, asyncHandler(controlador.obtener));
 router.patch('/solicitudes/:id/anular', supervisorOAdmin, asyncHandler(controlador.anular));
+// Toda solicitud (también la creada por un admin) queda PENDIENTE hasta que un admin la aprueba; ahí se cruza con el stock.
+router.patch('/solicitudes/:id/aprobar', admin, asyncHandler(controlador.aprobar));
 // Sin cambio de estado manual: PARCIAL/LISTA_ENTREGA los pone el cruce (RF-BOD-02) y ENTREGADA la entrega (RF-BOD-04).
 
 const { autenticar, requerirRol } = require('../../../middleware/auth');
@@ -45,8 +47,17 @@ router.get('/proveedores/:id/productos', ADMIN_Y_OPERACIONES, asyncHandler(prove
 router.get('/proveedores/:id', ADMIN_Y_OPERACIONES, asyncHandler(proveedores.obtener));
 router.post('/proveedores', ADMIN_Y_OPERACIONES, asyncHandler(proveedores.crear));
 router.patch('/proveedores/:id', ADMIN_Y_OPERACIONES, asyncHandler(proveedores.editar));
-router.delete('/proveedores/:id', ADMIN_Y_OPERACIONES, asyncHandler(proveedores.desactivar));
-router.patch('/proveedores/:id/reactivar', ADMIN_Y_OPERACIONES, asyncHandler(proveedores.reactivar));
+// Activar/desactivar exige motivo y código por correo. Las rutas antiguas responden 410 con la ruta nueva
+// (antes no tenían motivo ni código: dejarlas activas sería un atajo sin trazabilidad).
+const rutaReemplazada = (req, res) => res.status(410).json({ ok: false, error: {
+  code: 'RUTA_REEMPLAZADA',
+  message: 'para activar o desactivar un proveedor usa POST /proveedores/:id/estado/codigo { activo, motivo } y luego POST /proveedores/:id/estado { activo, codigo }',
+  details: { codigo: 'POST /api/v1/bodega/proveedores/:id/estado/codigo', confirmar: 'POST /api/v1/bodega/proveedores/:id/estado' }
+} });
+router.delete('/proveedores/:id', ADMIN_Y_OPERACIONES, rutaReemplazada);
+router.patch('/proveedores/:id/reactivar', ADMIN_Y_OPERACIONES, rutaReemplazada);
+router.post('/proveedores/:id/estado/codigo', ADMIN_Y_OPERACIONES, asyncHandler(proveedores.pedirCodigoEstado));
+router.post('/proveedores/:id/estado', ADMIN_Y_OPERACIONES, asyncHandler(proveedores.cambiarEstado));
 
 router.patch('/productos/:id/proveedor', ADMIN_Y_OPERACIONES, asyncHandler(productos.asignarProveedor));
 

@@ -56,6 +56,7 @@
                           type="button"
                           class="btn btn-link btn-sm btn-round"
                           matTooltip="Quitar Tarea"
+                          appConfirmar="¿Quitar la tarea {{ crono.n_tarea }} del cronograma?" confirmarTexto="Solo se puede si no tiene días marcados." confirmarBoton="Sí, quitar"
                           (click)="eliminarLineaCronograma(crono.id_linea_cronograma)"
                         >
                           <i class="material-icons rojo">delete</i>

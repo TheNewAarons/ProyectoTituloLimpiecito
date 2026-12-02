@@ -1,8 +1,43 @@
 const logicaDB = require('./logica')
 const { actorDeRequest } = require('../../../services/auditoria/actor')
 
+// La liquidación se calcula sobre 30 días fijos (sueldo * días / 30), sin importar los días reales del mes.
+const DIAS_MES = 30
+const diasInvalidos = (res, liquidacion) => {
+    const maxDias = DIAS_MES
+    if (Number(liquidacion.dias_trabajados) > maxDias) {
+        res.status(400).json({ ok: false, error: { code: 'DIAS_INVALIDOS', message: 'Los días trabajados no pueden superar ' + maxDias + '.' } })
+        return true
+    }
+    return false
+}
+
+// Las columnas de liquidaciones son INT: MySQL (modo estricto) rechaza valores mayores; sin modo estricto los truncaría.
+const MONTO_MAXIMO = 2147483647
+const responderMontoFueraDeRango = (res) =>
+    res.status(400).json({ ok: false, error: { code: 'MONTO_FUERA_RANGO', message: 'Uno de los montos supera el máximo permitido.' } })
+// Tope de negocio: un sueldo base mayor se considera error de digitación.
+const SUELDO_MAXIMO = 10000000
+const montoFueraDeRango = (res, liquidacion) => {
+    if (Number(liquidacion.sueldo_base) > SUELDO_MAXIMO) {
+        res.status(400).json({ ok: false, error: { code: 'SUELDO_INVALIDO', message: 'El sueldo base no puede superar $10.000.000.' } })
+        return true
+    }
+    if (Object.keys(liquidacion).some(campo => Number(liquidacion[campo]) > MONTO_MAXIMO)) {
+        responderMontoFueraDeRango(res)
+        return true
+    }
+    return false
+}
+const responderErrorBD = (res, error) => {
+    if (error && error.original && error.original.code === 'ER_WARN_DATA_OUT_OF_RANGE') return responderMontoFueraDeRango(res)
+    console.error('[liquidacion]', error && error.name, error && error.message)
+    return res.status(500).json({ ok: false, error: { code: 'INTERNAL_ERROR', message: 'No se pudo guardar la liquidación.' } })
+}
+
 const crearLiquidacion = async (req, res) => {
     const liquidacion = JSON.parse(req.body.liquidacion);
+    if (diasInvalidos(res, liquidacion) || montoFueraDeRango(res, liquidacion)) return
     const liquidacionData = {
         // id: liquidacion.id,
         sueldo_base: liquidacion.sueldo_base,
@@ -52,12 +87,13 @@ const crearLiquidacion = async (req, res) => {
         return res.json({ liquidacion })
 
     } catch (error) {
-        return res.send('error'+error)
+        return responderErrorBD(res, error)
     }
 }
 
 const editarLiquidacion = async (req, res) => {
     const liquidacion = JSON.parse(req.body.liquidacion);
+    if (diasInvalidos(res, liquidacion) || montoFueraDeRango(res, liquidacion)) return
     const liquidacionData = {
         sueldo_base: liquidacion.sueldo_base,
         monto_mes: liquidacion.monto_mes,
@@ -104,7 +140,10 @@ const editarLiquidacion = async (req, res) => {
         let filas = await logicaDB.editarLiquidacionDB(req.params.id, liquidacionData, actorDeRequest(req))
         return res.json({ filas })
     } catch (error) {
-        return res.send('error')
+        if (error.code === 'LIQUIDACION_CERRADA') {
+            return res.status(409).json({ ok: false, error: { code: error.code, message: error.message, details: error.details } })
+        }
+        return responderErrorBD(res, error)
     }
 }
 

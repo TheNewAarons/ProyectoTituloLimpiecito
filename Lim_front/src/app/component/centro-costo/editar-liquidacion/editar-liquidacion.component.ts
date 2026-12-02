@@ -6,6 +6,7 @@ import { LiquidacionService } from "../../../services/liquidacion/liquidacion.se
 import { TrabajadorService } from "../../../services/trabajador/trabajador.service";
 
 import { AlertasService } from "src/app/services/alertas/alertas.service";
+import { montoFueraDeRango, SUELDO_MAXIMO_LIQUIDACION } from "../../../model/liquidacion";
 
 @Component({
   selector: "app-editar-liquidacion",
@@ -42,6 +43,12 @@ export class EditarLiquidacionComponent implements OnInit {
       (response:any) => {
         this.centroTrabajador = response.centroTrabajador;
         this.liquidacion = this.centroTrabajador.liquidacione;
+        // URL escrita a mano: una liquidación cerrada no se edita (el backend también lo rechaza).
+        if (this.liquidacion && this.liquidacion.estado != 1) {
+          this.alertaService.alertaErrorMsj('Liquidación cerrada', 'Una liquidación cerrada no se puede editar.');
+          this.volver();
+          return;
+        }
 
         this.obtenerTrabajador();
       },
@@ -70,11 +77,28 @@ export class EditarLiquidacionComponent implements OnInit {
     ]);
   }
 
+  // tope de días trabajados: el cálculo usa 30 días fijos, sin importar los días reales del mes
+  diasMaximos(): number {
+    return 30;
+  }
+
   //EDITAR LIQUIDACION
   editarLiquidacion(valid) {
+    if (valid && this.liquidacion.dias_trabajados > this.diasMaximos()) {
+      this.alertaService.alertaErrorMsj('Días inválidos', 'Los días trabajados no pueden superar ' + this.diasMaximos() + '.');
+      return;
+    }
     // sin días trabajados el líquido queda en 0 y luego no se puede pagar (MONTO_INVALIDO)
     if (valid && !(this.liquidacion.dias_trabajados > 0 && this.liquidacion.liquido_pagar > 0)) {
       this.alertaService.alertaErrorMsj('Liquidación incompleta', 'Ingrese los días trabajados: el líquido a pagar debe ser mayor a 0.');
+      return;
+    }
+    if (valid && Number(this.liquidacion.sueldo_base) > SUELDO_MAXIMO_LIQUIDACION) {
+      this.alertaService.alertaErrorMsj('Sueldo inválido', 'El sueldo base no puede superar $' + SUELDO_MAXIMO_LIQUIDACION.toLocaleString('es-CL') + '.');
+      return;
+    }
+    if (valid && montoFueraDeRango(this.liquidacion)) {
+      this.alertaService.alertaErrorMsj('Monto fuera de rango', 'Uno de los montos supera el máximo permitido. Revise los valores ingresados.');
       return;
     }
     if (valid) {
@@ -89,7 +113,13 @@ export class EditarLiquidacionComponent implements OnInit {
           },
           (error) => {
             this.alertaService.cerrarAlerta()
-            console.log(error);
+            if (error.error && error.error.error && error.error.error.code === 'LIQUIDACION_CERRADA') {
+              this.alertaService.alertaErrorMsj('Liquidación cerrada', 'Una liquidación cerrada no se puede editar.');
+              this.volver();
+              return;
+            }
+            const mensaje = error && error.error && error.error.error && error.error.error.message;
+            this.alertaService.alertaErrorMsj('No se pudo editar la liquidación', mensaje || 'Intente nuevamente.');
           }
         );
     }

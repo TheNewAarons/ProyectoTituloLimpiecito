@@ -1,4 +1,4 @@
-import { menuDelRol, rolesDeUrl } from './sidebar.component';
+import { menuDelRol, rolesDeUrl, excluidoDeUrl } from './sidebar.component';
 
 describe('Menú por rol', () => {
   const rutas = (rol: string): string[] => {
@@ -17,6 +17,18 @@ describe('Menú por rol', () => {
     expect(r).not.toContain('/analytics');
     expect(r).toContain('/bodega/producto');
     expect(r).toContain('/centro_costos');
+    ['/colaborador', '/descuento', '/gestion', '/archivo', '/adm_servicio', '/pagina_web', '/carpeta'].forEach((p) =>
+      expect(r).not.toContain(p)
+    );
+  });
+
+  it('excluidoDeUrl bloquea al Supervisor módulos y pantallas con montos', () => {
+    expect(excluidoDeUrl('/gestion/clientes/crear', 'Supervisor')).toBe(true);
+    expect(excluidoDeUrl('/liquidacion/ver/3', 'Supervisor')).toBe(true);
+    expect(excluidoDeUrl('/centro_costos/vista_previa/1', 'Supervisor')).toBe(true);
+    expect(excluidoDeUrl('/centro_costos', 'Supervisor')).toBe(false);
+    expect(excluidoDeUrl('/dashboard', 'Supervisor')).toBe(false);
+    expect(excluidoDeUrl('/gestion/clientes', 'Administrador')).toBe(false);
   });
 
   it('Administrador ve todo', () => {

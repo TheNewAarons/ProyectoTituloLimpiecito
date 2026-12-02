@@ -76,6 +76,7 @@ export interface RecepcionHistorial {
   observacion: string;
   estado: string;
   historica: boolean;
+  usuario: string;
   items: {
     item_id: number, producto_id: number, producto: string, cantidad: number, costo_unitario: number,
     cantidad_rechazada: number, motivo_rechazo: string
@@ -129,6 +130,7 @@ export interface MovimientoBodega {
   referencia_id: number;
   contexto_usuario: string;
   usuario_id: number;
+  usuario?: string; // nombre de quien registró ('Sistema', 'Usuario #N' si no se resuelve)
   created_at: string;
   // RF-BOD-06: kardex valorizado (null en movimientos previos al kardex)
   stock_anterior?: number;

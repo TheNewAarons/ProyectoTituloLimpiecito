@@ -2,7 +2,7 @@ import { Component, OnInit } from "@angular/core";
 import { Router } from "@angular/router";
 import { ActivatedRoute } from "@angular/router";
 //MODELOS
-import { Liquidacion } from "../../../model/liquidacion";
+import { Liquidacion, montoFueraDeRango, SUELDO_MAXIMO_LIQUIDACION } from "../../../model/liquidacion";
 //SERVICIOS
 import { LiquidacionService } from "../../../services/liquidacion/liquidacion.service";
 import { TrabajadorService } from "../../../services/trabajador/trabajador.service";
@@ -327,11 +327,28 @@ export class LiquidacionComponent implements OnInit {
 
   ////******* FIN FUNCIONES  ******//////
 
+  // tope de días trabajados: el cálculo usa 30 días fijos, sin importar los días reales del mes
+  diasMaximos(): number {
+    return 30;
+  }
+
   //CREAR LIQUIDACION
   crearLiquidacion(valid) {
+    if (valid && this.liquidacion.dias_trabajados > this.diasMaximos()) {
+      this.alertaService.alertaErrorMsj('Días inválidos', 'Los días trabajados no pueden superar ' + this.diasMaximos() + '.');
+      return;
+    }
     // sin días trabajados el líquido queda en 0 y luego no se puede pagar (MONTO_INVALIDO)
     if (valid && !(this.liquidacion.dias_trabajados > 0 && this.liquidacion.liquido_pagar > 0)) {
       this.alertaService.alertaErrorMsj('Liquidación incompleta', 'Ingrese los días trabajados: el líquido a pagar debe ser mayor a 0.');
+      return;
+    }
+    if (valid && Number(this.liquidacion.sueldo_base) > SUELDO_MAXIMO_LIQUIDACION) {
+      this.alertaService.alertaErrorMsj('Sueldo inválido', 'El sueldo base no puede superar $' + SUELDO_MAXIMO_LIQUIDACION.toLocaleString('es-CL') + '.');
+      return;
+    }
+    if (valid && montoFueraDeRango(this.liquidacion)) {
+      this.alertaService.alertaErrorMsj('Monto fuera de rango', 'Uno de los montos supera el máximo permitido. Revise los valores ingresados.');
       return;
     }
     if (valid) {
@@ -348,7 +365,8 @@ export class LiquidacionComponent implements OnInit {
         },
         (error) => {
           this.alertaService.cerrarAlerta()
-          console.log(error);
+          const mensaje = error && error.error && error.error.error && error.error.error.message;
+          this.alertaService.alertaErrorMsj('No se pudo crear la liquidación', mensaje || 'Intente nuevamente.');
         }
       );
     }

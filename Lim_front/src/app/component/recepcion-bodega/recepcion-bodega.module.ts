@@ -9,6 +9,7 @@ import { MaterialModule } from '../../app.module';
 import { LoadingModule } from 'src/app/loading/loading.module';
 
 import { RecepcionBodegaRoutes } from './recepcion-bodega.routing';
+import { ProductosProveedorModule } from './productos-proveedor/productos-proveedor';
 import { OrdenesCompraListaComponent } from './ordenes-compra-lista/ordenes-compra-lista.component';
 import { OrdenRecepcionComponent } from './orden-recepcion/orden-recepcion.component';
 import { MovimientosBodegaComponent } from './movimientos-bodega/movimientos-bodega.component';
@@ -20,22 +21,28 @@ import { ProveedoresListaComponent } from './proveedores-lista/proveedores-lista
 import { InformeCompraComponent } from './informe-compra/informe-compra.component';
 import { OrdenCompraNuevaComponent } from './orden-compra-nueva/orden-compra-nueva.component';
 import { PaginacionModule } from '../paginacion/paginacion';
+import { HistorialModule } from '../historial/historial.module';
+import { RecepcionesHistorialDialogoComponent } from './recepciones-historial/recepciones-historial-dialogo.component';
 
 // RF-BOD-04: recepción de órdenes, movimientos y formato de entrega (módulo nuevo con carga diferida)
 @NgModule({
   imports: [
     CommonModule,
     PaginacionModule, // AUT-024: tablas paginadas
+    ProductosProveedorModule, // retroalimentación: asignar productos a un proveedor
     RouterModule.forChild(RecepcionBodegaRoutes),
     FormsModule,
     NgbModule,
     NgSelectModule,
     MaterialModule,
-    LoadingModule
+    LoadingModule,
+    HistorialModule
   ],
   declarations: [
     OrdenesCompraListaComponent, OrdenRecepcionComponent, MovimientosBodegaComponent, FormatoEntregaComponent, KardexProductoComponent,
-    ConteosListaComponent, ConteoDetalleComponent, ProveedoresListaComponent, InformeCompraComponent, OrdenCompraNuevaComponent
-  ]
+    ConteosListaComponent, ConteoDetalleComponent, ProveedoresListaComponent, InformeCompraComponent, OrdenCompraNuevaComponent,
+    RecepcionesHistorialDialogoComponent
+  ],
+  entryComponents: [RecepcionesHistorialDialogoComponent]
 })
 export class RecepcionBodegaModule {}

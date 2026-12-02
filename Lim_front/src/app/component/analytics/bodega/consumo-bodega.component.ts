@@ -1,4 +1,4 @@
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subscription } from 'rxjs';
 import {
@@ -64,7 +64,13 @@ export class ConsumoBodegaComponent implements OnInit, OnDestroy {
   private subMensual: Subscription | null = null;
   private subGrupos: Subscription | null = null;
 
-  constructor(private analyticsService: AnalyticsService, private alertas: AlertasService, private route: ActivatedRoute) {}
+  constructor(private analyticsService: AnalyticsService, private alertas: AlertasService, private route: ActivatedRoute, private router: Router) {}
+
+  volver(): void {
+    // Vuelve a la pantalla de origen si la pasó en state (p. ej. Inicio Bodega); si no, a Analytics con el período
+    const origen = history.state && history.state.volver;
+    if (origen) { this.router.navigateByUrl(origen); } else { this.router.navigate(['/analytics/inicio'], { queryParams: { desde: this.desde, hasta: this.hasta } }); }
+  }
 
   ngOnInit(): void {
     const rango = rangoDesdeQuery(this.route.snapshot.queryParamMap);

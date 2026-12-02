@@ -130,6 +130,7 @@ export class OrdenCompraNuevaComponent implements OnInit {
   }
 
   volver(): void {
-    this.router.navigate(['/bodega/ordenes-compra']);
+    // Vuelve a la pantalla de origen si la pasó en state (p. ej. Inicio Bodega); si no, a la lista
+    this.router.navigateByUrl((history.state && history.state.volver) || '/bodega/ordenes-compra');
   }
 }

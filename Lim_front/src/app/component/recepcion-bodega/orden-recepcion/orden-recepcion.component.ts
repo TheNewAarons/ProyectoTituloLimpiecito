@@ -125,13 +125,25 @@ export class OrdenRecepcionComponent implements OnInit {
     return numero.length > 50 ? 'El número admite hasta 50 caracteres' : '';
   }
 
+  //UNIDADES QUE QUEDAN PENDIENTES TRAS ESTA RECEPCION (> 0 = RECEPCION PARCIAL)
+  get totalPendienteTras(): number {
+    return this.orden ? this.orden.items.reduce((a, l) =>
+      a + Math.max(l.pendiente - (Number(this.cantidades[l.item_id]) || 0) - this.rechazada(l.item_id), 0), 0) : 0;
+  }
+
+  //RECEPCION PARCIAL: EL MOTIVO (OBSERVACION) ES OBLIGATORIO (EL BACKEND VUELVE A VALIDAR)
+  errorObservacion(): string {
+    return this.totalPendienteTras > 0 && !(this.documento.observacion || '').trim()
+      ? 'Recepción parcial: indique el motivo' : '';
+  }
+
   get totalARecibir(): number {
     return this.orden ? this.orden.items.reduce((a, l) => a + (Number(this.cantidades[l.item_id]) || 0), 0) : 0;
   }
 
   puedeConfirmar(): boolean {
     return !!this.orden && this.orden.recibible && !this.enviando && this.totalARecibir + this.totalRechazado > 0
-      && !this.errorDocumento()
+      && !this.errorDocumento() && !this.errorObservacion()
       && this.orden.items.every((l) => l.pendiente === 0
         || (!this.errorLinea(l.item_id, l.pendiente) && !this.errorCosto(l.item_id) && !this.errorRechazo(l.item_id)));
   }
@@ -160,7 +172,8 @@ export class OrdenRecepcionComponent implements OnInit {
     swal.fire({
       title: '¿Confirmar recepción?',
       text: 'Se sumarán ' + this.totalARecibir + ' unidades al stock y se asignarán a las solicitudes pendientes más antiguas.'
-        + (this.totalRechazado ? ' Se registrarán ' + this.totalRechazado + ' unidades rechazadas (no entran al stock).' : ''),
+        + (this.totalRechazado ? ' Se registrarán ' + this.totalRechazado + ' unidades rechazadas (no entran al stock).' : '')
+        + (this.totalPendienteTras ? ' Quedarán ' + this.totalPendienteTras + ' unidades pendientes. Motivo: ' + documento.observacion + '.' : ''),
       icon: 'question',
       showCancelButton: true,
       buttonsStyling: false,
@@ -176,8 +189,7 @@ export class OrdenRecepcionComponent implements OnInit {
         (r) => {
           this.enviando = false;
           this.resultado = r.data;
-          this.alertas.alertaExitoMsj('Recepción N° ' + r.data.recepcion_id + ' registrada',
-            'La orden quedó ' + this.etiqueta[r.data.estado] + '.');
+          this.mostrarResumenRecepcion(r.data); // AUT-027: detalle de lo que entró, se asignó y quedó en stock
           this.cargar();
         },
         (error: HttpErrorResponse) => {
@@ -185,6 +197,38 @@ export class OrdenRecepcionComponent implements OnInit {
           mostrarErrorBodega(error, this.alertas, this.loginService);
         }
       );
+    });
+  }
+
+  // Retroalimentación: por producto, cuánto entró, cuánto se fue a solicitudes pendientes (FIFO) y cuánto queda libre.
+  // Antes solo decía "registrada" y parecía que el stock no subía cuando todo se asignaba a solicitudes.
+  private mostrarResumenRecepcion(d: ResultadoRecepcion): void {
+    const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+    const nombre = (id: number) => {
+      const l = (this.orden && this.orden.items || []).find((x) => x.producto_id === id);
+      return esc(l ? l.producto : 'Producto #' + id);
+    };
+    const filas = (d.recibidos || []).map((r) => {
+      const asignadas = (d.asignaciones || []).filter((a) => a.producto_id === r.producto_id);
+      const aSolicitudes = asignadas.reduce((s, a) => s + Number(a.cantidad), 0);
+      const libre = Math.max(Number(r.cantidad) - aSolicitudes, 0);
+      return '<li><b>' + nombre(r.producto_id) + '</b>: entraron ' + r.cantidad +
+        (aSolicitudes ? ', ' + aSolicitudes + ' se asignaron a ' + asignadas.map((a) => 'la solicitud #' + a.solicitud_id + ' (' + a.cantidad + ')').join(', ') : '') +
+        (aSolicitudes > Number(r.cantidad) ? ' (se usó también stock que ya había)' : '') +
+        ' y <b>' + libre + ' de esta recepción quedan en stock</b>.</li>';
+    });
+    const rechazadas = (d.rechazos || []).reduce((s, x) => s + Number(x.cantidad), 0);
+    const listas = (d.solicitudes_listas || []).length;
+    swal.fire({
+      title: 'Recepción N° ' + d.recepcion_id + ' registrada',
+      html: 'La orden quedó <b>' + this.etiqueta[d.estado] + '</b>.' +
+        (filas.length ? '<ul class="text-left mt-3 mb-0">' + filas.join('') + '</ul>' : '') +
+        (rechazadas ? '<p class="mt-2 mb-0">' + rechazadas + ' unidad(es) rechazada(s): no entran al stock.</p>' : '') +
+        (listas ? '<p class="mt-2 mb-0">' + listas + ' solicitud(es) quedaron listas para entrega.</p>' : ''),
+      icon: 'success',
+      buttonsStyling: false,
+      customClass: { confirmButton: 'btn btn-success' },
+      confirmButtonText: 'Ok'
     });
   }
 
@@ -278,10 +322,11 @@ export class OrdenRecepcionComponent implements OnInit {
   }
 
   verSolicitud(id: number) {
-    this.router.navigate(['/bodega/solicitudes', id]);
+    this.router.navigate(['/bodega/solicitudes', id], { state: { volver: this.router.url } });
   }
 
-  volver() {
-    this.router.navigate(['/bodega/ordenes-compra']);
+  volver(): void {
+    // Vuelve a la pantalla de origen si la pasó en state (p. ej. Inicio Bodega); si no, a la lista
+    this.router.navigateByUrl((history.state && history.state.volver) || '/bodega/ordenes-compra');
   }
 }

@@ -32,7 +32,7 @@ Esfuerzo en T-shirt sizing: **S = 1 pt · M = 2 pts · L = 3 pts · XL = 5 pts**
 | RF-BOD-01 | Solicitud de insumos/EPP por supervisor | Bodega | 🔴 Alta | L | Feature nueva | 2 | — | Sin empezar |
 | RF-BOD-02 | Cruce automático solicitud vs stock | Bodega | 🔴 Alta | M | Feature nueva | 2 | BOD-01 | Implementado – pendiente verificación/PR |
 | RF-BOD-03 | Envío automático de orden de compra al proveedor | Bodega | 🔴 Alta | M | Feature nueva | 2 | BOD-02 | Implementado – pendiente verificación/PR |
-| RF-BOD-04 | Recepción y actualización automática de bodega | Bodega | 🔴 Alta | M | Feature nueva | 3 | BOD-03 | Sin empezar |
+| RF-BOD-04 | Recepción y actualización automática de bodega | Bodega | 🔴 Alta | M | Feature nueva | 3 | BOD-03 | Implementado – integrado en `develop` (PR #139, #141) |
 | RF-BOD-05 | Dashboard/Home de bodega (solicitudes, lista de compra, stock) | Bodega | 🟠 Media-Alta | M | Feature nueva | 3 | BOD-01..04 | Sin empezar |
 | RF-BOD-06 | Kardex valorizado (CPP móvil, saldos, reversas enlazadas) | Bodega | 🔴 Alta | L | Mejora (retro. Sumativa 2) | — | BOD-01..04 | Implementado – PR #70 (+ fixes en #73) |
 | RF-BOD-04b | Recepción parcial con documento y costo real | Bodega | 🔴 Alta | M | Mejora (retro. Sumativa 2) | — | BOD-06 | Implementado – PR #71 |
@@ -477,11 +477,12 @@ Implementar la lógica en un servicio (`services/bodega/cruceStock.js`) con test
 | GET | `/api/v1/bodega/movimientos?producto_id=&desde=&hasta=` |
 
 **Criterios de aceptación:**
-- [ ] Confirmar recepción actualiza el stock sin carga manual.
-- [ ] Las solicitudes pendientes reciben lo llegado en orden de antigüedad.
-- [ ] Al entregar, el centro de costo refleja el consumo con su costo.
-- [ ] Se puede imprimir el formato de entrega.
-- [ ] Cada entrada/salida queda en `movimientos_bodega`.
+- [x] Confirmar recepción actualiza el stock sin carga manual.
+- [x] Las solicitudes pendientes reciben lo llegado en orden de antigüedad.
+- [x] Al entregar, el centro de costo refleja el consumo con su costo.
+- [x] Se puede imprimir el formato de entrega.
+- [x] Cada entrada/salida queda en `movimientos_bodega`.
+- [x] Recepción parcial exige motivo (observación) y queda visible en el historial de recepciones de la OC (PR #141).
 
 ---
 
@@ -724,6 +725,7 @@ Primero verificar en Fase 0 cuántos datos históricos tiene `reservas`; si son 
 - [x] Punto 3 (lo agregado en esta rama; el resto ya estaba auditado por RF-CAJA-01/02, RF-FAC-01 y RF-BOD-01..04): inicios de sesión exitosos y fallidos en los 6 logins; legacy de caja, egresos, liquidaciones, `cc_ingresos`/`cc_egresos`, listas de insumo y `stock_rapido` auditados dentro de la transacción de la operación (matriz en `TASK_PLAN.md`; "arqueo" no existe, D-072).
 - [ ] Criterio 1 ("quién cambió qué y cuándo"): cubierto por tests automatizados con mocks (`npm test`: 553 verdes); pendiente verificarlo en pruebas con datos reales.
 - [ ] Criterio 2 (rollback ante fallo de auditoría): cubierto por tests con mocks de `sequelize.transaction`; **pendiente** verificación local contra MySQL real (D-085).
+- [x] Cobertura completa en rutas legacy (2026-11-27, rama `refactor/RNF-SEC-02-auditoria-hooks-legacy-aaron`): hooks globales de Sequelize auditan toda creación/edición/borrado ORM sin `auditar()` manual, con usuario, fecha, valor anterior y nuevo (D-187). Sin cubrir: SQL crudo y `upsert`.
 - Fuera de alcance, no corregido: H-SEC-07 (solo auditado) y H-SEC-08 (`console.log(token)`, RNF-SEC-01). Sin migración nueva.
 
 ### RNF-BI-01 · Rendimiento de dashboards < 2 s

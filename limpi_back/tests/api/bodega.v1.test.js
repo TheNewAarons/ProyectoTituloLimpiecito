@@ -25,7 +25,8 @@ jest.mock('../../services/bodega/solicitudes', () => ({
   listar: jest.fn(async (f) => ({ data: [], meta: { page: f.page, limit: f.limit, total: 0 } })),
   listarMias: jest.fn(async (f) => ({ data: [], meta: { page: f.page, limit: f.limit, total: 0 } })),
   obtener: jest.fn(async (id) => ({ id: id })),
-  anular: jest.fn(async (id) => ({ id: id, estado: 'ANULADA' }))
+  anular: jest.fn(async (id) => ({ id: id, estado: 'ANULADA' })),
+  aprobar: jest.fn(async (id) => ({ id: id, estado: 'LISTA_ENTREGA' }))
 }));
 // RF-BOD-03 comparte el router: sus servicios se simulan para no cargar modelos reales.
 jest.mock('../../services/bodega/proveedores', () => ({}));
@@ -124,7 +125,7 @@ describe('POST /solicitudes: validación en el borde', () => {
   it('crea -> 201 con formato { ok, data, meta }', async () => {
     const r = await llamar('post', '/solicitudes', SUPERVISOR, valida);
     expect(r.status).toBe(201);
-    expect(r.body).toEqual({ ok: true, data: expect.objectContaining({ id: 1 }), meta: { acciones: { puede_anular: true } } });
+    expect(r.body).toEqual({ ok: true, data: expect.objectContaining({ id: 1 }), meta: { acciones: { puede_anular: true, puede_aprobar: false } } });
     expect(servicio.crear.mock.calls[0][0]).toEqual({ centro_costo_id: 10, items: [{ producto_id: 1, cantidad: 2 }], observacion: 'urgente' });
   });
 
@@ -140,7 +141,8 @@ describe('POST /solicitudes: validación en el borde', () => {
     ['cantidad negativa', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: -3 }] }],
     ['cantidad decimal', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: 1.5 }] }],
     ['cantidad como texto', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: '3' }] }],
-    ['cantidad excesiva', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: 100001 }] }],
+    ['cantidad excesiva', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: 101 }] }],
+    ['cantidad total excesiva al sumar', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: 60 }, { producto_id: 1, cantidad: 50 }] }],
     ['producto_id inválido', { centro_costo_id: 10, items: [{ producto_id: 'abc', cantidad: 1 }] }],
     ['sin centro de costo', { items: [{ producto_id: 1, cantidad: 1 }] }],
     ['observación muy larga', { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: 1 }], observacion: 'x'.repeat(501) }]
@@ -181,12 +183,24 @@ describe('listados, detalle y cambios', () => {
     expect(servicio.anular).toHaveBeenCalledWith(3, 'error', expect.objectContaining({ id: 7 }), expect.anything());
   });
 
-  it('meta.acciones: admin anula si no está finalizada; supervisor solo si está PENDIENTE', async () => {
+  it('meta.acciones: admin anula si no está finalizada; supervisor solo si está PENDIENTE; solo admin aprueba PENDIENTE', async () => {
     servicio.obtener.mockResolvedValue({ id: 3, estado: 'PARCIAL' });
-    expect((await llamar('get', '/solicitudes/3', ADMIN)).body.meta.acciones).toEqual({ puede_anular: true });
-    expect((await llamar('get', '/solicitudes/3', SUPERVISOR)).body.meta.acciones).toEqual({ puede_anular: false });
+    expect((await llamar('get', '/solicitudes/3', ADMIN)).body.meta.acciones).toEqual({ puede_anular: true, puede_aprobar: false });
+    expect((await llamar('get', '/solicitudes/3', SUPERVISOR)).body.meta.acciones).toEqual({ puede_anular: false, puede_aprobar: false });
     servicio.obtener.mockResolvedValue({ id: 3, estado: 'ENTREGADA' });
-    expect((await llamar('get', '/solicitudes/3', ADMIN)).body.meta.acciones).toEqual({ puede_anular: false });
+    expect((await llamar('get', '/solicitudes/3', ADMIN)).body.meta.acciones).toEqual({ puede_anular: false, puede_aprobar: false });
+    servicio.obtener.mockResolvedValue({ id: 3, estado: 'PENDIENTE' });
+    expect((await llamar('get', '/solicitudes/3', ADMIN)).body.meta.acciones).toEqual({ puede_anular: true, puede_aprobar: true });
+    expect((await llamar('get', '/solicitudes/3', SUPERVISOR)).body.meta.acciones).toEqual({ puede_anular: true, puede_aprobar: false });
+  });
+
+  it('PATCH /solicitudes/:id/aprobar: admin 200; supervisor y otro rol 403', async () => {
+    const r = await llamar('patch', '/solicitudes/3/aprobar', ADMIN);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ ok: true, data: { id: 3, estado: 'LISTA_ENTREGA' } });
+    expect(servicio.aprobar).toHaveBeenCalledWith(3, expect.objectContaining({ id: 1 }), expect.anything());
+    expect((await llamar('patch', '/solicitudes/3/aprobar', SUPERVISOR)).status).toBe(403);
+    expect((await llamar('patch', '/solicitudes/3/aprobar', OTRO_ROL)).status).toBe(403);
   });
 
   it('ruta inexistente bajo /api/v1/bodega -> 404 JSON', async () => {

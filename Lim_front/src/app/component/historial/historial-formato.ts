@@ -2,6 +2,18 @@
 // (códigos, ids, columnas técnicas); aquí se eligen los campos que importan por entidad y se traducen.
 
 const ACCIONES: { [k: string]: string } = {
+  // Retroalimentación: acciones de las entidades que ahora tienen Historial (reservas, bodega, usuarios).
+  RECHAZAR: 'Rechazó',
+  FINALIZAR: 'Finalizó',
+  ENVIAR: 'Envió al proveedor',
+  REENVIAR: 'Reenvió al proveedor',
+  ENVIAR_FALLIDO: 'Falló el envío al proveedor',
+  CRUCE_STOCK: 'Asignó stock',
+  REVERSA_STOCK: 'Devolvió stock',
+  ASIGNACION_RECEPCION: 'Asignó stock recibido',
+  STOCK_MINIMO: 'Cambió el stock mínimo',
+  LOGIN_OK: 'Inició sesión',
+  LOGIN_FALLIDO: 'Intento de inicio de sesión fallido',
   CREAR: 'Creó',
   EDITAR: 'Modificó',
   CIERRE: 'Cerró',
@@ -11,6 +23,7 @@ const ACCIONES: { [k: string]: string } = {
   PAGO: 'Registró el pago',
   REVERSION_PAGO: 'Revirtió el pago',
   ANULAR: 'Anuló',
+  ACTIVAR: 'Activó',
   APROBAR: 'Aprobó',
   AJUSTE: 'Ajustó',
   ENTREGA: 'Entregó',
@@ -46,6 +59,60 @@ const MOVIMIENTO: { [k: string]: Campo } = {
 // Solo estos campos se muestran (en este orden). Ids, claves foráneas y columnas internas quedan fuera:
 // quién actuó ya se ve en la columna "Quién".
 const CAMPOS: { [entidad: string]: { [campo: string]: Campo } } = {
+  // Retroalimentación: entidades con botón Historial nuevo. Nunca se listan contraseñas ni claves foráneas.
+  // shortcut: las fechas de día (contrato, nacimiento) no se listan: vienen con hora UTC y fecha() las mostraría un día
+  // antes; agregar un tipo 'dia' (UTC) requiere modificar el tipo Campo (AUT).
+  trabajadores: {
+    estado: { etiqueta: 'Estado', valores: { '1': 'Activo', '0': 'Inactivo' } },
+    nombre: { etiqueta: 'Nombre' },
+    apellido: { etiqueta: 'Apellido' },
+    rut: { etiqueta: 'RUT' },
+    n_empleado: { etiqueta: 'N° empleado' },
+    telefono: { etiqueta: 'Teléfono' },
+    telefono_emergencia: { etiqueta: 'Teléfono de emergencia' },
+    correo: { etiqueta: 'Correo' },
+    direccion: { etiqueta: 'Dirección' }
+    // enfermedad_cronica se omite a propósito: dato de salud, solo en la ficha del trabajador.
+  },
+  clientes: {
+    estado: { etiqueta: 'Estado', valores: { '1': 'Activo', '0': 'Inactivo' } },
+    representante: { etiqueta: 'Cliente' },
+    encargado_contrato: { etiqueta: 'Encargado' },
+    correo_encargado: { etiqueta: 'Correo del encargado' },
+    numero_contacto: { etiqueta: 'Contacto' },
+    cant_trabajadores: { etiqueta: 'Trabajadores', tipo: 'numero' },
+    valor_factura: { etiqueta: 'Valor de la factura', tipo: 'monto' }
+  },
+  productos: {
+    estado: { etiqueta: 'Estado', valores: { '1': 'Activo', '0': 'Inactivo' } },
+    nombre: { etiqueta: 'Nombre' },
+    categoria: { etiqueta: 'Categoría', valores: { INSUMO: 'Insumo', EPP: 'EPP' } },
+    stock: { etiqueta: 'Stock', tipo: 'numero' },
+    stock_minimo: { etiqueta: 'Stock mínimo', tipo: 'numero' },
+    costo_unitario: { etiqueta: 'Costo unitario', tipo: 'monto' },
+    precio: { etiqueta: 'Precio', tipo: 'monto' },
+    descripcion: { etiqueta: 'Descripción' },
+    // La asignación de proveedor (Proveedores > Productos) solo audita este campo.
+    proveedor_id: { etiqueta: 'Proveedor (N°)', tipo: 'numero', valores: { 'null': 'sin proveedor' } }
+  },
+  usuarios: {
+    estado: { etiqueta: 'Estado', valores: { '1': 'Activo', '0': 'Inactivo' } },
+    nombre: { etiqueta: 'Nombre' },
+    apellido: { etiqueta: 'Apellido' },
+    correo: { etiqueta: 'Correo' },
+    rut: { etiqueta: 'RUT' }
+  },
+  reservas: {
+    estado: { etiqueta: 'Estado', valores: { '1': 'Finalizada', '2': 'Aprobada', '3': 'En proceso', '4': 'Rechazada' } },
+    pagado: { etiqueta: 'Pagada', tipo: 'si_no' },
+    metodo_pago: { etiqueta: 'Forma de pago', valores: { SIMULADO: 'Web (sin cobro en línea)' } },
+    cantidad: { etiqueta: 'Cantidad', tipo: 'numero' },
+    precio_total: { etiqueta: 'Total', tipo: 'monto' }
+  },
+  solicitudes_bodega: {
+    estado: { etiqueta: 'Estado', valores: { PENDIENTE: 'Por aprobar', PARCIAL: 'En proceso', LISTA_ENTREGA: 'Lista para entrega', ENTREGADA: 'Entregada', ANULADA: 'Anulada' } },
+    observacion: { etiqueta: 'Observación' }
+  },
   cajas: {
     periodo: { etiqueta: 'Mes' },
     estado: { etiqueta: 'Estado', valores: { '1': 'Abierta', '0': 'Cerrada', ABIERTA: 'Abierta', CERRADA: 'Cerrada' } },
@@ -91,6 +158,14 @@ const CAMPOS: { [entidad: string]: { [campo: string]: Campo } } = {
     estado: { etiqueta: 'Estado', valores: { '0': 'En espera', '1': 'Aprobada' } },
     total: { etiqueta: 'Total', tipo: 'monto' },
     fecha: { etiqueta: 'Fecha', tipo: 'fecha' }
+  },
+  proveedores: {
+    activo: { etiqueta: 'Estado', valores: { '1': 'Activo', '0': 'Inactivo', 'true': 'Activo', 'false': 'Inactivo' } },
+    nombre: { etiqueta: 'Nombre' },
+    rut: { etiqueta: 'RUT' },
+    email: { etiqueta: 'Email' },
+    telefono: { etiqueta: 'Teléfono' },
+    contacto: { etiqueta: 'Contacto' }
   }
 };
 
@@ -127,6 +202,7 @@ export function textoAccion(entidad: string, accion: string, antes: any, despues
   // Las pantallas antiguas guardan estas decisiones como EDITAR de estado.
   if (entidad === 'lista_insumos' && de(0, 1)) { return 'Aprobó la lista'; }    // 0 = En espera, 1 = Aprobada
   if (entidad === 'liquidaciones' && de(1, 0)) { return 'Cerró la liquidación'; } // 1 = Abierta, 0 = Cerrada
+  if (entidad === 'proveedores' && accion === 'ANULAR') { return 'Desactivó'; }  // baja lógica, no anulación
   return ACCIONES[accion] || accion;
 }
 
@@ -168,6 +244,12 @@ export function detalle(entidad: string, accion: string, antes: any, despues: an
 
 // Lo esencial de cada entidad cuando no hay un antes → después que mostrar.
 const RESUMEN: { [entidad: string]: string[] } = {
+  trabajadores: ['estado', 'nombre', 'apellido', 'rut'],
+  clientes: ['estado', 'representante', 'encargado_contrato'],
+  productos: ['estado', 'nombre', 'categoria', 'stock'],
+  usuarios: ['estado', 'nombre', 'apellido', 'correo'],
+  reservas: ['estado', 'precio_total', 'metodo_pago'],
+  solicitudes_bodega: ['estado', 'observacion'],
   cajas: ['estado', 'utilidad', 'saldo_final'],
   centro_costos: ['estado', 'total_costos', 'utilidad'],
   egresos: ['tipo', 'monto', 'comentario', 'estado_pago'],
@@ -175,7 +257,8 @@ const RESUMEN: { [entidad: string]: string[] } = {
   cc_ingresos: ['monto', 'comentario', 'estado_pago'],
   liquidaciones: ['estado_pago', 'liquido_pagar', 'fecha_pago'],
   actividad_asignaciones: ['estado', 'fecha_desde', 'fecha_hasta'],
-  lista_insumos: ['estado', 'total']
+  lista_insumos: ['estado', 'total'],
+  proveedores: ['activo', 'nombre', 'rut']
 };
 
 export function fechaHoraSantiago(iso: string): string {

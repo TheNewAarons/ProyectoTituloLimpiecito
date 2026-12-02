@@ -117,6 +117,7 @@
                             type="button"
                             matTooltip="Eliminar Tarea"
                             class="btn btn-danger btn-round"
+                            appConfirmar="¿Eliminar la tarea {{ tarea.nombre }}?" confirmarTexto="Solo se puede si no está en un cronograma, lista de chequeo o supervisor. Esta acción no se puede deshacer." confirmarBoton="Sí, eliminar"
                             (click)="eliminarTarea(tarea.id)"
                           >
                             <i class="material-icons">delete</i>

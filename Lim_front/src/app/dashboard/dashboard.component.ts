@@ -5,6 +5,7 @@ import { CentroCostoService } from './../services/centro_costo/centro-costo.serv
 import { CajaService } from './../services/caja/caja.service';
 import { EgresoService } from './../services/egreso/egreso.service';
 import { AlertasService } from '../services/alertas/alertas.service';
+import { LoginService } from '../services/login/login.service';
 import { forkJoin } from 'rxjs';
 
 
@@ -21,6 +22,7 @@ export class DashboardComponent implements OnInit {
   public total_egresosCC_general = 0;
   public total_liquidaciones = 0;
   public total_cc_activos = 0;
+  public esSupervisor = false;
 
   public respuesta;
   public caja_activa;
@@ -29,10 +31,13 @@ export class DashboardComponent implements OnInit {
 
   constructor(
     private centroCostoService:CentroCostoService, private cajaService:CajaService,
-    private egresoService:EgresoService, private alertaService:AlertasService
+    private egresoService:EgresoService, private alertaService:AlertasService,
+    private loginService:LoginService
   ){}
 
   public ngOnInit() {
+    const usuario = this.loginService.obtenerDatosUsuario();
+    this.esSupervisor = !!(usuario && usuario.role && usuario.role.nombre === 'Supervisor');
     this.obtenerCajaActiva();
    }
 

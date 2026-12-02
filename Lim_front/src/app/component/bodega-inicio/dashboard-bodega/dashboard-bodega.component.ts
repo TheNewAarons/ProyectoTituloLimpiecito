@@ -81,7 +81,7 @@ export class DashboardBodegaComponent implements OnInit {
   }
 
   ir(ruta: string, id?: number) {
-    this.router.navigate(id ? [ruta, id] : [ruta]);
+    this.router.navigate(id ? [ruta, id] : [ruta], { state: { volver: this.router.url } });
   }
 
   //EDITAR STOCK MINIMO (ENTERO >= 0; 0 = SIN ALERTA)

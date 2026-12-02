@@ -12,6 +12,7 @@ const db = require('../../database/database');
 const Producto = require('../../modelos/sistema_base/Producto');
 const AppError = require('../../libs/app-error');
 const { auditar } = require('../auditoria');
+const { CATEGORIAS_PRODUCTO } = require('./constantes');
 
 const ESTADO = { inactivo: 0, activo: 1, borrado: 2 };
 const LARGO = { nombre: 255, descripcion: 255, busca: 100 };
@@ -37,6 +38,13 @@ function texto(campo, valor, requerido) {
   return limpio;
 }
 
+function categoria(valor) {
+  if (CATEGORIAS_PRODUCTO.indexOf(valor) === -1) {
+    throw new AppError('CAMPO_INVALIDO', 'categoria debe ser ' + CATEGORIAS_PRODUCTO.join(' o '), 400, { campo: 'categoria' });
+  }
+  return valor;
+}
+
 /** Campos editables comunes a crear/editar; undefined = no enviado. */
 function camposProducto(body, requerirNombre) {
   const b = body || {};
@@ -44,7 +52,8 @@ function camposProducto(body, requerirNombre) {
     nombre: texto('nombre', b.nombre, requerirNombre),
     descripcion: texto('descripcion', b.descripcion, false),
     tipo: b.tipo === undefined || b.tipo === null ? b.tipo : entero('tipo', b.tipo, 0),
-    precio: b.precio === undefined || b.precio === null ? b.precio : entero('precio', b.precio, 0)
+    precio: b.precio === undefined || b.precio === null ? b.precio : entero('precio', b.precio, 0),
+    categoria: b.categoria === undefined ? undefined : categoria(b.categoria)
   };
   Object.keys(c).forEach(function (k) { if (c[k] === undefined) delete c[k]; });
   return c;
@@ -102,7 +111,7 @@ async function crear(body, ctx) {
   });
 }
 
-/** PUT — edita nombre, descripción, tipo y precio. El stock y el estado tienen sus propios caminos. */
+/** PUT — edita nombre, descripción, tipo, precio y categoría. El stock y el estado tienen sus propios caminos. */
 async function editar(id, body, ctx) {
   if (body && (body.stock !== undefined || body.estado !== undefined)) {
     throw new AppError('CAMPO_NO_EDITABLE', 'stock y estado no se editan aqui: use stock rapido / PATCH estado', 400, {
@@ -112,7 +121,7 @@ async function editar(id, body, ctx) {
   const datos = camposProducto(body, false);
   if (datos.nombre === null) throw new AppError('CAMPO_INVALIDO', 'nombre es obligatorio', 400, { campo: 'nombre' });
   if (Object.keys(datos).length === 0) {
-    throw new AppError('SIN_CAMBIOS', 'no se envio ningun campo editable (nombre, descripcion, tipo, precio)', 400);
+    throw new AppError('SIN_CAMBIOS', 'no se envio ningun campo editable (nombre, descripcion, tipo, precio, categoria)', 400);
   }
   return db.sequelize.transaction(async function (t) {
     const p = await bloquearVigente(id, t);

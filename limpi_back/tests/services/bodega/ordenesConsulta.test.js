@@ -7,6 +7,8 @@ jest.mock('../../../modelos/sistema_bodega/Proveedor', () => require('../../help
 jest.mock('../../../modelos/sistema_bodega/Recepcion_compra', () => require('../../helpers/bd-memoria-bodega').modelo('recepciones'));
 jest.mock('../../../modelos/sistema_bodega/Recepcion_item', () => require('../../helpers/bd-memoria-bodega').modelo('recepcion_items'));
 jest.mock('../../../modelos/sistema_base/Producto', () => require('../../helpers/bd-memoria-bodega').modelo('productos'));
+jest.mock('../../../modelos/sistema_base/Usuario', () => ({ findAll: jest.fn().mockResolvedValue([{ id: 1, nombre: 'Ana', apellido: 'Pérez', roleId: null }]) }));
+jest.mock('../../../modelos/sistema_base/Role', () => ({ findAll: jest.fn() }));
 
 const { reiniciar, tabla } = require('../../helpers/bd-memoria-bodega');
 const consulta = require('../../../services/bodega/ordenesConsulta');
@@ -24,7 +26,7 @@ beforeEach(() => reiniciar({
     { id: 101, orden_id: 10, producto_id: 6, cantidad: 3, cantidad_recibida: 0, costo_unitario: null },
     { id: 102, orden_id: 11, producto_id: 5, cantidad: 2, cantidad_recibida: 2, costo_unitario: 900 }
   ],
-  recepciones: [{ id: 1, orden_id: 10, fecha_recepcion: '2026-11-20', documento_tipo: 'GUIA', documento_numero: '55', observacion: null, estado: 'CONFIRMADA', historica: 0 }],
+  recepciones: [{ id: 1, orden_id: 10, fecha_recepcion: '2026-11-20', documento_tipo: 'GUIA', documento_numero: '55', observacion: null, estado: 'CONFIRMADA', historica: 0, created_by: 1, contexto_usuario: 'usuarios' }],
   recepcion_items: [{ id: 1, recepcion_id: 1, orden_item_id: 100, producto_id: 5, cantidad: 4, costo_unitario: '950', movimiento_id: 7 }]
 }));
 
@@ -51,10 +53,15 @@ it('detalle para recepción: nombre, recibido y pendiente por línea', async () 
 it('RF-BOD-04b: detalle incluye el historial de recepciones con su costo real', async () => {
   const d = await consulta.detalleRecepcion(10);
   expect(d.recepciones).toEqual([{
-    id: 1, fecha_recepcion: '2026-11-20', documento_tipo: 'GUIA', documento_numero: '55', observacion: null, estado: 'CONFIRMADA', historica: false,
+    id: 1, fecha_recepcion: '2026-11-20', documento_tipo: 'GUIA', documento_numero: '55', observacion: null, estado: 'CONFIRMADA', historica: false, usuario: 'Ana Pérez',
     items: [{ item_id: 100, producto_id: 5, producto: 'Guantes', cantidad: 4, costo_unitario: 950, cantidad_rechazada: 0, motivo_rechazo: null }]
   }]);
   expect((await consulta.detalleRecepcion(11)).recepciones).toEqual([]);
+});
+
+it('recepción histórica sin autor: usuario null', async () => {
+  tabla('recepciones')[0].created_by = null;
+  expect((await consulta.detalleRecepcion(10)).recepciones[0].usuario).toBeNull();
 });
 
 it('RF-BOD-04 merma: lo rechazado no queda pendiente', async () => {

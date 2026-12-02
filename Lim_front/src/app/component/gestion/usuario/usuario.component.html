@@ -96,6 +96,7 @@
                         <td>{{ usuario.correo }}</td>
                         <td>{{ usuario.role?.nombre }}</td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="usuarios" [entidadId]="usuario.id" [titulo]="'Usuario ' + usuario.nombre + ' ' + usuario.apellido"></app-historial>
                           <button
                             *ngIf="usuarioLog.role.id < usuario.role?.id"
                             mat-raised-button
@@ -191,6 +192,7 @@
                         <td>{{ usuarioInactivo.apellido }}</td>
                         <td>{{ usuarioInactivo.correo }}</td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="usuarios" [entidadId]="usuarioInactivo.id" [titulo]="'Usuario ' + usuarioInactivo.nombre + ' ' + usuarioInactivo.apellido"></app-historial>
                           <!--<button mat-raised-button type="button" title="hola" class="btn btn-info btn-round">
                                 <i class="material-icons">person</i>
                             </button>-->
@@ -263,7 +265,7 @@
       <div class="modal-body">
         <form #f1="ngForm" (submit)="crearUsuario(f1.valid)">
           <mat-form-field class="example-full-width">
-            <input
+            <input appSoloPermitidos="letras"
               matInput
               placeholder="Nombre"
               name="nombre"
@@ -280,7 +282,7 @@
             </small>
           </mat-form-field>
           <mat-form-field class="example-full-width">
-            <input
+            <input appSoloPermitidos="letras"
               matInput
               placeholder="Apellido"
               name="apellido"
@@ -307,7 +309,7 @@
             </small>
           </mat-form-field>
           <mat-form-field class="example-full-width">
-            <input
+            <input appSoloPermitidos="rut"
               matInput
               placeholder="Rut"
               name="rut"
@@ -400,7 +402,7 @@
         <form #f2="ngForm" (submit)="editarUsuario(f2.valid)">
           <!-- floatLabel always: el valor se carga con el modal oculto y la etiqueta quedaba encima del texto -->
           <mat-form-field class="example-full-width" floatLabel="always">
-            <input
+            <input appSoloPermitidos="letras"
               matInput
               placeholder="Nombre"
               name="nombre1"
@@ -417,7 +419,7 @@
             </small>
           </mat-form-field>
           <mat-form-field class="example-full-width" floatLabel="always">
-            <input
+            <input appSoloPermitidos="letras"
               matInput
               placeholder="Apellido"
               name="apellido1"
@@ -444,7 +446,7 @@
             </small>
           </mat-form-field>
           <mat-form-field class="example-full-width" floatLabel="always">
-            <input
+            <input appSoloPermitidos="rut"
               matInput
               placeholder="Rut"
               name="rut1"

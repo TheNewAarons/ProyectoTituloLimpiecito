@@ -8,7 +8,7 @@ const servicio = require('../../../services/bodega/solicitudes');
 const { ESTADOS_SOLICITUD: E, ROL_BODEGA_ADMIN_NOMBRES } = require('../../../services/bodega/constantes');
 
 const MAX_ITEMS = 100;
-const MAX_CANTIDAD = 100000;
+const MAX_CANTIDAD = 100;
 const MAX_TEXTO = 500;
 const LIMIT_DEFECTO = 20;
 const LIMIT_MAX = 100;
@@ -47,7 +47,8 @@ function acciones(solicitud, usuario) {
   const gestor = !usuario.es_supervisor && ROL_BODEGA_ADMIN_NOMBRES.map((n) => n.toLowerCase()).indexOf(String(usuario.rol_nombre || '').toLowerCase()) !== -1;
   const finalizada = solicitud.estado === E.ENTREGADA || solicitud.estado === E.ANULADA;
   return {
-    puede_anular: usuario.es_supervisor ? solicitud.estado === E.PENDIENTE : gestor && !finalizada
+    puede_anular: usuario.es_supervisor ? solicitud.estado === E.PENDIENTE : gestor && !finalizada,
+    puede_aprobar: gestor && solicitud.estado === E.PENDIENTE
   };
 }
 
@@ -125,6 +126,11 @@ async function anular(req, res) {
   return res.json(conAcciones(data, req));
 }
 
+async function aprobar(req, res) {
+  const data = await servicio.aprobar(enteroPositivo(req.params.id, 'id'), req.usuario, req.ip);
+  return res.json(conAcciones(data, req));
+}
+
 module.exports = {
   productosSolicitables,
   centrosPermitidos,
@@ -133,5 +139,6 @@ module.exports = {
   listarMias,
   obtener,
   anular,
+  aprobar,
   validarCreacion
 };

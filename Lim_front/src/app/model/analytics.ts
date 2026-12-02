@@ -23,7 +23,7 @@ export interface RespuestaAnalytics<T, M = MetaAnalytics> {
 
 export interface SerieGrafico {
   etiqueta: string;
-  datos: number[];
+  datos: Array<number | null>; // null = hueco en el gráfico (mes sin dato)
   color?: 'danger' | 'warning' | 'success'; // sin color: el de chart.js por defecto
 }
 
@@ -80,6 +80,7 @@ export interface ResumenFinanciero {
 
 export interface PuntoTendencia extends MovimientoProyectado {
   periodo: string;
+  saldo: number | null; // saldo final de caja del mes; null = mes sin caja
 }
 
 // RF-BI-02: Rentabilidad por cliente / centro de costo (/api/v1/analytics/rentabilidad)

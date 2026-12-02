@@ -8,6 +8,7 @@
       <ng-container *ngIf="valor !== null" [ngSwitch]="formato">
         <h3 class="card-title" *ngSwitchCase="'clp'">$ {{ valor | number:'1.0-0':'es-CL' }}</h3>
         <h3 class="card-title" *ngSwitchCase="'porcentaje'">{{ valor | number:'1.0-1':'es-CL' }} %</h3>
+        <h3 class="card-title" *ngSwitchCase="'decimal'">{{ valor | number:'1.0-1':'es-CL' }}</h3>
         <h3 class="card-title" *ngSwitchDefault>{{ valor | number:'1.0-0':'es-CL' }}</h3>
       </ng-container>
     </ng-container>

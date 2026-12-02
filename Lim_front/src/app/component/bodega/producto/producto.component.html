@@ -7,7 +7,7 @@
             <div class="card-icon">
               <i class="material-icons">assignment</i>
             </div>
-            <h4 class="card-title">Productos EPP</h4>
+            <h4 class="card-title">Productos / EPP</h4>
             <br />
             <button mat-raised-button matTooltip="Crear Producto" class="btn btn-warning btn-sm" data-toggle="modal" data-target="#createModal">
               <span class="btn-label">
@@ -54,6 +54,7 @@
                       <tr>
                         <th>Nombre</th>
                         <th>Descripción</th>
+                        <th>Categoría</th>
                         <th>Precio Costo</th>
                         <th>Cantidad</th>
                         <th class="text-right">Acciones</th>
@@ -63,11 +64,13 @@
                       <tr *ngFor="let producto of productos | slice: (page - 1) * pageSize:(page - 1) * pageSize + pageSize">
                         <td>{{ producto.nombre }}</td>
                         <td>{{ producto.descripcion }}</td>
+                        <td>{{ producto.categoria === 'EPP' ? 'EPP' : 'Insumo' }}</td>
                         <td>
                           {{ producto.precio | currency: 'USD':'symbol':'1.0' }}
                         </td>
                         <td>{{ producto.stock | number: '1.0' }}</td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="productos" [entidadId]="producto.id" [titulo]="'Producto ' + producto.nombre"></app-historial>
                           <button
                             *ngIf="usuario.role.nombre != 'APOYO_LVL_1'"
                             mat-raised-button
@@ -127,6 +130,7 @@
                       <tr>
                         <th>Nombre</th>
                         <th>Descripción</th>
+                        <th>Categoría</th>
                         <th>Precio Costo</th>
                         <th>Cantidad</th>
                         <th class="text-right">Acciones</th>
@@ -136,11 +140,13 @@
                       <tr *ngFor="let productoInactivo of productosInactivos | slice: (page1 - 1) * pageSize1:(page1 - 1) * pageSize1 + pageSize1">
                         <td>{{ productoInactivo.nombre }}</td>
                         <td>{{ productoInactivo.descripcion }}</td>
+                        <td>{{ productoInactivo.categoria === 'EPP' ? 'EPP' : 'Insumo' }}</td>
                         <td>
                           {{ productoInactivo.precio | currency: 'USD':'symbol':'1.0' }}
                         </td>
                         <td>{{ productoInactivo.stock | number: '1.0' }}</td>
                         <td class="td-actions text-right">
+                          <app-historial [compacto]="true" entidad="productos" [entidadId]="productoInactivo.id" [titulo]="'Producto ' + productoInactivo.nombre"></app-historial>
                           <!--<button mat-raised-button type="button" class="btn btn-info btn-round">
                               <i class="material-icons">person</i>
                           </button>-->
@@ -212,6 +218,18 @@
             <input matInput placeholder="Descripción" name="descripcion" #descripcion="ngModel" [(ngModel)]="producto.descripcion" type="text" />
           </mat-form-field>
           <mat-form-field class="example-full-width">
+            <mat-select placeholder="Categoría" name="categoria" [(ngModel)]="producto.categoria" required>
+              <mat-option value="INSUMO">Insumo</mat-option>
+              <mat-option value="EPP">EPP</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field class="example-full-width" *ngIf="proveedores.length">
+            <mat-select placeholder="Proveedor (opcional)" name="proveedor" [(ngModel)]="proveedorId">
+              <mat-option [value]="null">Sin proveedor</mat-option>
+              <mat-option *ngFor="let p of proveedores" [value]="p.id">{{ p.nombre }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field class="example-full-width">
             <input
               matInput
               placeholder="Stock"
@@ -280,6 +298,19 @@
               [(ngModel)]="productoEdit.descripcion"
               type="text"
             />
+          </mat-form-field>
+          <mat-form-field class="example-full-width">
+            <mat-select placeholder="Categoría" name="categoria1" [(ngModel)]="productoEdit.categoria" required>
+              <mat-option value="INSUMO">Insumo</mat-option>
+              <mat-option value="EPP">EPP</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field class="example-full-width" *ngIf="proveedores.length">
+            <mat-select placeholder="Proveedor (opcional)" name="proveedor1" [(ngModel)]="proveedorEditId">
+              <mat-option [value]="null">Sin proveedor</mat-option>
+              <mat-option *ngIf="proveedorEditInactivo()" [value]="proveedorEditOriginal">Proveedor actual (inactivo)</mat-option>
+              <mat-option *ngFor="let p of proveedores" [value]="p.id">{{ p.nombre }}</mat-option>
+            </mat-select>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input

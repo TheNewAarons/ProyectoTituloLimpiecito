@@ -6,10 +6,10 @@ import swal from 'sweetalert2';
 import { SolicitudBodegaService } from '../../../services/solicitud-bodega/solicitud-bodega.service';
 import { AlertasService } from '../../../services/alertas/alertas.service';
 import { LoginService } from '../../../services/login/login.service';
-import { SolicitudBodega, AccionesSolicitud, BADGE_ESTADO, RespuestaBodega } from '../../../model/solicitud-bodega';
+import { SolicitudBodega, AccionesSolicitud, BADGE_ESTADO, RespuestaBodega, ItemSolicitud, CategoriaProducto, SECCIONES_CATEGORIA } from '../../../model/solicitud-bodega';
 import { mostrarErrorBodega } from '../solicitudes-bodega.errores';
 
-// RF-BOD-01: detalle con ítems; anulación según meta.acciones (lo decide el backend)
+// RF-BOD-01: detalle con ítems; aprobación y anulación según meta.acciones (lo decide el backend)
 @Component({
   selector: 'app-solicitud-detalle',
   templateUrl: './solicitud-detalle.component.html',
@@ -17,8 +17,9 @@ import { mostrarErrorBodega } from '../solicitudes-bodega.errores';
 })
 export class SolicitudDetalleComponent implements OnInit {
   solicitud: SolicitudBodega = null;
-  acciones: AccionesSolicitud = { puede_anular: false };
+  acciones: AccionesSolicitud = { puede_anular: false, puede_aprobar: false };
   badge = BADGE_ESTADO;
+  readonly secciones = SECCIONES_CATEGORIA;
   loading = false;
   enviando = false;
 
@@ -52,7 +53,37 @@ export class SolicitudDetalleComponent implements OnInit {
 
   private aplicar(r: RespuestaBodega<SolicitudBodega>) {
     this.solicitud = r.data;
-    this.acciones = r.meta.acciones || { puede_anular: false };
+    this.acciones = r.meta.acciones || { puede_anular: false, puede_aprobar: false };
+  }
+
+  //APROBAR: DESCUENTA STOCK Y LO FALTANTE QUEDA "A COMPRAR"
+  aprobar() {
+    swal.fire({
+      title: '¿Aprobar la solicitud?',
+      text: 'Se descontará del stock lo disponible y lo faltante quedará para comprar.',
+      icon: 'question',
+      showCancelButton: true,
+      buttonsStyling: false,
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      customClass: { confirmButton: 'btn btn-success', cancelButton: 'btn btn-danger' },
+      confirmButtonText: 'Si, ¡Aprobar!',
+      cancelButtonText: 'Cancelar'
+    }).then((resultado) => {
+      if (!resultado.value) { return; }
+      this.enviando = true;
+      this.solicitudService.aprobar(this.solicitud.id).subscribe(
+        (r) => {
+          this.aplicar(r);
+          this.enviando = false;
+          this.alertas.alertaExitoMsj('Solicitud aprobada');
+        },
+        (error: HttpErrorResponse) => {
+          this.enviando = false;
+          mostrarErrorBodega(error, this.alertas, this.loginService);
+        }
+      );
+    });
   }
 
   //ANULAR (NO SE BORRA; QUEDA EN AUDITORIA CON EL MOTIVO)
@@ -88,7 +119,13 @@ export class SolicitudDetalleComponent implements OnInit {
     });
   }
 
-  volver() {
-    this.router.navigate(['/bodega/solicitudes']);
+  itemsDe(categoria: CategoriaProducto): ItemSolicitud[] {
+    // Sin categoría (producto inexistente) se muestra en Insumos, el valor por defecto de productos.categoria
+    return (this.solicitud.items || []).filter((i) => (i.categoria || 'INSUMO') === categoria);
+  }
+
+  volver(): void {
+    // Vuelve a la pantalla de origen si la pasó en state (p. ej. Inicio Bodega); si no, a la lista
+    this.router.navigateByUrl((history.state && history.state.volver) || '/bodega/solicitudes');
   }
 }
