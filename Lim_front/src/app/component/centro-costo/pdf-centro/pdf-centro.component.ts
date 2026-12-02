@@ -97,6 +97,7 @@ export class PdfCentroComponent implements OnInit {
     });
     let totalEgresos = 0;
     this.egresos.forEach(elemen => {
+      if (elemen.estado_pago === 'ANULADA') { return; } // AUT-037: un egreso anulado no es costo del centro
       this.totalEgresos += elemen.monto;
     });
     this.total_costosMoment = this.totalLiquidacion+this.totalEgresos;
