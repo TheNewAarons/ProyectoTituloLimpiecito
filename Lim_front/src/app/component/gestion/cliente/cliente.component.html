@@ -252,8 +252,10 @@
               [(ngModel)]="cliente.fecha_facturacion"
               type="date"
               appFechaRango="fecha_facturacion"
+              required
             />
             <mat-error *ngIf="fecha_facturacion.errors?.fechaRango">{{ fecha_facturacion.errors.fechaRango }}</mat-error>
+            <mat-error *ngIf="fecha_facturacion.errors?.required">La fecha de facturación es obligatoria.</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input
@@ -288,7 +290,11 @@
               #correo_encargado="ngModel"
               [(ngModel)]="cliente.correo_encargado"
               type="email"
+              required
+              pattern="[^@\s]+@[^@\s]+\.[^@\s]+"
             />
+            <mat-error *ngIf="correo_encargado.errors?.required">El correo es obligatorio.</mat-error>
+            <mat-error *ngIf="correo_encargado.errors?.pattern">Ingresa un correo válido (ej. nombre@empresa.cl).</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input appSoloPermitidos="telefono"
@@ -300,7 +306,10 @@
               maxlength="11"
               [(ngModel)]="cliente.numero_contacto"
               type="text"
+              required
             />
+            <mat-error *ngIf="numero_contato.errors?.required">El número de contacto es obligatorio.</mat-error>
+            <mat-error *ngIf="numero_contato.errors?.pattern">Solo dígitos, sin espacios ni signos.</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input
@@ -311,7 +320,11 @@
               #valor_factura="ngModel"
               [(ngModel)]="cliente.valor_factura"
               type="string"
+              required
+              pattern="[1-9][0-9,]*"
             />
+            <mat-error *ngIf="valor_factura.errors?.required">El valor de la factura es obligatorio.</mat-error>
+            <mat-error *ngIf="valor_factura.errors?.pattern">El valor debe ser mayor que 0.</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input
@@ -380,8 +393,10 @@
               [(ngModel)]="clienteEdit.fecha_facturacion"
               type="date"
               appFechaRango="fecha_facturacion"
+              required
             />
             <mat-error *ngIf="fecha_facturacion1.errors?.fechaRango">{{ fecha_facturacion1.errors.fechaRango }}</mat-error>
+            <mat-error *ngIf="fecha_facturacion1.errors?.required">La fecha de facturación es obligatoria.</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input
@@ -416,7 +431,11 @@
               #correo_encargado1="ngModel"
               [(ngModel)]="clienteEdit.correo_encargado"
               type="email"
+              required
+              pattern="[^@\s]+@[^@\s]+\.[^@\s]+"
             />
+            <mat-error *ngIf="correo_encargado1.errors?.required">El correo es obligatorio.</mat-error>
+            <mat-error *ngIf="correo_encargado1.errors?.pattern">Ingresa un correo válido (ej. nombre@empresa.cl).</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input appSoloPermitidos="telefono"
@@ -428,7 +447,10 @@
               maxlength="11"
               [(ngModel)]="clienteEdit.numero_contacto"
               type="text"
+              required
             />
+            <mat-error *ngIf="numero_contato1.errors?.required">El número de contacto es obligatorio.</mat-error>
+            <mat-error *ngIf="numero_contato1.errors?.pattern">Solo dígitos, sin espacios ni signos.</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input
@@ -439,7 +461,11 @@
               #valor_factura1="ngModel"
               [(ngModel)]="clienteEdit.valor_factura"
               type="string"
+              required
+              pattern="[1-9][0-9,]*"
             />
+            <mat-error *ngIf="valor_factura1.errors?.required">El valor de la factura es obligatorio.</mat-error>
+            <mat-error *ngIf="valor_factura1.errors?.pattern">El valor debe ser mayor que 0.</mat-error>
           </mat-form-field>
           <mat-form-field class="example-full-width">
             <input
