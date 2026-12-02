@@ -79,6 +79,22 @@ export class CajaService {
     );
   }
 
+  //AUT-036: REABRIR EN DOS PASOS -> MOTIVO (ENVIA CODIGO AL CORREO) Y LUEGO EL CODIGO
+  pedirCodigoReapertura(periodo: string, motivo: string): Observable<ApiOkResponse<{ correo: string; vigencia_segundos: number }>> {
+    return this.http.post<ApiOkResponse<{ correo: string; vigencia_segundos: number }>>(
+      this.url_backend_v1 + '/cajas/' + periodo + '/reabrir/codigo',
+      { motivo },
+      { headers: this.obtenerCabeceras() }
+    );
+  }
+  reabrirMesConCodigo(periodo: string, codigo: string): Observable<ApiOkResponse<CajaReaperturaResultado>> {
+    return this.http.post<ApiOkResponse<CajaReaperturaResultado>>(
+      this.url_backend_v1 + '/cajas/' + periodo + '/reabrir',
+      { codigo },
+      { headers: this.obtenerCabeceras() }
+    );
+  }
+
   //OBTENER EL HISTORIAL DE SALDOS POR RANGO DE PERIODOS (YYYY-MM)
   obtenerHistorial(desde?: string, hasta?: string): Observable<ApiOkResponse<CajaHistorialItem[]>> {
     let url = this.url_backend_v1 + '/cajas/historial';
