@@ -10,6 +10,7 @@ import { PdfLiquidacionComponent } from './pdf-liquidacion/pdf-liquidacion.compo
 import { MaterialModule } from '../../app.module';
 import { HistorialModule } from '../historial/historial.module'; // RNF-SEC-02: botón Historial
 import { FechaRangoModule } from '../fecha-rango/fecha-rango';
+import { RangoNumeroModule } from '../rango-numero/rango-numero'; // AUT-041: gratificación 0-25 %
 
 import { CrearTrabajadorComponent } from './crear-trabajador/crear-trabajador.component';
 import { EditarTrabajadorComponent } from './editar-trabajador/editar-trabajador.component';
@@ -25,6 +26,7 @@ import { CrearAccesoTrabajadorComponent } from './crear-acceso-trabajador/crear-
     CommonModule,
     FechaRangoModule, // AUT-026: límites de fechas del trabajador
     HistorialModule,
+    RangoNumeroModule,
     RouterModule.forChild(ColaboradorRoutes),
     NgbModule,
     FormsModule,
