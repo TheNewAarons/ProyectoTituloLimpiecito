@@ -6,6 +6,7 @@ import * as html2pdf from 'html2pdf.js';
 
 //SERVICIOS 
 import { CentroCostoService } from '../../../services/centro_costo/centro-costo.service';
+import { CajaService } from '../../../services/caja/caja.service';
 
 
 @Component({
@@ -30,10 +31,12 @@ export class PdfCentroComponent implements OnInit {
   public totalLista = 0;
   public totalLiquidacion = 0;
   public totalEgresos = 0;
+  public periodoCaja = ''; // AUT-037: 'YYYY-MM' de la caja del centro, para el nombre del PDF
 
   constructor(
     private centroCostoService: CentroCostoService, private route:Router,
-    private _route:ActivatedRoute
+    private _route:ActivatedRoute,
+    private cajaService: CajaService
   ) { }
 
   ngOnInit() {
@@ -56,6 +59,7 @@ export class PdfCentroComponent implements OnInit {
         this.egresos = this.centro.cc_egresos;
         this.ingresos = this.centro.cc_ingresos;
         this.obtenerTotalFicticio();
+        this.obtenerPeriodoCaja();
         //console.log(this.centro);
       },
       error => {
@@ -70,7 +74,7 @@ export class PdfCentroComponent implements OnInit {
   //METODO PARA IMPRIMIR O EXPORTAR PDF
   imprimir(){
     const options = {
-      filename:'Centro_Costo.pdf',
+      filename: this.nombreArchivo(),
       margin: [10,10,10,10],
       html2canvas: {},
       jsPDF: { orientation:'portrait',format:'letter'}
@@ -80,6 +84,25 @@ export class PdfCentroComponent implements OnInit {
       .from(content)
       .set(options)
       .save();
+  }
+  //AUT-037: MES Y AÑO DE LA CAJA DEL CENTRO (periodo; las cajas antiguas sin periodo usan su fecha_inicio)
+  obtenerPeriodoCaja(){
+    if (!this.centro || !this.centro.cajaId) { return; }
+    this.cajaService.obtenerCajaId(this.centro.cajaId).subscribe(
+      (r: any) => {
+        const caja = r && r.caja;
+        if (!caja) { return; }
+        this.periodoCaja = caja.periodo || (caja.fecha_inicio ? String(caja.fecha_inicio).substring(0, 7) : '');
+      },
+      error => { console.log(error); } // sin periodo el PDF se descarga igual, con el nombre base
+    );
+  }
+  //AUT-037: Centro_Costo_N<numero>_<YYYY-MM>.pdf
+  nombreArchivo(){
+    let nombre = 'Centro_Costo';
+    if (this.centro && this.centro.numero_cc) { nombre += '_N' + this.centro.numero_cc; }
+    if (this.periodoCaja) { nombre += '_' + this.periodoCaja; }
+    return nombre + '.pdf';
   }
   //OBTENER DATOS FICTICIOS PARA EL CENTRO DE COSTO
   obtenerTotalFicticio(){
