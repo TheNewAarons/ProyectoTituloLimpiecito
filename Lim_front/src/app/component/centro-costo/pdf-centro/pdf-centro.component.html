@@ -193,7 +193,7 @@
                     <td class="text-center">-</td>
                     <td>{{ egreso.fecha | date: "dd/MM/yyyy HH:mm:ss" }}</td>
                     <td>{{ egreso.monto | currency: "USD":"symbol":"1.0" }}</td>
-                    <td>{{ egreso.comentario }}</td>
+                    <td>{{ egreso.comentario }} <span *ngIf="egreso.estado_pago === 'ANULADA'" class="badge badge-danger">Anulada</span></td>
                   </tr>
                 </tbody>
               </table>
@@ -219,7 +219,7 @@
                     <td>
                       {{ ingreso.monto | currency: "USD":"symbol":"1.0" }}
                     </td>
-                    <td>{{ ingreso.comentario }}</td>
+                    <td>{{ ingreso.comentario }} <span *ngIf="ingreso.estado_pago === 'ANULADA'" class="badge badge-danger">Anulada</span></td>
                   </tr>
                 </tbody>
               </table>
