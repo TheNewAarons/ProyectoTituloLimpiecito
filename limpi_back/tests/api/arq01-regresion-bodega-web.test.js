@@ -51,6 +51,7 @@ jest.mock('../../modelos/sistema_base/Producto', () => ({
 jest.mock('../../services/bodega/kardex', () => ({
   registrar: jest.fn(async (o) => { mockDatos.increments.push({ id: o.producto.id, by: o.cantidad }); mockDatos.productos.find((x) => x.id === o.producto.id).stock += o.cantidad; return {}; })
 }));
+jest.mock('../../modelos/sistema_bodega/Producto_proveedor', () => ({ findAll: jest.fn(async () => []) }));
 jest.mock('../../modelos/sistema_base/Stock_rapido', () => ({
   belongsTo: jest.fn(),
   findAll: jest.fn(async () => mockDatos.stock.slice().sort((a, b) => b.id - a.id).map((s) => Object.assign({}, s))),
@@ -111,7 +112,8 @@ describe('productos: listados (mismos mockDatos, mismo resultado)', () => {
       const a = await request(app()).get(legacy);
       const b = await v1('get', nueva);
       expect(b.status).toBe(200);
-      expect(b.body.data).toEqual(a.body[clave]);
+      // RF-BOD-08: v1 agrega `proveedores` a cada producto; el resto es idéntico al legacy.
+      expect(b.body.data).toEqual(a.body[clave].map((p) => Object.assign({}, p, { proveedores: [] })));
       expect(b.body.data.length).toBeGreaterThan(0);
     });
   });

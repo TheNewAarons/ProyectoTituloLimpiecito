@@ -20,6 +20,9 @@ jest.mock('../../../modelos/sistema_bodega/Proveedor', () => ({
 jest.mock('../../../modelos/sistema_base/Producto', () => ({
   findAll: jest.fn()
 }));
+jest.mock('../../../modelos/sistema_bodega/Producto_proveedor', () => ({
+  findAll: jest.fn()
+}));
 jest.mock('../../../services/auditoria', () => ({
   auditar: jest.fn()
 }));
@@ -31,6 +34,7 @@ const db = require('../../../database/database');
 const Orden_compra = require('../../../modelos/sistema_bodega/Orden_compra');
 const Orden_compra_item = require('../../../modelos/sistema_bodega/Orden_compra_item');
 const Producto = require('../../../modelos/sistema_base/Producto');
+const Producto_proveedor = require('../../../modelos/sistema_bodega/Producto_proveedor');
 const { auditar } = require('../../../services/auditoria');
 const { enviarCorreoOrdenCompra } = require('../../../services/bodega/correoOrdenCompra');
 const Proveedor = require('../../../modelos/sistema_bodega/Proveedor');
@@ -68,6 +72,7 @@ describe('services/bodega/ordenesCompra', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     auditar.mockResolvedValue({ id: 1 });
+    Producto_proveedor.findAll.mockResolvedValue([]);
     // Por defecto, cada producto coincide con el proveedor de la orden (undefined en los fixtures
     // que no lo declaran), para no romper los tests que no les concierne el bloqueo PRODUCTO_SIN_PROVEEDOR.
     Producto.findAll.mockImplementation((opciones) =>
@@ -121,6 +126,15 @@ describe('services/bodega/ordenesCompra', () => {
       prepararCreacion({ id: 5, activo: 1 });
       await expect(crear({ proveedor_id: 5, items: [{ producto_id: 10, cantidad: 1 }] }, contexto)).rejects.toMatchObject({ code: 'PRODUCTO_SIN_PROVEEDOR' });
       expect(Orden_compra.create).not.toHaveBeenCalled();
+    });
+
+    it('acepta un proveedor alternativo activo del producto (RF-BOD-08)', async () => {
+      prepararCreacion({ id: 8, activo: 1 });
+      Producto_proveedor.findAll.mockResolvedValue([{ producto_id: 10, proveedor_id: 8, precio: null, activo: 1 }]);
+
+      await crear({ proveedor_id: 8, items: [{ producto_id: 10, cantidad: 1 }] }, contexto);
+
+      expect(Orden_compra.create).toHaveBeenCalledWith(expect.objectContaining({ proveedor_id: 8 }), expect.anything());
     });
   });
 
