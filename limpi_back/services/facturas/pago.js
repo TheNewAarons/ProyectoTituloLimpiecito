@@ -15,6 +15,20 @@ const { auditar } = require('../auditoria');
 const { buscarCajaPorPeriodo } = require('../caja/periodo');
 const { reintentarTransaccion } = require('../caja/cierre');
 const { CAJA_ABIERTA } = require('../constantes');
+const CentroCosto = require('../../modelos/sistema_base/Centro_costo');
+const CENTRO_ABIERTO = 1;
+
+/**
+ * AUT-037: anular un ingreso/egreso de un centro de costo exige el centro ABIERTO (cerrado, sus montos ya
+ * están en la caja). Bloquea el centro después de la fila (mismo orden que el borrado legacy).
+ */
+async function exigirCentroAbierto(centroCostoId, t) {
+  const centro = await CentroCosto.findById(centroCostoId, { transaction: t, lock: t.LOCK.UPDATE });
+  if (!centro || Number(centro.estado) !== CENTRO_ABIERTO) {
+    throw new AppError('CENTRO_CERRADO', 'El centro de costo ' + (centro ? 'N° ' + centro.numero_cc + ' ' : '') +
+      'está cerrado: reábralo para anular este registro.', 409, { centroCostoId: centroCostoId });
+  }
+}
 
 const READ_COMMITTED = Sequelize.Transaction.ISOLATION_LEVELS.READ_COMMITTED;
 
@@ -156,8 +170,13 @@ async function anular(config, id, datos) {
       if (cajaIdBloqueada !== null && fila.cajaId !== cajaIdBloqueada) {
         throw new AppError('CAJA_CAMBIO_CONCURRENTE', 'la caja del registro cambio durante la operacion, reintentar', 409, { id: id });
       }
+      if (config.centroAbierto) await exigirCentroAbierto(fila.centroCostoId, t);
       const antes = fila.get({ plain: true, clone: true });
       await fila.update({ estado_pago: 'ANULADA' }, { transaction: t });
+      // AUT-037: la caja cuenta los ingresos vía centro_costos.precio_servicio (crear lo incrementa): anular lo descuenta.
+      if (config.descontarPrecioCentro) {
+        await CentroCosto.decrement('precio_servicio', { by: antes.monto, where: { id: antes.centroCostoId }, transaction: t });
+      }
       await auditar({
         transaction: t,
         usuario: datos.usuario,
@@ -238,3 +257,4 @@ module.exports = {
   anular: anular,
   revertir: revertir
 };
+module.exports.exigirCentroAbierto = exigirCentroAbierto;

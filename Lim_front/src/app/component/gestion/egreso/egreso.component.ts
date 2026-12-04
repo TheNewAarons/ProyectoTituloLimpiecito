@@ -77,6 +77,11 @@ export class EgresoComponent implements OnInit {
     this.egreso.estado_pago = this.egreso.tipo_documento === 'FACTURA' ? 'PENDIENTE' : 'PAGADA';
   }
 
+  //AUT-038: ANULADO = FACTURA CON estado_pago ANULADA O EGRESO SIN FACTURA CON estado -1 (ANULAR CON CODIGO, AUT-030)
+  estaAnulado(egreso: Egreso): boolean {
+    return egreso.estado_pago === 'ANULADA' || Number(egreso.estado) === -1;
+  }
+
   //UN EGRESO ESTA VENCIDO SI ESTA PENDIENTE Y SU FECHA DE VENCIMIENTO YA PASO
   estaVencido(egreso: Egreso): boolean {
     return egreso.estado_pago === 'PENDIENTE' && !!egreso.fecha_vencimiento && egreso.fecha_vencimiento < this.hoy;
@@ -84,6 +89,7 @@ export class EgresoComponent implements OnInit {
 
   //CLASE DEL BADGE SEGUN EL ESTADO DE PAGO
   claseBadgeEstadoPago(egreso: Egreso): string {
+    if (this.estaAnulado(egreso)) { return 'badge badge-danger'; }
     if (egreso.estado_pago === 'PAGADA') { return 'badge badge-success'; }
     if (egreso.estado_pago === 'ANULADA') { return 'badge badge-danger'; }
     return this.estaVencido(egreso) ? 'badge badge-danger' : 'badge badge-warning';
@@ -91,6 +97,7 @@ export class EgresoComponent implements OnInit {
 
   //TEXTO DEL BADGE SEGUN EL ESTADO DE PAGO
   textoBadgeEstadoPago(egreso: Egreso): string {
+    if (this.estaAnulado(egreso)) { return 'Anulada'; }
     if (egreso.estado_pago === 'PAGADA') { return 'Pagada'; }
     if (egreso.estado_pago === 'ANULADA') { return 'Anulada'; }
     return this.estaVencido(egreso) ? 'Vencida' : 'Pendiente';
