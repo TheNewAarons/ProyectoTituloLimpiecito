@@ -72,7 +72,7 @@ const obtenerTodosEgresosDB = async() => {
           { model: Caja },
           { model: Usuario }
         ],
-        where: { [Op.or]: [{ estado: null }, { estado: { [Op.ne]: EGRESO_ANULADO } }] },
+        // AUT-038: incluye los anulados (estado -1) para que la pantalla los muestre como "Anulada"; el saldo de caja los excluye por su cuenta (services/caja/saldo.js).
         // más recientes primero: sin orden, un egreso nuevo quedaba en la última página
         order: [['id', 'DESC']]
       })

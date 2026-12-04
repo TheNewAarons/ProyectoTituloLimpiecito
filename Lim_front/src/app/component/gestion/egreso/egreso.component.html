@@ -129,7 +129,7 @@
                       <ng-template #accionesLegacy>
                         <!-- AUT-030: "Eliminar" en realidad anulaba (estado -1): ahora es Anular con código, solo Admin -->
                         <button
-                          *ngIf="esAdmin"
+                          *ngIf="esAdmin && !estaAnulado(egreso)"
                           mat-raised-button
                           type="button"
                           title="Anular Egreso"
