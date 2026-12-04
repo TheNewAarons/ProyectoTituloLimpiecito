@@ -15,11 +15,15 @@ const Egreso = require('../../../modelos/sistema_base/Egreso');
 const { EGRESO_ANULADO, EGRESO_TIPO_LIQUIDACION, CAJA_ABIERTA } = require('../../../services/constantes');
 const Caja = require('../../../modelos/sistema_base/Caja');
 const egresoLegacy = () => require('../../apartado_base/egreso/logica');
+const CcEgreso = require('../../../modelos/sistema_base/CcEgreso');
+const CentroCosto = require('../../../modelos/sistema_base/Centro_costo');
 
 // Misma configuración que controlador.js (CONFIG_INGRESOS / CONFIG_EGRESOS).
+// AUT-037: ingresos y egresos de centro de costo exigen el centro abierto; anular un ingreso descuenta precio_servicio.
 const TIPOS = {
-  ingresos: { config: { modelo: CcIngreso, entidad: 'cc_ingresos', impactaCaja: false }, nombre: 'el ingreso', prefijo: 'ing' },
-  egresos: { config: { modelo: Egreso, entidad: 'egresos', impactaCaja: true }, nombre: 'el egreso', prefijo: 'egr' }
+  ingresos: { config: { modelo: CcIngreso, entidad: 'cc_ingresos', impactaCaja: false, centroAbierto: true, descontarPrecioCentro: true }, nombre: 'el ingreso', prefijo: 'ing' },
+  egresos: { config: { modelo: Egreso, entidad: 'egresos', impactaCaja: true }, nombre: 'el egreso', prefijo: 'egr' },
+  'egresos-cc': { config: { modelo: CcEgreso, entidad: 'cc_egresos', impactaCaja: false, centroAbierto: true }, nombre: 'el egreso del centro de costo', prefijo: 'egrcc' }
 };
 
 const parsearId = (texto) => {
@@ -46,6 +50,13 @@ function describir(tipo, fila) {
  * mismas reglas que eliminarEgresoDB / pago.anular, que las vuelven a revisar con bloqueo al confirmar.
  */
 async function verificarAnulable(tipo, fila) {
+  if (TIPOS[tipo].config.centroAbierto) {
+    const centro = await CentroCosto.findById(fila.centroCostoId);
+    if (!centro || Number(centro.estado) !== 1) {
+      throw new AppError('CENTRO_CERRADO', 'El centro de costo ' + (centro ? 'N° ' + centro.numero_cc + ' ' : '') +
+        'está cerrado: reábralo para anular este registro.', 409, { centroCostoId: fila.centroCostoId });
+    }
+  }
   if (tipo !== 'egresos') return;
   const legacy = esEgresoLegacy(tipo, fila);
   if (legacy && Number(fila.tipo) === EGRESO_TIPO_LIQUIDACION) {

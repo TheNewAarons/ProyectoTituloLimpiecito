@@ -8,6 +8,9 @@ jest.mock('../../modelos/sistema_base/Egreso', () => ({ findById: jest.fn() }));
 jest.mock('../../services/centro-costo/codigo-reapertura', () => ({ emitirCodigo: jest.fn(), consumirCodigo: jest.fn() }));
 jest.mock('../../modelos/sistema_base/Caja', () => ({ findById: jest.fn() }));
 jest.mock('../../api/apartado_base/egreso/logica', () => ({ eliminarEgresoDB: jest.fn() }));
+// AUT-037: por defecto el centro del ingreso/egreso CC está abierto.
+jest.mock('../../modelos/sistema_base/CcEgreso', () => ({ findById: jest.fn() }));
+jest.mock('../../modelos/sistema_base/Centro_costo', () => ({ findById: jest.fn(() => Promise.resolve({ id: 5, estado: 1, numero_cc: 7 })) }));
 
 const pago = require('../../services/facturas/pago');
 const Usuario = require('../../modelos/sistema_base/Usuario');
@@ -170,5 +173,49 @@ describe('verificar (antes de pedir el motivo)', () => {
     await verificar('ingresos')(req({}, '3'), r);
     expect(r.json).toHaveBeenCalledWith({ ok: true, data: { id: 3, anulable: true }, meta: {} });
     expect(codigoSrv.emitirCodigo).not.toHaveBeenCalled();
+  });
+});
+
+describe('AUT-037: ingresos y egresos de centro de costo (Ver centro)', () => {
+  const CcEgreso = require('../../modelos/sistema_base/CcEgreso');
+  const CentroCosto = require('../../modelos/sistema_base/Centro_costo');
+
+  it('egreso CC: clave propia, config cc_egresos que exige centro abierto y no impacta caja', async () => {
+    codigoSrv.consumirCodigo.mockReturnValue('egreso duplicado');
+    pago.anular.mockResolvedValue({ id: 12, estado_pago: 'ANULADA' });
+    await anular('egresos-cc')(req({ codigo: '111111' }), res());
+    expect(codigoSrv.consumirCodigo).toHaveBeenCalledWith(1, 'egrcc-anular:12', '111111');
+    expect(pago.anular.mock.calls[0][0]).toMatchObject({ entidad: 'cc_egresos', impactaCaja: false, centroAbierto: true });
+    expect(pago.anular.mock.calls[0][0].descontarPrecioCentro).toBeFalsy();
+  });
+
+  it('ingreso: la config descuenta precio_servicio del centro al anular', async () => {
+    codigoSrv.consumirCodigo.mockReturnValue('cliente no pagará');
+    pago.anular.mockResolvedValue({ id: 12 });
+    await anular('ingresos')(req({ codigo: '123456' }), res());
+    expect(pago.anular.mock.calls[0][0]).toMatchObject({ centroAbierto: true, descontarPrecioCentro: true });
+  });
+
+  it('centro cerrado: verificar responde anulable=false y pedir código no envía correo', async () => {
+    CcEgreso.findById.mockResolvedValue({ id: 12, estado_pago: 'PAGADA', monto: 5000, centroCostoId: 5 });
+    CentroCosto.findById.mockResolvedValueOnce({ id: 5, estado: 0, numero_cc: 7 });
+    const r = res();
+    await verificar('egresos-cc')(req({}), r);
+    expect(r.json.mock.calls[0][0].data).toMatchObject({ anulable: false, code: 'CENTRO_CERRADO' });
+    CentroCosto.findById.mockResolvedValueOnce({ id: 5, estado: 0, numero_cc: 7 });
+    await expect(pedirCodigo('egresos-cc')(req({ motivo: 'motivo válido' }), res())).rejects.toMatchObject({ code: 'CENTRO_CERRADO', httpStatus: 409 });
+    expect(codigoSrv.emitirCodigo).not.toHaveBeenCalled();
+  });
+
+  it('las rutas legacy de borrado responden 410 (montadas en detalle_centro/routes.js)', () => {
+    const router = require('../../api/apartado_base/detalle_centro/routes');
+    const capa = (ruta) => router.stack.filter((l) => l.route && l.route.path === ruta && l.route.methods.delete)[0];
+    ['/eliminar-egreso/:id', '/eliminar-ingreso/:id'].forEach((ruta) => {
+      const r = res();
+      const pila = capa(ruta).route.stack;
+      pila[pila.length - 1].handle(req({}), r);
+      expect(r.status).toHaveBeenCalledWith(410);
+      expect(r.json.mock.calls[0][0]).toMatchObject({ ok: false, error: { code: 'RUTA_REEMPLAZADA' } });
+    });
   });
 });

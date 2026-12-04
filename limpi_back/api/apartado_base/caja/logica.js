@@ -79,7 +79,8 @@ const obtenerTodasCajasdetalleDB = async() => {
             include: [
               { model: Cliente,
                 as: 'cliente'},
-              { model: Ccegreso },
+              // AUT-037: los egresos anulados del centro no cuentan (required:false conserva centros sin egresos).
+              { model: Ccegreso, required: false, where: { [Op.or]: [{ estado_pago: null }, { estado_pago: { [Op.ne]: 'ANULADA' } }] } },
               { model: CentroTrabajador, include: [{ model: Trabajador }, { model: Liquidacion }] },
               { model: Lista_insumo, include: [{ model: Linea_insumo, include: [{ model: Producto }] }] }
             ]

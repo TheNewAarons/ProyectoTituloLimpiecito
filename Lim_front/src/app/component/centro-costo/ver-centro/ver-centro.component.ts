@@ -31,6 +31,8 @@ declare const $: any;
 import swal from 'sweetalert2';
 import { AlertasService } from 'src/app/services/alertas/alertas.service';
 import { forkJoin } from 'rxjs';
+import { EgresoService } from '../../../services/egreso/egreso.service';
+import { anularConCodigo } from '../../gestion/anular-con-codigo';
 import { nuevaPaginacion } from '../../paginacion/paginacion';
 
 @Component({
@@ -86,7 +88,8 @@ export class VerCentroComponent implements OnInit {
     private productoService: ProductoService, private route: Router,
     private _route: ActivatedRoute, private cajaService: CajaService,
     private loginService: LoginService , private alertaService:AlertasService,
-    private liquidacionService: LiquidacionService
+    private liquidacionService: LiquidacionService,
+    private egresoService: EgresoService // AUT-037: anular con código
   ) {}
 
   // Supervisor no ve montos del CC (spec: restricción de vistas del Supervisor)
@@ -404,55 +407,25 @@ export class VerCentroComponent implements OnInit {
     });
   }
   //ELIMINAR EGRESO
+  //AUT-037: YA NO SE BORRA FISICAMENTE: SE ANULA CON MOTIVO Y CODIGO POR CORREO (MISMO FLUJO QUE GESTION > EGRESOS)
   eliminarEgreso(idEgreso) {
-    swal.fire({
-      title: '¿Estas seguro?',
-      text: 'Vas a eliminar el Egreso asociado al Centro de costo.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: 'btn btn-success',
-      cancelButtonColor: 'btn btn-danger',
-      confirmButtonText: 'Si, Eliminar!',
-      cancelButtonText: 'Cancelar',
-    }).then((result) => {
-      if (result.value) {
-        this.alertaService.loading()
-        this.centroCostoService.eliminarEgreso(idEgreso).subscribe(
-          (response: any) => {
-            this.obtenerDatosCentroCosto('El Egreso ha sido eliminada.');
-          },
-          (error) => {
-            this.alertaService.cerrarAlerta()
-            console.log(error);
-          }
-        );
-      }
+    anularConCodigo({
+      tipo: 'egresos-cc', id: idEgreso, titulo: 'Anular egreso del centro de costo',
+      advertencia: 'La anulación no se puede deshacer y el monto dejará de contar en el centro.',
+      exito: 'Egreso anulado correctamente.',
+      servicio: this.egresoService, alertas: this.alertaService,
+      alTerminar: () => this.obtenerDatosCentroCosto()
     });
   }
   //ELIMINAR INGRESO
+  //AUT-037: SE ANULA CON CODIGO Y SE DESCUENTA DEL TOTAL DEL CENTRO (precio_servicio)
   eliminarIngreso(idIngreso) {
-    swal.fire({
-      title: '¿Estas seguro?',
-      text: 'Vas a eliminar el Ingreso asociado al Centro de costo.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: 'btn btn-success',
-      cancelButtonColor: 'btn btn-danger',
-      confirmButtonText: 'Si, Eliminar!',
-      cancelButtonText: 'Cancelar',
-    }).then((result) => {
-      if (result.value) {
-        this.alertaService.loading()
-        this.centroCostoService.eliminarIngreso(idIngreso).subscribe(
-          (response: any) => {
-            this.obtenerDatosCentroCosto('El Ingreso ha sido eliminada.');
-          },
-          (error) => {
-            this.alertaService.cerrarAlerta()
-            console.log(error);
-          }
-        );
-      }
+    anularConCodigo({
+      tipo: 'ingresos', id: idIngreso, titulo: 'Anular ingreso del centro de costo',
+      advertencia: 'La anulación no se puede deshacer y el monto se descontará del total del centro.',
+      exito: 'Ingreso anulado correctamente.',
+      servicio: this.egresoService, alertas: this.alertaService,
+      alTerminar: () => this.obtenerDatosCentroCosto()
     });
   }
   //ELIMINAR ASOCIACION
@@ -592,6 +565,7 @@ export class VerCentroComponent implements OnInit {
     });
     let totalEgresos = 0;
     this.egresos.forEach((elemen) => {
+      if (elemen.estado_pago === 'ANULADA') { return; } // AUT-037: un egreso anulado no es costo del centro
       totalEgresos += elemen.monto;
     });
     this.centro.total_costos = totalLiquidacion + totalEgresos;
@@ -628,6 +602,7 @@ export class VerCentroComponent implements OnInit {
     });
     this.totalEgresos = 0;
     this.egresos.forEach((elemen) => {
+      if (elemen.estado_pago === 'ANULADA') { return; } // AUT-037
       this.totalEgresos += elemen.monto;
     });
     this.total_costosMoment = this.totalLiquidacion + this.totalEgresos;
