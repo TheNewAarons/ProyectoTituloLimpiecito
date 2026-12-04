@@ -155,6 +155,22 @@ describe('POST /ordenes-compra/desde-lista', () => {
   });
 });
 
+describe('POST /ordenes-compra/desde-lista con asignaciones (RF-BOD-08)', () => {
+  it('pasa las asignaciones al servicio', async () => {
+    cruceStock.generarDesdeLista.mockResolvedValue({ creadas: [], omitidas: [], sin_proveedor: [] });
+    const r = await llamar('post', '/ordenes-compra/desde-lista', ADMIN, { asignaciones: { 1: 8 } });
+    expect(r.status).toBe(200);
+    expect(cruceStock.generarDesdeLista).toHaveBeenCalledWith(expect.objectContaining({ asignaciones: { 1: 8 } }));
+  });
+
+  it.each([[[1]], [{ a: 2 }], [{ 1: 'x' }], [{ 1: 0 }], [null]])('asignaciones %p -> 400 CAMPO_INVALIDO', async (asignaciones) => {
+    const r = await llamar('post', '/ordenes-compra/desde-lista', ADMIN, { asignaciones: asignaciones });
+    expect(r.status).toBe(400);
+    expect(r.body.error.code).toBe('CAMPO_INVALIDO');
+    expect(cruceStock.generarDesdeLista).not.toHaveBeenCalled();
+  });
+});
+
 describe('/solicitudes/:id/cruce: validación de id', () => {
   it('id no numérico -> 400 SOLICITUD_ID_INVALIDO', async () => {
     const r = await llamar('get', '/solicitudes/abc/cruce', ADMIN);

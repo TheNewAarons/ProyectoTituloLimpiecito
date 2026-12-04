@@ -34,6 +34,9 @@ jest.mock('../../../modelos/sistema_base/Producto', () => ({
 jest.mock('../../../modelos/sistema_bodega/Proveedor', () => ({
   findAll: jest.fn()
 }));
+jest.mock('../../../modelos/sistema_bodega/Producto_proveedor', () => ({
+  findAll: jest.fn()
+}));
 jest.mock('../../../modelos/sistema_bodega/Orden_compra', () => ({
   findAll: jest.fn(),
   count: jest.fn(),
@@ -55,6 +58,7 @@ const Producto = require('../../../modelos/sistema_base/Producto');
 const Proveedor = require('../../../modelos/sistema_bodega/Proveedor');
 const Orden_compra = require('../../../modelos/sistema_bodega/Orden_compra');
 const Orden_compra_item = require('../../../modelos/sistema_bodega/Orden_compra_item');
+const Producto_proveedor = require('../../../modelos/sistema_bodega/Producto_proveedor');
 const { auditar } = require('../../../services/auditoria');
 
 const cruceStock = require('../../../services/bodega/cruceStock');
@@ -85,6 +89,8 @@ const usuario = { id: 1, contexto: 'usuarios' };
 beforeEach(() => {
   jest.clearAllMocks();
   auditar.mockResolvedValue({ id: 1 });
+  Proveedor.findAll.mockResolvedValue([]);
+  Producto_proveedor.findAll.mockResolvedValue([]);
   // Kardex vacío: registrar() deja un SALDO_INICIAL antes del primer movimiento (RF-BOD-06)
   Movimiento.findOne.mockResolvedValue(null);
   Movimiento.findAll.mockResolvedValue([]);
@@ -451,5 +457,59 @@ describe('generarDesdeLista', () => {
 
     expect(r).toEqual({ creadas: [], omitidas: [], sin_proveedor: [] });
     expect(Orden_compra.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('proveedor elegido en la lista de compra (RF-BOD-08)', () => {
+  function preparar(costoCatalogo, filaAlternativa) {
+    db.sequelize.transaction.mockImplementation((opciones, fn) => Promise.resolve().then(() => fn(t)));
+    Solicitud.findAll.mockResolvedValue([{ id: 1 }]);
+    Item.findAll.mockResolvedValue([{ producto_id: 1, cantidad_faltante: 3 }]);
+    Orden_compra.findAll.mockResolvedValue([]);
+    Orden_compra_item.findAll.mockResolvedValue([]);
+    Producto.findAll.mockResolvedValue([{ id: 1, nombre: 'A', stock: 0, proveedor_id: 7, costo_unitario: costoCatalogo }]);
+    Proveedor.findAll.mockResolvedValue([{ id: 7, nombre: 'Prov7', activo: 1 }, { id: 8, nombre: 'Prov8', activo: 1 }]);
+    Producto_proveedor.findAll.mockResolvedValue(filaAlternativa ? [Object.assign({ producto_id: 1, proveedor_id: 8, activo: 1 }, filaAlternativa)] : []);
+    Orden_compra.count.mockResolvedValue(0);
+    Orden_compra.create.mockImplementation((datos) => Promise.resolve(instanciaSolicitud(Object.assign({ id: 50 }, datos))));
+    Orden_compra_item.create.mockResolvedValue({});
+  }
+  const generar = (asignaciones) => cruceStock.generarDesdeLista({ usuario: usuario, ip: '::1', asignaciones: asignaciones });
+
+  it('cada fila informa sus proveedores y usa el precio del suyo', async () => {
+    preparar(900, { precio: '1500' });
+    const filas = await cruceStock.listaCompra({});
+    expect(filas[0].costo_unitario).toBe(900);
+    expect(filas[0].proveedores).toEqual([
+      { proveedor_id: 8, nombre: 'Prov8', activo: true, precio: 1500 },
+      { proveedor_id: 7, nombre: 'Prov7', activo: true, precio: null }
+    ]);
+  });
+
+  it('asignaciones mueve el producto al proveedor elegido y usa su precio', async () => {
+    preparar(900, { precio: '1500' });
+    const r = await generar({ 1: 8 });
+    expect(r.creadas).toEqual([{ orden_id: 50, proveedor_id: 8, proveedor: 'Prov8', items: 1 }]);
+    expect(Orden_compra_item.create).toHaveBeenCalledWith(expect.objectContaining({ producto_id: 1, costo_unitario: 1500 }), expect.anything());
+  });
+
+  it('precio 0 no cae a costo_unitario', async () => {
+    preparar(900, { precio: '0' });
+    await generar({ 1: 8 });
+    expect(Orden_compra_item.create).toHaveBeenCalledWith(expect.objectContaining({ costo_unitario: 0 }), expect.anything());
+  });
+
+  it('asignar un proveedor que el producto ya no tiene -> PRODUCTO_SIN_PROVEEDOR 409 sin crear órdenes', async () => {
+    preparar(900, null);
+    await expect(generar({ 1: 8 })).rejects.toMatchObject({
+      code: 'PRODUCTO_SIN_PROVEEDOR', httpStatus: 409, details: { productos: [{ id: 1, nombre: 'A' }] }
+    });
+    expect(Orden_compra.create).not.toHaveBeenCalled();
+  });
+
+  it('asignación de un producto que no está en la lista se ignora', async () => {
+    preparar(900, null);
+    const r = await generar({ 99: 8 });
+    expect(r.creadas).toEqual([expect.objectContaining({ proveedor_id: 7 })]);
   });
 });
