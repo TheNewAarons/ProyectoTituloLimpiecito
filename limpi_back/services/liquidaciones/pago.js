@@ -152,7 +152,7 @@ async function _pagarEnTransaccion(liquidacionId, datos, t) {
     { transaction: t }
   );
 
-  const antes = liquidacion.get({ plain: true });
+  const antes = liquidacion.get({ plain: true, clone: true });
   await liquidacion.update(
     { estado_pago: 'PAGADA', fecha_pago: fechaPago, egreso_id: egreso.id, pagada_por: usuario.id },
     { transaction: t }
@@ -313,8 +313,8 @@ async function revertirPago(liquidacionId, datos) {
         });
       }
 
-      const antesLiquidacion = liquidacion.get({ plain: true });
-      const antesEgreso = egreso.get({ plain: true });
+      const antesLiquidacion = liquidacion.get({ plain: true, clone: true });
+      const antesEgreso = egreso.get({ plain: true, clone: true });
 
       await egreso.update({ estado: EGRESO_ANULADO }, { transaction: t });
       await liquidacion.update(

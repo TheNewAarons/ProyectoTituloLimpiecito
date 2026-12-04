@@ -72,7 +72,7 @@ async function cruzar(solicitud, items, productosLock, usuario, t, ip) {
   }
 
   const nuevoEstado = hayFaltante ? E.PARCIAL : E.LISTA_ENTREGA;
-  const antes = solicitud.get({ plain: true });
+  const antes = solicitud.get({ plain: true, clone: true });
   await solicitud.update({ estado: nuevoEstado }, { transaction: t });
   await auditar({
     transaction: t, usuario: { id: usuario.id, contexto: usuario.contexto }, entidad: 'solicitudes_bodega',

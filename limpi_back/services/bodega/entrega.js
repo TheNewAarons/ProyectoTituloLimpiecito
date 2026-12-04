@@ -112,7 +112,7 @@ async function entregar(id, usuario, ip) {
       await Linea_insumo.create({ cantidad: l.cantidad, precio: l.precio, total_linea: l.total, productoId: l.producto_id, listaInsumoId: lista.id }, { transaction: t });
     }
 
-    const antes = s.get({ plain: true });
+    const antes = s.get({ plain: true, clone: true });
     await s.update({ estado: E.ENTREGADA, entregada_at: ahora, lista_insumo_id: lista.id }, { transaction: t });
     await auditar({
       transaction: t, usuario: usuario, entidad: 'solicitudes_bodega', entidad_id: s.id, accion: 'ENTREGA',

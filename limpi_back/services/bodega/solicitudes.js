@@ -201,7 +201,7 @@ async function anular(id, motivo, usuario, ip) {
     if (!permitido) {
       throw new AppError('ESTADO_NO_PERMITE_ANULAR', 'la solicitud no se puede anular en estado ' + s.estado, 409, { estado: s.estado });
     }
-    const antes = s.get({ plain: true });
+    const antes = s.get({ plain: true, clone: true });
 
     // RF-BOD-02 (D-062/D-063): repone lo asignado antes de marcar ANULADA (mismo orden de locks:
     // solicitud -> productos id ASC).

@@ -66,7 +66,7 @@ async function actualizar(id, cambios, contexto) {
     if (orden.estado !== 'BORRADOR') {
       throw new AppError('ORDEN_NO_EDITABLE', 'solo se puede editar una orden en BORRADOR', 409, { estado: orden.estado });
     }
-    const antes = { estado: orden.estado, items: orden.items.map(function (i) { return i.get({ plain: true }); }) };
+    const antes = { estado: orden.estado, items: orden.items.map(function (i) { return i.get({ plain: true, clone: true }); }) };
 
     for (const item of orden.items) {
       const ajuste = ajustes.filter(function (a) { return Number(a.id) === item.id; })[0];
@@ -215,7 +215,7 @@ async function enviar(id, contexto) {
       throw errorValidacion;
     }
 
-    const antes = ordenFresca.get({ plain: true });
+    const antes = ordenFresca.get({ plain: true, clone: true });
     await ordenFresca.update(
       { estado: 'ENVIADA', enviada_at: new Date(), enviada_a_email: emailDestino },
       { transaction: t }
