@@ -422,8 +422,19 @@
               Precio es requerido.
             </small>
           </mat-form-field>
+          <ng-container *ngIf="puedeGestionarTallas && !productoEdit.modelo_id">
+            <mat-checkbox name="editConTalla" [(ngModel)]="editConTalla">Tiene talla o tamaño</mat-checkbox>
+            <ng-container *ngIf="editConTalla">
+              <mat-form-field class="example-full-width">
+                <input matInput placeholder="Talla o tamaño" name="editTalla" [(ngModel)]="editTalla" maxlength="30" required type="text" />
+              </mat-form-field>
+              <p *ngIf="editTalla.trim()" class="text-warning">
+                Quedará como "{{ productoEdit.nombre }} - {{ editTalla.trim() }}". Las demás tallas se agregan en "Ver tallas".
+              </p>
+            </ng-container>
+          </ng-container>
           <div class="modal-footer justify-content-center">
-            <button mat-raised-button type="submit" class="btn btn-info btn-round">
+            <button mat-raised-button type="submit" class="btn btn-info btn-round" [disabled]="editando">
               Editar
             </button>
           </div>

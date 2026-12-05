@@ -49,6 +49,10 @@ export class ProductoComponent implements OnInit {
   public filasTalla: { key: number, talla: string, stock: string, precio: string }[] = [{ key: 0, talla: '', stock: '0', precio: '' }];
   public creandoModelo = false;
   private siguienteFila = 1;
+  // RF-BOD-10: ponerle talla a un producto suelto desde "Editar"
+  public editConTalla = false;
+  public editTalla = '';
+  public editando = false; // un segundo envío pisaría el nombre de la talla recién creada
 
   constructor(
     private productoService: ProductoService, private loginService: LoginService,
@@ -293,10 +297,13 @@ export class ProductoComponent implements OnInit {
   asignarEditar(producto_editar) {
     this.productoEdit = Object.assign({}, producto_editar);
     this.proveedorEditId = this.proveedorEditOriginal = producto_editar.proveedor_id || null;
+    this.editConTalla = false;
+    this.editTalla = '';
   }
   //EDITAR PRODUCTO
   editarProducto(valid) {
-    if (valid) {
+    if (valid && !this.editando) {
+      this.editando = true;
       this.loading = !this.loading;
       this.productoEdit.stock = this.productoEdit.stock.replace(/,/g, '');
       this.productoEdit.precio = this.productoEdit.precio.replace(/,/g, '');
@@ -306,19 +313,45 @@ export class ProductoComponent implements OnInit {
             if (this.proveedores.length && this.proveedorEditId !== this.proveedorEditOriginal) {
               this.asignarProveedor(this.productoEdit.id, this.proveedorEditId, 'No se pudo cambiar el proveedor');
             }
+            if (this.editConTalla) { this.asignarTalla(); return; }
+            this.editando = false;
             this.obtenerProductos();
             $('#editModal').modal('hide');
             this.alertaService.alertaExitoMsj('Producto Editado Correctamente!')
           } else {
+            this.editando = false;
             this.loading = !this.loading;
             this.alertaService.alertaExitoMsj('Por favor escriba otro nombre para el producto')
           }
         },
         (error) => {
+          this.editando = false;
           console.log(error);
         }
       );
     }
+  }
+  //EL PRODUCTO PASA A SER UNA TALLA DE UN ARTICULO CON SU NOMBRE (conserva id, stock e historial)
+  private asignarTalla(): void {
+    this.productoModeloService.agrupar({
+      nombre: this.productoEdit.nombre,
+      descripcion: this.productoEdit.descripcion,
+      productos: [{ producto_id: this.productoEdit.id, talla: this.editTalla }]
+    }).subscribe(
+      () => {
+        this.editando = false;
+        this.obtenerModelos();
+        this.obtenerProductos();
+        $('#editModal').modal('hide');
+        this.alertaService.alertaExitoMsj('Producto guardado con su talla');
+      },
+      (error) => {
+        this.editando = false; // el modal queda abierto para corregir
+        this.obtenerProductos(); // los demás datos sí se guardaron
+        const detalle = error.error && error.error.error ? error.error.error.message : 'Intente nuevamente.';
+        this.alertaService.alertaErrorMsj('Datos guardados, pero no se asignó la talla', detalle);
+      }
+    );
   }
   //OPCIONES PARA QUE FORMATEE VALOR EN INPUT
   cleaveOptions = {

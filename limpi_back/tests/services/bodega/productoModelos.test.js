@@ -216,6 +216,12 @@ describe('agrupar', () => {
     expect(auditar.mock.calls[1][0].antes.nombre).toBe('Zapato 42');
   });
 
+  it('acepta un solo producto (ponerle talla desde Editar)', async () => {
+    preparar([{ nombre: 'Zapato', estado: 1, stock: 3, categoria: 'EPP' }]);
+    await agrupar({ productos: [{ producto_id: 1, talla: '42' }] });
+    expect(productos.map((p) => [p.id, p.stock, p.nombre, p.talla, p.modelo_id])).toEqual([[1, 3, 'Zapato - 42', '42', 1]]);
+  });
+
   it('bloquea los productos en orden de id', async () => {
     sueltos();
     await agrupar({ productos: [{ producto_id: 2, talla: '43' }, { producto_id: 1, talla: '42' }] });
