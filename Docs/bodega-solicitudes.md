@@ -134,6 +134,18 @@ VARCHAR y no ENUM para que RF-BOD-02/04 no necesiten cambiar la columna. Constan
 - **Cruce inmediato (regla 7):** lo implementa RF-BOD-02. RF-BOD-01 deja la solicitud en `PENDIENTE` con `cantidad_faltante = NULL`.
 - **Anulación:** hoy sólo exige `PENDIENTE`; la condición "sin orden de compra enviada" se agrega cuando exista RF-BOD-03.
 
+## RF-BOD-08 · Varios proveedores por producto
+
+Admin y Operaciones. Migración `20261204120000-RF-BOD-08-producto-proveedores` (**aplicar antes de desplegar el código**).
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/productos/:id/proveedores` | `[{ proveedor_id, nombre, activo, precio, codigo_proveedor, preferido }]`. |
+| PUT | `/productos/:id/proveedores/:proveedorId` | Body `{ precio?, codigo_proveedor?, preferido? }`. Agrega, reactiva o edita; `null` borra precio o código. El primer proveedor queda preferido. |
+| DELETE | `/productos/:id/proveedores/:proveedorId` | Baja lógica. |
+| GET | `/productos` | Cada producto agrega `proveedores: [{ proveedor_id, precio }]`. |
+| POST | `/ordenes-compra/desde-lista` | Body opcional `{ asignaciones: { producto_id: proveedor_id } }`; sin él usa el preferido. 409 `PRODUCTO_SIN_PROVEEDOR` si la relación ya no existe (no crea ninguna orden). |
+
 ## RF-BOD-02 (hecho)
 
 El cruce está implementado en `services/bodega/cruceStock.js` (ver `Docs/API_V1.md` §RF-BOD-02 y `Docs/DECISIONES.md` D-052…D-064): `aprobar()` bloquea los productos y cruza en la misma transacción (actualiza `cantidad_asignada`, `cantidad_faltante` y `estado`); `anular()` repone el stock asignado. No se agregaron columnas nuevas a `productos` (sin `categoria`/`stock_minimo`); solo la tabla aditiva `movimientos_bodega` (migración `20261106150736`).
