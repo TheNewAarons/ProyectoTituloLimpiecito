@@ -70,6 +70,10 @@ export class VerCentroComponent implements OnInit {
   public producto = null;
   public detalles = [];
   public total = 0;
+  // AUT-045: corregir una lista En Espera (id de la lista que se edita y cantidades originales por producto)
+  public editandoListaId: number = null;
+  public cantidadesOriginales: { [productoId: number]: number } = {};
+  public trabajadorElegido = null; // AUT-045: buscador de Asociar Trabajador
 
   //VARIABLE PARA VER LISTA DE INSUMO EN MODAL
   public viewLista;
@@ -258,6 +262,9 @@ export class VerCentroComponent implements OnInit {
     this.producto = null;
     this.detalles = [];
     this.total = 0;
+    this.editandoListaId = null;
+    this.cantidadesOriginales = {};
+    this.trabajadorElegido = null;
   }
   //CREAR ASOCIACION
   crearAsociacion(valid) {
@@ -290,23 +297,68 @@ export class VerCentroComponent implements OnInit {
     }
   }
   //AGREGAR LINEAS AL DETALLE
+  // AUT-045: lo disponible descuenta lo que ya está en la lista y, al editar, suma lo que la lista ya tenía reservado.
   agregarDetalle() {
-    if (this.producto.stock >= this.lineaInsumo.cantidad) {
-      this.lineaInsumo.nombre = this.producto.nombre;
-      this.lineaInsumo.precio = this.producto.precio;
-      this.lineaInsumo.total_linea = this.lineaInsumo.cantidad * this.lineaInsumo.precio;
-      this.lineaInsumo.productoId = this.producto.id;
-
-      this.detalles.push(this.lineaInsumo);
-      this.total += this.lineaInsumo.total_linea;
-
+    const cantidad = Number(this.lineaInsumo.cantidad);
+    const max = this.disponible(this.producto);
+    if (Number.isInteger(cantidad) && cantidad > 0 && cantidad <= max) {
+      const existente = this.detalles.find((d) => d.productoId === this.producto.id);
+      if (existente) {
+        // El mismo producto otra vez: se suma a su línea en vez de duplicarla.
+        existente.cantidad = Number(existente.cantidad) + cantidad;
+        existente.total_linea = existente.cantidad * existente.precio;
+        this.total += cantidad * existente.precio;
+      } else {
+        this.lineaInsumo.cantidad = cantidad;
+        this.lineaInsumo.nombre = this.producto.nombre;
+        this.lineaInsumo.precio = this.producto.precio;
+        this.lineaInsumo.total_linea = cantidad * this.lineaInsumo.precio;
+        this.lineaInsumo.productoId = this.producto.id;
+        this.detalles.push(this.lineaInsumo);
+        this.total += this.lineaInsumo.total_linea;
+      }
       this.producto = null;
       this.lineaInsumo = new LineaInsumo(1, null, null, null, '', null, null);
     } else {
-      let max = this.producto.stock;
-      this.alertaService.showNotification('Stock máximo es de ' + max);
-      this.lineaInsumo.cantidad = null;
+      this.alertaService.showNotification(max > 0 ? 'Puede agregar hasta ' + max + ' unidades de ' + this.producto.nombre : 'No queda stock disponible de ' + this.producto.nombre);
     }
+  }
+
+  // Unidades de un producto que aún se pueden agregar a la lista que se crea o edita.
+  disponible(producto): number {
+    if (!producto) { return 0; }
+    const enLista = this.detalles.filter((d) => d.productoId === producto.id).reduce((s, d) => s + Number(d.cantidad), 0);
+    return Math.max(Number(producto.stock || 0) + (this.cantidadesOriginales[producto.id] || 0) - enLista, 0);
+  }
+
+  // Abre el diálogo de la lista con sus productos para corregirla (solo listas En Espera).
+  editarLista(lista) {
+    this.limpiar();
+    this.editandoListaId = lista.id;
+    (lista.linea_insumos || []).forEach((l) => {
+      this.cantidadesOriginales[l.productoId] = (this.cantidadesOriginales[l.productoId] || 0) + Number(l.cantidad);
+      const nombre = l.producto ? l.producto.nombre : 'Producto ' + l.productoId;
+      this.detalles.push(new LineaInsumo(l.id, Number(l.cantidad), Number(l.precio), Number(l.total_linea), nombre, l.productoId, lista.id));
+      this.total += Number(l.total_linea);
+    });
+  }
+
+  private guardarEdicionLista() {
+    this.alertaService.loading();
+    const lineas = this.detalles.map((d) => ({ productoId: d.productoId, cantidad: Number(d.cantidad) }));
+    this.centroCostoService.editarLista(this.editandoListaId, lineas).subscribe(
+      () => {
+        this.limpiar();
+        this.obtenerDatosCentroCosto();
+        $('#createLista').modal('hide');
+        this.alertaService.showNotification('Lista corregida; el stock se ajustó con la diferencia');
+      },
+      (error: HttpErrorResponse) => {
+        this.alertaService.cerrarAlerta();
+        const mensaje = error.error && error.error.error && error.error.error.message;
+        swal.fire({ icon: 'error', title: 'No se pudo corregir la lista', text: mensaje || 'Intente nuevamente.' });
+      }
+    );
   }
   //ELIMINAR LINEAS AL DETALLE
   eliminarDetalle(linea) {
@@ -316,6 +368,7 @@ export class VerCentroComponent implements OnInit {
   }
   //CREAR LISTA
   crearLista(valid) {
+    if (this.editandoListaId) { this.guardarEdicionLista(); return; } // AUT-045
     if (valid) {
       this.alertaService.loading()
       this.listaInsumo.centroCostoId = this.centro.id;

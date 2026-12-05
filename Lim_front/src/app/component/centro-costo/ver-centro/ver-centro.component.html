@@ -206,8 +206,9 @@
                     <td class="text-center">-</td>
                     <td>{{ listaInsumo.fecha | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
                     <td *ngIf="!esSupervisor()">{{ listaInsumo.total | currency: 'USD':'symbol':'1.0' }}</td>
-                    <td>{{ listaInsumo.crea ? listaInsumo.crea.nombre + listaInsumo.crea.apellido : ''}}</td>
-                    <td>{{ listaInsumo.aprueba ? listaInsumo.aprueba.nombre + listaInsumo.aprueba.apellido : ''}}</td>
+                    <!-- AUT-045: nombre y apellido con espacio, sin "null" cuando falta el apellido -->
+                    <td>{{ listaInsumo.crea ? (listaInsumo.crea.nombre || '') + ' ' + (listaInsumo.crea.apellido || '') : '' }}</td>
+                    <td>{{ listaInsumo.aprueba ? (listaInsumo.aprueba.nombre || '') + ' ' + (listaInsumo.aprueba.apellido || '') : '' }}</td>
                     <td>{{ listaInsumo.estado == 1 ? 'Aprobado' : 'En Espera' }}</td>
                     <td class="td-actions text-right">
                       <button
@@ -219,6 +220,19 @@
                         (click)="aprobarLista(listaInsumo.id)"
                       >
                         <i class="material-icons">done</i>
+                      </button>
+                      <!-- AUT-045: corregir un insumo mal ingresado sin borrar la lista -->
+                      <button
+                        *ngIf="listaInsumo.estado == 0 && centro?.estado == 1 && usuario.role.nombre != 'APOYO_LVL_1'"
+                        mat-raised-button
+                        type="button"
+                        matTooltip="Corregir Lista"
+                        class="btn btn-warning btn-round"
+                        data-toggle="modal"
+                        data-target="#createLista"
+                        (click)="editarLista(listaInsumo)"
+                      >
+                        <i class="material-icons">edit</i>
                       </button>
                       <app-historial [compacto]="true" entidad="lista_insumos" [entidadId]="listaInsumo.id" [titulo]="'Lista de insumos del ' + (listaInsumo.fecha | date: 'dd/MM/yyyy')"></app-historial>
                       <button
@@ -406,22 +420,11 @@
               </mat-option>
             </mat-select>
           </mat-form-field> -->
-          <ng-select
-            class="col-lg-12 col-md-12"
-            [items]="trabajadoresActivos"
-            name="trabajadoreId"
-            #trabajadoreId
-            autofocus
-            bindLabel="nombre"
-            bindValue="id"
-            [(ngModel)]="centroTrabajador.trabajadoreId"
-            placeholder="Trabajador..."
-          >
-            <ng-template ng-option-tmp let-item="item">
-              {{ item.nombre }}<br />
-              <small>{{ item.rut | rut }}</small>
-            </ng-template>
-          </ng-select>
+          <!-- AUT-045: buscador con el estilo del sistema (el ng-select quedaba sin estilo en el diálogo) -->
+          <p class="text-muted mb-1">Escriba el nombre o el RUT del trabajador.</p>
+          <app-buscador-simple placeholder="Trabajador" nombre="trabajador" [opciones]="trabajadoresActivos" campoTexto="nombre"
+            campoDetalle="rut" prefijoDetalle="RUT " [valor]="trabajadorElegido"
+            (cambio)="trabajadorElegido = $event; centroTrabajador.trabajadoreId = $event ? $event.id : null"></app-buscador-simple>
 
           <div class="modal-footer justify-content-center">
             <button mat-raised-button *ngIf="centroTrabajador.trabajadoreId != null" type="submit" class="btn btn-info btn-round">
@@ -440,40 +443,35 @@
   <div class="modal-dialog modal-notice">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="myModalLabel">Crear Lista</h5>
+        <h5 class="modal-title" id="myModalLabel">{{ editandoListaId ? 'Corregir Lista De Insumos' : 'Crear Lista' }}</h5>
         <button mat-button type="button" class="close" data-dismiss="modal" aria-hidden="true">
           <i class="material-icons">close</i>
         </button>
       </div>
       <div class="modal-body">
         <form #f2="ngForm" (submit)="crearLista(f2.valid)" (keydown.enter)="$event.preventDefault()">
-          <div class="row">
-            <ng-select
-              class="col-lg-5 col-md-5"
-              [items]="productos"
-              #producto1
-              [ngModelOptions]="{ standalone: true }"
-              autofocus
-              bindLabel="nombre"
-              [(ngModel)]="producto"
-              placeholder="Producto..."
-            >
-            </ng-select>
-            <mat-form-field class="col-lg-4 col-md-4" style="margin-top: 6px;">
-              <input matInput placeholder="Cantidad" name="cantidad" #cantidad="ngModel" min="1" [(ngModel)]="lineaInsumo.cantidad" type="number" />
-              <small [hidden]="cantidad.valid || (cantidad.pristine && !f3.submitted)" class="text-danger">
-                Cantidad es requerido.
-              </small>
-            </mat-form-field>
-            <div class="col-lg-2 col-md-2" style="margin-top: 17px; padding: 0px;">
-              <button
-                mat-raised-button
-                *ngIf="producto != null && lineaInsumo.cantidad > 0"
-                title="Agregar Producto"
-                class="btn btn-warning btn-sm"
-                (click)="agregarDetalle()"
-              >
-                Añadir
+          <!-- AUT-045: buscador con stock en la lista, tope de cantidad y aviso de lo disponible -->
+          <p class="text-muted mb-1" *ngIf="editandoListaId">
+            Corrija la lista: quite el producto equivocado con la ✕ y agregue el correcto. El stock se ajusta solo con la diferencia.
+          </p>
+          <div class="row align-items-start">
+            <div class="col-12 col-md-6">
+              <app-buscador-simple placeholder="Producto (escriba para buscar)" nombre="producto" [opciones]="productos" campoTexto="nombre"
+                campoDetalle="stock" prefijoDetalle="stock " [valor]="producto" (cambio)="producto = $event"></app-buscador-simple>
+            </div>
+            <div class="col-7 col-md-3">
+              <mat-form-field class="w-100">
+                <input matInput placeholder="Cantidad" name="cantidad" min="1" [max]="disponible(producto)" step="1" inputmode="numeric"
+                  [(ngModel)]="lineaInsumo.cantidad" [ngModelOptions]="{ standalone: true }" type="number" [disabled]="!producto" />
+                <mat-hint *ngIf="producto" [class.text-danger]="disponible(producto) === 0 || lineaInsumo.cantidad > disponible(producto)">
+                  Disponible: {{ disponible(producto) }}
+                </mat-hint>
+              </mat-form-field>
+            </div>
+            <div class="col-5 col-md-3 pt-2">
+              <button mat-raised-button type="button" title="Agregar Producto" class="btn btn-warning btn-sm btn-block"
+                [disabled]="!producto || !(lineaInsumo.cantidad > 0) || lineaInsumo.cantidad > disponible(producto)" (click)="agregarDetalle()">
+                <i class="material-icons">add</i> Añadir
               </button>
             </div>
           </div>
@@ -513,7 +511,7 @@
             <!-- Termina detalle de productos -->
           </div>
           <div class="modal-footer justify-content-center">
-            <button *ngIf="detalles.length > 0" mat-raised-button type="submit" class="btn btn-info btn-round">Crear Lista</button>
+            <button *ngIf="detalles.length > 0" mat-raised-button type="submit" class="btn btn-info btn-round">{{ editandoListaId ? 'Guardar Cambios' : 'Crear Lista' }}</button>
           </div>
         </form>
       </div>

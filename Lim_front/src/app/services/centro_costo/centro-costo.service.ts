@@ -92,6 +92,11 @@ export class CentroCostoService {
     // AUT-003: eliminar una lista exige sesión.
     return this.http.delete(this.url_backend+"/detalle/eliminar-lista/"+idLista, { headers: new HttpHeaders({ 'x-access-token': this.loginService.getToken() || '' }) });
   }
+  //AUT-045: CORREGIR UNA LISTA EN ESPERA (LISTA COMPLETA COMO DEBE QUEDAR; EL STOCK SE AJUSTA POR DIFERENCIA)
+  editarLista(idLista: number, lineas: { productoId: number, cantidad: number }[]): Observable<object> {
+    return this.http.patch(this.url_backend + '/api/v1/centros-costo/listas-insumo/' + idLista, { lineas: lineas },
+      { headers: new HttpHeaders({ 'x-access-token': this.loginService.getToken() || '' }) });
+  }
 
 
   //CREAR EGRESOS DEL CC
