@@ -136,6 +136,15 @@ describe('services/bodega/proveedorProducto', () => {
       expect(tabla.de(6)).toMatchObject({ activo: 1 });
     });
 
+    it('al cambiar de preferido, el saliente con fila inactiva se reactiva', async () => {
+      fakeTransaction();
+      const tabla = tablaRelaciones([{ producto_id: 10, proveedor_id: 5, precio: '700', activo: 0 }]);
+      Producto.findById.mockResolvedValue(instanciaProducto({ id: 10, proveedor_id: 5 }));
+      Proveedor.findById.mockResolvedValue({ id: 6, activo: 1 });
+      await guardarProveedorDeProducto(10, 6, { preferido: true }, { usuario });
+      expect(tabla.de(5)).toMatchObject({ activo: 1, precio: '700' });
+    });
+
     it('re-agregar reactiva la fila', async () => {
       const { tabla } = preparar(5, [{ producto_id: 10, proveedor_id: 6, activo: 0, precio: '700' }]);
       await guardarProveedorDeProducto(10, 6, {}, { usuario });

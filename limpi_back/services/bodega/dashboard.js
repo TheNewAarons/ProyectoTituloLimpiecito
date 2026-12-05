@@ -56,6 +56,8 @@ async function bloqueSolicitudes() {
 async function bloqueListaCompra() {
   // listaCompra calcula la lista completa (no hay COUNT posible: es un neto por producto); el total sale de ahí.
   const filas = await cruceStock.listaCompra({});
+  // Sin preferido pero con un alternativo activo sí se puede pedir: se elige al generar las órdenes.
+  const conAlternativas = (f) => f.proveedor_id === null && (f.proveedores || []).some((p) => p.activo);
   const top = filas.slice().sort((a, b) => b.cantidad_a_comprar - a.cantidad_a_comprar).slice(0, TOPE.LISTA_COMPRA);
   // Spec §7: la lista de compra va "con cantidad y proveedor": nombre solo para las filas mostradas.
   const idsProveedor = Array.from(new Set(top.map((f) => f.proveedor_id).filter((id) => id !== null && id !== undefined)));
@@ -65,10 +67,11 @@ async function bloqueListaCompra() {
   return {
     total_productos: filas.length,
     total_unidades: filas.reduce((a, f) => a + f.cantidad_a_comprar, 0),
-    sin_proveedor: filas.filter((f) => f.proveedor_id === null).length,
+    sin_proveedor: filas.filter((f) => f.proveedor_id === null && !conAlternativas(f)).length,
     productos: top.map((f) => ({
       producto_id: f.producto_id, producto: f.producto, cantidad_a_comprar: f.cantidad_a_comprar,
-      proveedor_id: f.proveedor_id, proveedor: f.proveedor_id === null ? null : (proveedores[f.proveedor_id] || null)
+      proveedor_id: f.proveedor_id, proveedor: f.proveedor_id === null ? null : (proveedores[f.proveedor_id] || null),
+      con_alternativas: conAlternativas(f)
     }))
   };
 }

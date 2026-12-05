@@ -260,7 +260,8 @@ async function listaCompra(filtros, transaction) {
     });
   });
   if (sinRelacion.length) {
-    throw new AppError('PRODUCTO_SIN_PROVEEDOR', 'hay productos que ya no tienen el proveedor elegido', 409, { productos: sinRelacion });
+    const nombres = sinRelacion.map((p) => p.nombre || 'Producto #' + p.id).join(', ');
+    throw new AppError('PRODUCTO_SIN_PROVEEDOR', 'hay productos que ya no tienen el proveedor elegido: ' + nombres, 409, { productos: sinRelacion });
   }
 
   if (!filtros || filtros.agrupar !== 'proveedor') return filas;

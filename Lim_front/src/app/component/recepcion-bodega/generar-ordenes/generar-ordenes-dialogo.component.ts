@@ -3,7 +3,7 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material';
 import { FilaListaCompra } from '../../../model/recepcion-bodega';
 
 // RF-BOD-08: elegir a quién se le pide cada faltante antes de generar las órdenes.
-// Cierra con las asignaciones cambiadas ({ producto_id: proveedor_id }) o undefined al cancelar.
+// Cierra con el proveedor elegido en cada fila ({ producto_id: proveedor_id }) o undefined al cancelar.
 @Component({
   selector: 'app-generar-ordenes-dialogo',
   template: `
@@ -52,7 +52,7 @@ export class GenerarOrdenesDialogoComponent {
     const asignaciones: { [productoId: number]: number } = {};
     this.filas.forEach((f) => {
       const id = this.elegido[f.producto_id];
-      if (id && id !== f.proveedor_id) { asignaciones[f.producto_id] = id; }
+      if (id) { asignaciones[f.producto_id] = id; }
     });
     this.dialogRef.close(asignaciones);
   }

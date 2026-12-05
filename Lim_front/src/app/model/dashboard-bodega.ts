@@ -19,7 +19,7 @@ export interface DashboardBodega {
     total_productos: number;
     total_unidades: number;
     sin_proveedor: number;
-    productos: { producto_id: number, producto: string, cantidad_a_comprar: number, proveedor_id: number, proveedor: string }[];
+    productos: { producto_id: number, producto: string, cantidad_a_comprar: number, proveedor_id: number, proveedor: string, con_alternativas: boolean }[];
   };
   stock: {
     total_activos: number;
