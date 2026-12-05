@@ -24,7 +24,7 @@ const TABLAS_AUDITORIA_MANUAL = [
   'acceso_clientes', 'acceso_trabajadores', 'accesos_laborales', 'actividad_asignaciones', 'actividades',
   'anuncios', 'cajas', 'cc_egresos', 'cc_ingresos', 'centro_costos', 'documentos', 'egresos',
   'inventario_conteos', 'linea_cronogramas', 'linea_lista_pev_trabajadores', 'linea_lista_super_trabajadores',
-  'liquidaciones', 'lista_insumos', 'ordenes_compra', 'productos', 'proveedores', 'solicitudes_bodega',
+  'liquidaciones', 'lista_insumos', 'ordenes_compra', 'producto_modelos', 'productos', 'proveedores', 'solicitudes_bodega',
   'stock_rapidos', 'tareas', 'trabajadores_cronogramas', 'usuario_apps', 'usuarios'
 ];
 // Nunca auditar: la propia auditoría y la tabla temporal que vacía el cron de los lunes.
