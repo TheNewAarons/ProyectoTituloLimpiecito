@@ -69,6 +69,8 @@ router.post('/ordenes-compra', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.c
 router.get('/ordenes-compra/:id', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.obtener));
 router.patch('/ordenes-compra/:id', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.actualizar));
 router.post('/ordenes-compra/:id/enviar', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.enviar));
+// Pedido de Aarón: agregar productos a una orden en borrador (el PATCH solo ajusta cantidades y quita).
+router.post('/ordenes-compra/:id/items', ADMIN_Y_OPERACIONES, asyncHandler(require('./orden-borrador-controlador').agregarItems));
 router.post('/ordenes-compra/desde-lista', ADMIN_Y_OPERACIONES, asyncHandler(cruce.generarDesdeLista));
 
 // RF-BOD-04: recepción, entrega, formato de entrega y movimientos (Admin y Operaciones).

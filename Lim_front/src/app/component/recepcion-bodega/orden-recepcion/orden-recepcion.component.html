@@ -64,6 +64,8 @@
                   </table>
                 </div>
                 <small class="text-warning" *ngIf="hayCambios()">Tienes cambios sin guardar. Guárdalos antes de enviar.</small>
+                <!-- Pedido de Aarón: agregar productos al borrador (el backend suma si ya está) -->
+                <app-agregar-producto-borrador class="d-block mt-3" [ordenId]="orden.id" [hayCambios]="hayCambios()" (agregado)="cargar()"></app-agregar-producto-borrador>
               </div>
 
               <div class="row" *ngIf="orden.recibible">
