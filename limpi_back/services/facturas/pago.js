@@ -298,3 +298,4 @@ module.exports = {
 };
 module.exports.exigirCentroAbierto = exigirCentroAbierto;
 module.exports.fechaDelCobro = fechaDelCobro;
+module.exports.validarFechaPago = validarFechaPago; // RF-BOD-03: el pago de una orden de compra usa la misma regla
