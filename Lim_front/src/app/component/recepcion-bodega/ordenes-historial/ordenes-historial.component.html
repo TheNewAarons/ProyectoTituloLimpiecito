@@ -1,0 +1,349 @@
+<div class="main-content">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-md-12">
+        <div class="card">
+          <div class="card-header card-header-rose card-header-icon">
+            <div class="card-icon"><i class="material-icons">insights</i></div>
+            <h4 class="card-title">Historial De Órdenes De Compra</h4>
+            <br />
+            <!-- Si se llegó desde Analytics, el botón vuelve a Analytics -->
+            <button *ngIf="desdeAnalytics" mat-raised-button type="button" matTooltip="Volver a Analytics" class="btn btn-rose btn-sm" routerLink="/analytics/inicio">
+              <span class="btn-label"><i class="material-icons">arrow_back</i></span>
+              Volver
+            </button>
+            <button *ngIf="!desdeAnalytics" mat-raised-button type="button" matTooltip="Volver a Órdenes De Compra" class="btn btn-rose btn-sm" routerLink="/bodega/ordenes-compra">
+              <span class="btn-label"><i class="material-icons">local_shipping</i></span>
+              Órdenes De Compra
+            </button>
+            <button mat-raised-button type="button" matTooltip="Volver al Inicio Bodega" class="btn btn-rose btn-sm" routerLink="/bodega/inicio">
+              <span class="btn-label"><i class="material-icons">dashboard</i></span>
+              Inicio Bodega
+            </button>
+            <button mat-raised-button type="button" matTooltip="Descargar el listado filtrado en Excel (CSV)" class="btn btn-info btn-sm" (click)="exportar()" [disabled]="!datos || datos.ordenes.length === 0">
+              <span class="btn-label"><i class="material-icons">download</i></span>
+              Exportar
+            </button>
+            <button mat-raised-button type="button" matTooltip="Descargar el reporte mensual en PDF (elija el mes)" class="btn btn-info btn-sm" (click)="descargarPdf()" [disabled]="generandoPdf">
+              <span class="btn-label"><i class="material-icons">picture_as_pdf</i></span>
+              Descargar PDF
+            </button>
+          </div>
+          <div class="card-body">
+            <!-- Filtros: se aplican al elegir (sin botón buscar) -->
+            <div class="row align-items-end">
+              <div class="col-6 col-md-2">
+                <mat-form-field class="example-full-width">
+                  <mat-select placeholder="Desde" name="desde" [(ngModel)]="desde" (selectionChange)="cambiarDesde()">
+                    <mat-option *ngFor="let m of meses" [value]="m.valor">{{ m.nombre }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <div class="col-6 col-md-2">
+                <mat-form-field class="example-full-width">
+                  <mat-select placeholder="Hasta" name="hasta" [(ngModel)]="hasta" (selectionChange)="cambiarHasta()">
+                    <mat-option *ngFor="let m of meses" [value]="m.valor">{{ m.nombre }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <div class="col-12 col-md-4">
+                <app-buscador-proveedor placeholder="Proveedor (escriba para buscar)" [opciones]="datos?.proveedores || []" [valor]="proveedorId"
+                  (cambio)="proveedorId = $event; filtrar()"></app-buscador-proveedor>
+              </div>
+              <div class="col-8 col-md-3">
+                <mat-form-field class="example-full-width">
+                  <mat-select placeholder="Estado" name="estado" [(ngModel)]="estado" (selectionChange)="filtrar()">
+                    <mat-option *ngFor="let e of estados" [value]="e.valor">{{ e.nombre }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <div class="col-4 col-md-1 text-right">
+                <button mat-button type="button" matTooltip="Volver al mes actual sin filtros" class="btn btn-link btn-sm" (click)="limpiar()">Limpiar</button>
+              </div>
+            </div>
+
+            <div class="text-center" *ngIf="loading && !datos"><app-loading></app-loading></div>
+            <div class="text-center" *ngIf="error && !loading">
+              <p>No se pudo cargar el historial.</p>
+              <button mat-raised-button type="button" class="btn btn-warning btn-sm" (click)="cargar()">
+                <span class="btn-label"><i class="material-icons">refresh</i></span>
+                Reintentar
+              </button>
+            </div>
+
+            <div *ngIf="datos" [style.opacity]="loading ? 0.5 : 1">
+              <p class="text-muted mb-2">Período: <strong>{{ titulo }}</strong></p>
+
+              <!-- Resumen del período -->
+              <div class="row">
+                <div class="col-12 col-sm-6 col-lg-3 d-flex">
+                  <div class="card card-stats w-100">
+                    <div class="card-header card-header-success card-header-icon">
+                      <div class="card-icon"><i class="material-icons">payments</i></div>
+                      <p class="card-category">Total Comprado</p>
+                      <h3 class="card-title">{{ datos.resumen.total_comprado | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL' }}</h3>
+                    </div>
+                    <div class="card-footer mt-auto">
+                      <div class="stats">Órdenes enviadas y recibidas (sin borradores ni anuladas)</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3 d-flex">
+                  <div class="card card-stats w-100">
+                    <div class="card-header card-header-info card-header-icon">
+                      <div class="card-icon"><i class="material-icons">receipt_long</i></div>
+                      <p class="card-category">Órdenes</p>
+                      <h3 class="card-title">{{ datos.resumen.ordenes }}</h3>
+                    </div>
+                    <div class="card-footer mt-auto">
+                      <div class="stats">{{ datos.resumen.ordenes_compradas }} compradas · {{ datos.resumen.borradores }} en borrador</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3 d-flex">
+                  <div class="card card-stats w-100">
+                    <div class="card-header card-header-icon" [class.card-header-warning]="datos.resumen.por_recibir > 0" [class.card-header-success]="datos.resumen.por_recibir === 0">
+                      <div class="card-icon"><i class="material-icons">local_shipping</i></div>
+                      <p class="card-category">Por Recibir</p>
+                      <h3 class="card-title">{{ datos.resumen.por_recibir }}</h3>
+                    </div>
+                    <div class="card-footer mt-auto">
+                      <div class="stats">Enviadas o recibidas en parte</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3 d-flex">
+                  <div class="card card-stats w-100">
+                    <div class="card-header card-header-rose card-header-icon">
+                      <div class="card-icon"><i class="material-icons">inventory</i></div>
+                      <p class="card-category">Recibido</p>
+                      <h3 class="card-title">{{ datos.resumen.total_recibido | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL' }}</h3>
+                    </div>
+                    <div class="card-footer mt-auto">
+                      <div class="stats" *ngIf="datos.resumen.sin_precio === 0">Valor de lo que ya llegó a bodega</div>
+                      <div class="stats text-warning" *ngIf="datos.resumen.sin_precio > 0">
+                        <i class="material-icons">warning</i> {{ datos.resumen.sin_precio }} orden(es) con productos sin precio
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Gasto por proveedor: barra proporcional; clic filtra por ese proveedor -->
+              <div *ngIf="datos.resumen.por_proveedor.length > 1 || (datos.resumen.por_proveedor.length === 1 && !proveedorId)">
+                <h4 class="mt-3"><strong>Gasto Por Proveedor</strong></h4>
+                <div *ngFor="let g of datos.resumen.por_proveedor | slice:0:(verTodosProveedores ? datos.resumen.por_proveedor.length : TOPE_PROVEEDORES)" class="mb-2">
+                  <div class="d-flex justify-content-between">
+                    <a href="javascript:void(0)" class="text-info font-weight-bold" matTooltip="Ver solo las órdenes de este proveedor" (click)="verProveedor(g)">{{ g.proveedor || 'Sin nombre' }}</a>
+                    <span>{{ g.monto | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL' }} · {{ g.ordenes }} orden(es)</span>
+                  </div>
+                  <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-info" role="progressbar" [style.width.%]="porcentaje(g)"
+                      [attr.aria-valuenow]="porcentaje(g)" aria-valuemin="0" aria-valuemax="100"></div>
+                  </div>
+                </div>
+                <a href="javascript:void(0)" class="text-info font-weight-bold" *ngIf="datos.resumen.por_proveedor.length > TOPE_PROVEEDORES"
+                  (click)="verTodosProveedores = !verTodosProveedores">
+                  {{ verTodosProveedores ? 'Ver solo los ' + TOPE_PROVEEDORES + ' principales' : 'Ver todos (' + datos.resumen.por_proveedor.length + ')' }}
+                </a>
+              </div>
+
+              <!-- Historial -->
+              <h4 class="mt-4"><strong>Órdenes</strong></h4>
+              <div class="table-responsive">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th class="text-left">N°</th>
+                      <th>Fecha</th>
+                      <th>Proveedor</th>
+                      <th>Estado</th>
+                      <th class="text-right">Monto</th>
+                      <th class="text-right">Recibido</th>
+                      <th class="text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngIf="datos.ordenes.length === 0">
+                      <td colspan="7" class="text-center">No hay órdenes de compra con estos filtros</td>
+                    </tr>
+                    <tr *ngFor="let o of datos.ordenes | paginar: pag">
+                      <td class="text-left">{{ o.id }}</td>
+                      <td>{{ o.created_at | date:'dd/MM/yyyy' }}</td>
+                      <td>{{ o.proveedor || '—' }}</td>
+                      <td><span [class]="badge[o.estado]">{{ etiqueta[o.estado] }}</span></td>
+                      <td class="text-right">
+                        {{ o.monto | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL' }}
+                        <i *ngIf="o.sin_precio" class="material-icons text-warning" style="font-size: 16px; vertical-align: middle;" matTooltip="Tiene productos sin precio: el monto puede ser mayor">warning</i>
+                      </td>
+                      <td class="text-right">{{ o.unidades_recibidas | number:'1.0-0' }} / {{ o.unidades | number:'1.0-0' }} u.</td>
+                      <td class="td-actions text-right">
+                        <button mat-raised-button type="button" matTooltip="Ver detalle de la orden" class="btn btn-info btn-round" (click)="verOrden(o)">
+                          <i class="material-icons">remove_red_eye</i>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <app-paginacion [estado]="pag" [total]="datos.ordenes.length"></app-paginacion>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Selector del mes del reporte PDF -->
+<div class="selector-fondo" *ngIf="selectorAbierto" (click)="selectorAbierto = false">
+  <div class="selector-mes card" role="dialog" aria-modal="true" aria-labelledby="titulo-selector-mes" (click)="$event.stopPropagation()">
+    <div class="card-header card-header-info card-header-icon">
+      <div class="card-icon"><i class="material-icons">picture_as_pdf</i></div>
+      <h4 class="card-title" id="titulo-selector-mes">Reporte mensual en PDF</h4>
+      <p class="card-category">Elija el mes del reporte</p>
+    </div>
+    <div class="card-body">
+      <div class="anio">
+        <button type="button" class="btn btn-link btn-sm" (click)="cambiarAnio(-1)" [disabled]="anioSelector === aniosDisponibles[0]" aria-label="Año anterior">
+          <i class="material-icons">chevron_left</i>
+        </button>
+        <span>{{ anioSelector }}</span>
+        <button type="button" class="btn btn-link btn-sm" (click)="cambiarAnio(1)" [disabled]="anioSelector === aniosDisponibles[aniosDisponibles.length - 1]" aria-label="Año siguiente">
+          <i class="material-icons">chevron_right</i>
+        </button>
+      </div>
+      <div class="meses">
+        <button type="button" *ngFor="let m of mesesDelAnio" class="mes" [class.elegido]="m.valor === mesElegido"
+          [disabled]="!m.habilitado" (click)="mesElegido = m.valor" (dblclick)="mesElegido = m.valor; confirmarMes()"
+          [attr.aria-pressed]="m.valor === mesElegido">{{ m.corto }}</button>
+      </div>
+      <p class="resumen-mes">
+        Se descargará <b>{{ nombreMes(mesElegido) }}</b>: todas las órdenes del mes, de todos los proveedores y estados.
+      </p>
+    </div>
+    <div class="card-footer justify-content-end">
+      <button mat-raised-button type="button" class="btn btn-danger btn-sm" (click)="selectorAbierto = false">Cancelar</button>
+      <button mat-raised-button type="button" class="btn btn-success btn-sm" (click)="confirmarMes()">
+        <span class="btn-label"><i class="material-icons">download</i></span>
+        Descargar PDF
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Reporte PDF: se dibuja fuera de pantalla solo mientras se genera (siempre con todas las filas, sin paginar). -->
+<div class="pdf-fuera" *ngIf="pdf">
+  <div class="pdf-oc" id="pdf-ordenes">
+    <div class="encabezado">
+      <img src="./assets/img/logotipo-limpiecito.png" alt="Aseo Limpiecito" />
+      <div class="emision">Emitido el {{ emision }}</div>
+    </div>
+    <div class="franja"></div>
+    <div class="banda">
+      <span class="titulo">Reporte mensual de órdenes de compra</span>
+      <span class="titulo">{{ nombreMes(mesPdf) }}</span>
+    </div>
+    <div class="filtros">
+      <span><b>Mes:</b> {{ nombreMes(mesPdf) }}</span>
+      <span><b>Proveedores:</b> Todos</span>
+      <span><b>Estados:</b> Todos</span>
+    </div>
+
+    <div class="kpis pdf-sin-corte">
+      <div class="kpi verde">
+        <div class="etiqueta">Total comprado</div>
+        <div class="valor">{{ pdf.resumen.total_comprado | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL' }}</div>
+        <div class="nota">Sin borradores ni anuladas</div>
+      </div>
+      <div class="kpi">
+        <div class="etiqueta">Órdenes</div>
+        <div class="valor">{{ pdf.resumen.ordenes }}</div>
+        <div class="nota">{{ pdf.resumen.ordenes_compradas }} compradas · {{ pdf.resumen.borradores }} en borrador</div>
+      </div>
+      <div class="kpi">
+        <div class="etiqueta">Por recibir</div>
+        <div class="valor">{{ pdf.resumen.por_recibir }}</div>
+        <div class="nota">Enviadas o recibidas en parte</div>
+      </div>
+      <div class="kpi verde">
+        <div class="etiqueta">Recibido</div>
+        <div class="valor">{{ pdf.resumen.total_recibido | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL' }}</div>
+        <div class="nota">Valor que ya llegó a bodega</div>
+      </div>
+    </div>
+
+    <div class="vacio" *ngIf="pdf.ordenes.length === 0">No hay órdenes de compra en este mes.</div>
+
+    <ng-container *ngIf="pdf.ordenes.length > 0">
+      <div *ngIf="pdf.resumen.por_proveedor.length > 0">
+        <h3>Gasto por proveedor</h3>
+        <table>
+          <thead>
+            <tr><th>Proveedor</th><th class="der">Órdenes</th><th class="der">Monto</th><th class="der">% del total</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let g of pdf.resumen.por_proveedor">
+              <td>{{ g.proveedor || 'Sin nombre' }}</td>
+              <td class="der">{{ g.ordenes }}</td>
+              <td class="der">{{ g.monto | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL' }}</td>
+              <td class="der">{{ participacion(g) | number:'1.0-1':'es-CL' }} %</td>
+            </tr>
+            <tr class="total">
+              <td>Total</td>
+              <td class="der">{{ pdf.resumen.ordenes_compradas }}</td>
+              <td class="der">{{ pdf.resumen.total_comprado | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL' }}</td>
+              <td class="der">100 %</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Listado de órdenes</h3>
+      <table>
+        <thead>
+          <tr><th>N°</th><th>Fecha</th><th>Proveedor</th><th>Estado</th><th class="der">Unidades</th><th class="der">Monto</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let o of pdf.ordenes">
+            <td>{{ o.id }}</td>
+            <td>{{ o.created_at | date:'dd/MM/yyyy' }}</td>
+            <td>{{ o.proveedor || '—' }}</td>
+            <td><span class="estado {{ o.estado }}">{{ etiqueta[o.estado] }}</span></td>
+            <td class="der">{{ o.unidades_recibidas | number:'1.0-0':'es-CL' }} / {{ o.unidades | number:'1.0-0':'es-CL' }}</td>
+            <td class="der">{{ o.monto | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL' }}{{ o.sin_precio ? ' *' : '' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="aviso" *ngIf="pdf.resumen.sin_precio > 0">* La orden tiene productos sin precio registrado: su monto real puede ser mayor.</p>
+
+      <h3>Detalle por orden</h3>
+      <div class="orden pdf-sin-corte" *ngFor="let o of pdf.ordenes">
+        <div class="cabecera">
+          <span><b>Orden N° {{ o.id }}</b> · {{ o.proveedor || 'Sin proveedor' }}</span>
+          <span>{{ o.created_at | date:'dd/MM/yyyy' }} · <span class="estado {{ o.estado }}">{{ etiqueta[o.estado] }}</span></span>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Producto</th><th class="der">Cantidad</th><th class="der">Recibido</th><th class="der">Precio unit.</th><th class="der">Subtotal</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let i of o.items">
+              <td>{{ i.producto || ('Producto ' + i.producto_id) }}</td>
+              <td class="der">{{ i.cantidad | number:'1.0-0':'es-CL' }}</td>
+              <td class="der">{{ i.cantidad_recibida | number:'1.0-0':'es-CL' }}</td>
+              <td class="der">{{ i.costo_unitario === null ? 'Sin precio' : (i.costo_unitario | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL') }}</td>
+              <td class="der">{{ i.subtotal === null ? '—' : (i.subtotal | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL') }}</td>
+            </tr>
+            <tr class="total">
+              <td colspan="4">Total orden</td>
+              <td class="der">{{ o.monto | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+
+    <div class="pie">Documento generado por el sistema de gestión de Aseo Limpiecito · Arica, Chile</div>
+  </div>
+</div>

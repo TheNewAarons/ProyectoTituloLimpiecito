@@ -16,6 +16,8 @@
               <span class="btn-label"><i class="material-icons">dashboard</i></span>
               Inicio Bodega
             </button>
+            <!-- RF-BOD-03 (pedido del dueño): PDF de esta orden con el diseño Limpiecito -->
+            <app-pdf-orden-compra [ordenId]="orden?.id"></app-pdf-orden-compra>
           </div>
           <div class="card-body">
             <div class="text-center" *ngIf="loading"><app-loading></app-loading></div>

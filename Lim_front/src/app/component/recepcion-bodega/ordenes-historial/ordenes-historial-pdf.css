@@ -1,0 +1,89 @@
+/* RF-BOD-03 (pedido del dueño): reporte PDF de órdenes de compra.
+   Colores del logotipo Limpiecito (los mismos del correo de la orden): azul #0072b4, verde #00a03a. */
+/* Selector del mes del reporte (panel sobre la página, colores del sistema) */
+.selector-fondo {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 1050;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.selector-mes { width: 100%; max-width: 420px; margin: 0; }
+.selector-mes .anio { display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: bold; margin: 8px 0 12px; }
+.selector-mes .anio span { min-width: 72px; text-align: center; }
+.selector-mes .meses { display: grid; grid-template-columns: repeat(4, 1fr); grid-gap: 8px; }
+.selector-mes .mes {
+  min-height: 44px;
+  border: 1px solid #d2d2d2;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #3c4858;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.selector-mes .mes:hover:not(:disabled) { border-color: #00bcd4; color: #00bcd4; }
+.selector-mes .mes.elegido { background: #00bcd4; border-color: #00bcd4; color: #ffffff; box-shadow: 0 4px 10px -4px rgba(0, 188, 212, 0.6); }
+.selector-mes .mes:disabled { color: #c4c4c4; background: #f7f7f7; cursor: not-allowed; }
+.selector-mes .resumen-mes { margin: 14px 0 0; color: #777777; font-size: 0.85rem; }
+
+/* El contenedor queda fuera de pantalla; html2pdf clona solo .pdf-oc (si el clon heredara el desplazamiento, saldría en blanco). */
+.pdf-fuera {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+}
+.pdf-oc {
+  width: 740px;
+  background: #ffffff;
+  color: #333333;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.pdf-oc .encabezado { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 10px 4px; }
+.pdf-oc .encabezado img { width: 190px; height: auto; }
+.pdf-oc .encabezado .emision { text-align: right; color: #777777; font-size: 10px; }
+.pdf-oc .franja { height: 4px; background: #00a03a; }
+.pdf-oc .banda { background: #0072b4; color: #ffffff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: baseline; }
+.pdf-oc .banda .titulo { font-size: 18px; font-weight: bold; }
+.pdf-oc .banda .periodo { font-size: 13px; color: #d6e9f5; }
+.pdf-oc .filtros { margin: 10px 0 14px 0; padding: 8px 12px; background: #f4f8fb; border-left: 3px solid #0072b4; }
+.pdf-oc .filtros span { margin-right: 18px; }
+.pdf-oc .filtros b { color: #0072b4; }
+.pdf-oc .kpis { display: flex; margin: 0 -4px 14px -4px; }
+.pdf-oc .kpi { flex: 1; margin: 0 4px; padding: 10px 12px; border: 1px solid #e3e7eb; border-top: 3px solid #0072b4; border-radius: 4px; }
+.pdf-oc .kpi.verde { border-top-color: #00a03a; }
+.pdf-oc .kpi .etiqueta { font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #777777; }
+.pdf-oc .kpi .valor { font-size: 16px; font-weight: bold; color: #222222; margin-top: 2px; }
+.pdf-oc .kpi .nota { font-size: 9px; color: #999999; }
+.pdf-oc h3 { font-size: 13px; color: #0072b4; margin: 16px 0 6px 0; padding-bottom: 3px; border-bottom: 2px solid #00a03a; text-transform: uppercase; letter-spacing: 0.5px; }
+.pdf-oc table { width: 100%; border-collapse: collapse; }
+.pdf-oc th { background: #0072b4; color: #ffffff; text-align: left; padding: 6px 6px; font-size: 10px; }
+.pdf-oc td { padding: 5px 6px; border-bottom: 1px solid #e3e7eb; vertical-align: top; }
+.pdf-oc tr:nth-child(even) td { background: #f9fbfc; }
+.pdf-oc .der { text-align: right; white-space: nowrap; }
+.pdf-oc .total td { font-weight: bold; background: #eef5fa; border-top: 2px solid #0072b4; }
+.pdf-oc .estado { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 9px; font-weight: bold; color: #ffffff; background: #999999; }
+.pdf-oc .estado.ENVIADA { background: #ff9800; }
+.pdf-oc .estado.RECIBIDA_PARCIAL { background: #00acc1; }
+.pdf-oc .estado.RECIBIDA { background: #00a03a; }
+.pdf-oc .estado.ANULADA { background: #e53935; }
+.pdf-oc .orden { margin-top: 12px; border: 1px solid #e3e7eb; border-radius: 4px; }
+.pdf-oc .orden .cabecera { display: flex; justify-content: space-between; padding: 6px 10px; background: #f4f8fb; border-bottom: 1px solid #e3e7eb; }
+.pdf-oc .orden .cabecera b { color: #0072b4; }
+.pdf-oc .orden table th { background: #e8f1f8; color: #0072b4; }
+.pdf-oc .aviso { color: #b26a00; font-size: 9px; }
+.pdf-oc .nota-clp { color: #999999; font-size: 9px; text-align: right; margin: 4px 0 0 0; }
+/* PDF de una orden: emisor y proveedor lado a lado, como en el correo al proveedor */
+.pdf-oc .partes { display: flex; margin: 0 -4px 6px -4px; }
+.pdf-oc .parte { flex: 1; margin: 0 4px; padding: 10px 12px; background: #f4f8fb; border-left: 3px solid #0072b4; }
+.pdf-oc .parte.verde { border-left-color: #00a03a; }
+.pdf-oc .parte .rotulo { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: #0072b4; }
+.pdf-oc .parte.verde .rotulo { color: #00a03a; }
+.pdf-oc .parte .nombre { font-weight: bold; font-size: 12px; }
+.pdf-oc .vacio { padding: 20px; text-align: center; color: #777777; }
+.pdf-oc .pie { margin-top: 18px; padding-top: 6px; border-top: 1px solid #e3e7eb; color: #999999; font-size: 9px; text-align: center; }

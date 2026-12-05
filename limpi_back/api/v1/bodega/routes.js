@@ -66,6 +66,9 @@ router.put('/productos/:id/proveedores/:proveedorId', ADMIN_Y_OPERACIONES, async
 router.delete('/productos/:id/proveedores/:proveedorId', ADMIN_Y_OPERACIONES, asyncHandler(productos.quitarProveedor));
 
 router.post('/ordenes-compra', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.crear));
+// RF-BOD-03 (pedido del dueño): historial por mes y proveedor. Antes de /:id para que 'historial' no se lea como id.
+router.get('/ordenes-compra/historial', admin, asyncHandler(require('./ordenes-historial-controlador').historial));
+router.get('/ordenes-compra/:id/documento', admin, asyncHandler(require('./ordenes-historial-controlador').documento));
 router.get('/ordenes-compra/:id', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.obtener));
 router.patch('/ordenes-compra/:id', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.actualizar));
 router.post('/ordenes-compra/:id/enviar', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.enviar));

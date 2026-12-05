@@ -21,6 +21,7 @@ import { ProveedoresListaComponent } from './proveedores-lista/proveedores-lista
 import { InformeCompraComponent } from './informe-compra/informe-compra.component';
 import { OrdenCompraNuevaComponent } from './orden-compra-nueva/orden-compra-nueva.component';
 import { PaginacionModule } from '../paginacion/paginacion';
+import { OrdenesHistorialModule } from './ordenes-historial/ordenes-historial.module';
 import { HistorialModule } from '../historial/historial.module';
 import { RecepcionesHistorialDialogoComponent } from './recepciones-historial/recepciones-historial-dialogo.component';
 import { GenerarOrdenesDialogoComponent } from './generar-ordenes/generar-ordenes-dialogo.component';
@@ -30,6 +31,7 @@ import { GenerarOrdenesDialogoComponent } from './generar-ordenes/generar-ordene
   imports: [
     CommonModule,
     PaginacionModule, // AUT-024: tablas paginadas
+    OrdenesHistorialModule, // RF-BOD-03 (pedido del dueño): historial y resumen de órdenes de compra
     ProductosProveedorModule, // retroalimentación: asignar productos a un proveedor
     RouterModule.forChild(RecepcionBodegaRoutes),
     FormsModule,
