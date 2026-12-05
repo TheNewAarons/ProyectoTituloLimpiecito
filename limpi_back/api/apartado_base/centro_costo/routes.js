@@ -6,6 +6,10 @@ const controlador = require('./controlador')
 const { autenticar, requerirRol } = require('../../../middleware/auth')
 const PUEDEN_CERRAR = ['Administrador', 'RRHH', 'Operaciones']
 
+// RF-CAJA-01 + RNF-SEC-02: crear exige sesión y, sobre el tope, el código de otro administrador (doble firma).
+// Corre antes de la ruta legacy de abajo (misma URL); si deja pasar, sigue a controlador.crearCentroCosto sin cambios.
+const { asyncHandler } = require('../../../middleware/errores')
+router.post('/crear', autenticar, asyncHandler((req, res, next) => require('../../../services/caja/doble-firma-montos').exigirAprobacion('centro')(req, res, next)))
 router.post('/crear',controlador.crearCentroCosto)
 router.put('/editar/:id', autenticar, requerirRol.apply(null, PUEDEN_CERRAR), controlador.editarCentroCosto)
 router.put('/cerrar/:id', autenticar, requerirRol.apply(null, PUEDEN_CERRAR), controlador.cerrarCentroCosto)

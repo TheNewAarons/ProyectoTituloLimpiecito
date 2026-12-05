@@ -64,6 +64,13 @@ router.patch('/listas-insumo/:id', autenticar, asyncHandler(require('./listas-in
 // (el chequeo de Admin va en precio.js: esta lista de requerirRol la fija tests/services/centro-costo/reabrir.test.js)
 router.post('/:id/precio/codigo', autenticar, asyncHandler(require('./precio').pedirCodigo));
 router.post('/:id/precio', autenticar, asyncHandler(require('./precio').confirmar));
+// RF-CAJA-01: monto sobre el tope al crear centro o crear/editar cliente -> código de aprobación a otro administrador
+// (lo consumen POST /centro/crear, POST /cliente/crear y PUT /cliente/editar/:id).
+router.post('/doble-firma/codigo', autenticar, asyncHandler(async (req, res) => {
+  const data = await require('../../../services/caja/doble-firma-montos').pedirCodigo(
+    { id: req.usuario.id, nombre: req.usuario.nombre }, req.body || {});
+  res.json({ ok: true, data: data, meta: {} });
+}));
 
 module.exports = router;
 module.exports.reabrir = reabrir;

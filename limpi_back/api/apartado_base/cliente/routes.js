@@ -2,6 +2,13 @@ const express = require('express')
 const router = express.Router()
 const controlador = require('./controlador')
 
+// RF-CAJA-01 + RNF-SEC-02: crear/editar cliente exige sesión y, si la facturación supera el tope, el código de otro
+// administrador. Corren antes de las rutas legacy de abajo (misma URL); si dejan pasar, siguen sin cambios.
+const { autenticar } = require('../../../middleware/auth')
+const { asyncHandler } = require('../../../middleware/errores')
+const aprobarMonto = (tipo) => asyncHandler((req, res, next) => require('../../../services/caja/doble-firma-montos').exigirAprobacion(tipo)(req, res, next))
+router.post('/crear', autenticar, aprobarMonto('cliente_nuevo'))
+router.put('/editar/:id', autenticar, aprobarMonto('cliente'))
 router.post('/crear',controlador.crearCliente)
 router.put('/editar/:id',controlador.editarCliente)
 router.get('/ver-activo',controlador.obtenerClientesActivos)
