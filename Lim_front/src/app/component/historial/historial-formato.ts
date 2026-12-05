@@ -1,5 +1,6 @@
 // RNF-SEC-02: el historial en lenguaje del usuario. La auditoría guarda filas tal como están en la BD
 // (códigos, ids, columnas técnicas); aquí se eligen los campos que importan por entidad y se traducen.
+import { ETIQUETA_ESTADO_INCIDENCIA, ETIQUETA_RESOLUCION } from '../../model/solicitud-bodega';
 
 const ACCIONES: { [k: string]: string } = {
   // Retroalimentación: acciones de las entidades que ahora tienen Historial (reservas, bodega, usuarios).
@@ -26,7 +27,9 @@ const ACCIONES: { [k: string]: string } = {
   ACTIVAR: 'Activó',
   APROBAR: 'Aprobó',
   AJUSTE: 'Ajustó',
+  DESPACHO: 'Despachó',
   ENTREGA: 'Entregó',
+  RESOLVER: 'Resolvió la incidencia',
   RECEPCION: 'Recibió'
 };
 
@@ -112,6 +115,11 @@ const CAMPOS: { [entidad: string]: { [campo: string]: Campo } } = {
   solicitudes_bodega: {
     estado: { etiqueta: 'Estado', valores: { PENDIENTE: 'Por aprobar', PARCIAL: 'En proceso', LISTA_ENTREGA: 'Lista para entrega', EN_TRANSITO: 'En tránsito', ENTREGADA: 'Entregada', ANULADA: 'Anulada' } },
     observacion: { etiqueta: 'Observación' }
+  },
+  entrega_incidencias: {
+    estado: { etiqueta: 'Estado', valores: ETIQUETA_ESTADO_INCIDENCIA },
+    resolucion: { etiqueta: 'Resolución', valores: ETIQUETA_RESOLUCION },
+    resolucion_motivo: { etiqueta: 'Motivo' }
   },
   cajas: {
     periodo: { etiqueta: 'Mes' },
@@ -250,6 +258,7 @@ const RESUMEN: { [entidad: string]: string[] } = {
   usuarios: ['estado', 'nombre', 'apellido', 'correo'],
   reservas: ['estado', 'precio_total', 'metodo_pago'],
   solicitudes_bodega: ['estado', 'observacion'],
+  entrega_incidencias: ['estado', 'resolucion', 'resolucion_motivo'],
   cajas: ['estado', 'utilidad', 'saldo_final'],
   centro_costos: ['estado', 'total_costos', 'utilidad'],
   egresos: ['tipo', 'monto', 'comentario', 'estado_pago'],

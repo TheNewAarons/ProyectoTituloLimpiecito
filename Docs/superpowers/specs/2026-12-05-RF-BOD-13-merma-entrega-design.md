@@ -91,6 +91,18 @@ El centro de costo paga una sola vez y solo lo que recibe; Limpiecito asume lo d
 - [x] El historial del producto muestra mermas de proveedor y de entrega.
 - [x] Las solicitudes entregadas antes del cambio se ven igual que hoy.
 
+## Decisiones
+Copia de D-200..D-203 (`Docs/DECISIONES.md` no se versiona).
+
+| Id | Fecha | Requerimiento | Decisión | Motivo | Reversión |
+|---|---|---|---|---|---|
+| D-200 | 2026-12-05 | RF-BOD-13 | "Entregar" deja la solicitud `EN_TRANSITO`; el cargo al centro de costo ocurre al confirmar la recepción y solo por lo recibido OK. Las `ENTREGADA` anteriores no cambian. | El centro paga una vez y solo lo que recibe, sin ajustes negativos. | Volver a cargar al entregar. |
+| D-201 | 2026-12-05 | RF-BOD-13 | Cada diferencia es una fila de `entrega_incidencias` que resuelve Admin u Operaciones; cada cargo posterior genera una lista de consumo nueva. | No se editan registros financieros. | La reversión de la migración requiere que no haya datos nuevos que conservar. |
+| D-202 | 2026-12-05 | RF-BOD-13 | Un centro no se cierra (tampoco por `PUT /centro_costo/editar`) con solicitudes en tránsito o incidencias pendientes; `EN_TRANSITO` cuenta como solicitud activa en el dashboard. | Evita cargos a un centro cerrado. | Quitar la validación. |
+| D-203 | 2026-12-05 | RF-BOD-13 | La merma de proveedor cuenta solo recepciones `CONFIRMADA`. | Mismo filtro que analytics. | Una recepción anulada con rechazo no se muestra. |
+
+Editar un centro de costo (`PUT /centro_costo/editar/:id`) exige sesión y los mismos roles que cerrarlo; si deja el centro cerrado, aplica el cierre auditado.
+
 ## Despliegue
 1. Respaldar y **migrar antes de desplegar el código**.
 2. Las solicitudes en `LISTA_ENTREGA` pasan al flujo nuevo.

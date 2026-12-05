@@ -17,6 +17,14 @@
   white-space: normal;
 }
 
+/* RF-BOD-13: en celular, letra menor para que los ítems quepan sin scroll horizontal. */
+@media (max-width: 575px) {
+  .tabla-compacta th,
+  .tabla-compacta td {
+    font-size: 0.8rem;
+  }
+}
+
 /* RF-BOD-04: el formato de entrega debe caber completo a 360 px (el PDF captura lo visible). */
 .formato-compacto th,
 .formato-compacto td {

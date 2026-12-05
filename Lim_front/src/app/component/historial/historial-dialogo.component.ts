@@ -9,7 +9,8 @@ interface Fila { fecha: string; sobre: string; quien: string; rol: string; accio
 // Con cajaId se muestra el historial completo de la caja: cada fila dice sobre qué registro fue.
 const ENTIDADES: { [k: string]: string } = {
   cajas: 'Caja', centro_costos: 'Centro de costo', cc_egresos: 'Egreso CC', cc_ingresos: 'Ingreso CC',
-  lista_insumos: 'Lista de insumos', liquidaciones: 'Liquidación', egresos: 'Egreso general'
+  lista_insumos: 'Lista de insumos', liquidaciones: 'Liquidación', egresos: 'Egreso general',
+  entrega_incidencias: 'Incidencia de entrega'
 };
 
 // RNF-SEC-02: quién, cuándo, qué y por qué de una decisión (reapertura de mes, cierre, pago, aprobación…).

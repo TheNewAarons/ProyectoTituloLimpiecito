@@ -1,6 +1,6 @@
 const logicaDB = require('./logica');
 // RNF-SEC-02 (AUT-020): el cierre queda auditado (quién, cuándo, valores antes/después).
-const { cerrarCentroCostoAuditado, exigirSinEntregasPendientes } = require('../../../services/centro-costo/cierre');
+const { cerrarCentroCostoAuditado } = require('../../../services/centro-costo/cierre');
 const AppError = require('../../../libs/app-error');
 
 // Los errores de negocio responden con su estado (el resto del controlador legacy responde 200 con texto).
@@ -52,9 +52,11 @@ const editarCentroCosto = async (req, res) => {
     try {
         let centro = await logicaDB.obtenerCentroCostoIdDB(req.params.id)
         if (centro) {
-            // RF-BOD-13: editar también puede dejar el centro cerrado; misma guarda que el cierre.
-            if (Number(centro.estado) === 1 && Number(centroData.estado) === 0) await exigirSinEntregasPendientes(req.params.id)
-            filas = await logicaDB.editarCentroCostoDB(req.params.id, centroData)
+            // RF-BOD-13: si editar deja el centro cerrado, es un cierre (guarda de bodega, bloqueo de fila y auditoría).
+            const cierra = Number(centro.estado) === 1 && Number(centroData.estado) === 0
+            const filas = cierra
+                ? await cerrarCentroCostoAuditado(req.params.id, centroData, actorDeRequest(req))
+                : await logicaDB.editarCentroCostoDB(req.params.id, centroData)
             return res.json({ filas });
         } else {
             return res.send('error: ' + error);

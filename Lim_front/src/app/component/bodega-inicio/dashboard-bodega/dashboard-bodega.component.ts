@@ -49,21 +49,28 @@ export class DashboardBodegaComponent implements OnInit {
   cargar() {
     this.loading = true;
     this.error = false;
-    this.recepcionService.incidencias('PENDIENTE', 10).subscribe(
-      (r) => this.incidencias = r.data,
-      (error: HttpErrorResponse) => mostrarErrorBodega(error, this.alertas, this.loginService)
-    );
     this.dashboardService.obtener().subscribe(
       (r) => {
         this.datos = r.data;
         this.duracionMs = (r.meta as any).duracion_ms;
         this.loading = false;
+        this.cargarIncidencias();
       },
       (error: HttpErrorResponse) => {
         this.loading = false;
         this.error = true;
         mostrarErrorBodega(error, this.alertas, this.loginService);
       }
+    );
+  }
+
+  // RF-BOD-13: solo si hay pendientes. Un fallo aquí no avisa: la tarjeta ya muestra el total.
+  private cargarIncidencias(): void {
+    this.incidencias = [];
+    if (!this.datos.solicitudes.incidencias_pendientes) { return; }
+    this.recepcionService.incidencias('PENDIENTE', 10).subscribe(
+      (r) => this.incidencias = r.data,
+      () => this.incidencias = []
     );
   }
 

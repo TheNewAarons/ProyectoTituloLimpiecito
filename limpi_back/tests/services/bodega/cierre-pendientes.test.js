@@ -6,6 +6,8 @@ jest.mock('../../../database/database', () => ({
 }));
 jest.mock('../../../modelos/sistema_base/Centro_costo', () => ({ findById: jest.fn(), update: jest.fn(async () => [1]) }));
 jest.mock('../../../modelos/sistema_base/Caja', () => ({ findById: jest.fn() }));
+jest.mock('../../../modelos/sistema_base/Usuario', () => ({ findById: jest.fn() }));
+jest.mock('../../../modelos/sistema_base/Role', () => ({ findById: jest.fn() }));
 jest.mock('../../../services/auditoria', () => ({ auditar: jest.fn() }));
 jest.mock('../../../services/auditoria/actor', () => ({ actorDeRequest: () => ({ usuario: { id: 1, contexto: 'usuarios' } }) }));
 jest.mock('../../../api/apartado_base/centro_costo/logica', () => ({ obtenerCentroCostoIdDB: jest.fn(), editarCentroCostoDB: jest.fn(async () => [1]) }));
@@ -71,4 +73,27 @@ it('editar no sirve para cerrar saltándose la guarda; editar sin cerrar sigue i
   expect(logica.editarCentroCostoDB).not.toHaveBeenCalled();
   await controlador.editarCentroCosto(peticion(1), respuesta());
   expect(logica.editarCentroCostoDB).toHaveBeenCalled();
+});
+
+it('cerrar por editar usa el cierre con bloqueo de fila', async () => {
+  escenario([], 0);
+  const res = respuesta();
+  await controlador.editarCentroCosto(peticion(0), res);
+  expect(Centro.findById).toHaveBeenCalledWith('3', expect.objectContaining({ lock: 'UPDATE' }));
+  expect(Centro.update).toHaveBeenCalled();
+  expect(logica.editarCentroCostoDB).not.toHaveBeenCalled();
+  expect(res.json).toHaveBeenCalledWith({ filas: [1] });
+});
+
+it('PUT /editar/:id sin sesión responde 401 y no escribe', async () => {
+  escenario([], 0);
+  const express = require('express');
+  const request = require('supertest');
+  const app = express();
+  app.use(express.json());
+  app.use(require('../../../api/apartado_base/centro_costo/routes'));
+  app.use(require('../../../middleware/errores').manejadorErrores);
+  const r = await request(app).put('/editar/3').send({ centro_costo: JSON.stringify({ estado: 1 }) });
+  expect(r.status).toBe(401);
+  expect(logica.editarCentroCostoDB).not.toHaveBeenCalled();
 });

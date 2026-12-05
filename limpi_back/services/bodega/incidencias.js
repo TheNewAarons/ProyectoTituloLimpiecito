@@ -107,7 +107,7 @@ async function resolver(id, { resolucion, motivo }, usuario, ip) {
     const lista = conCargo
       ? await cargarCentro({
         solicitud: s, usuarioId: usuario.id, transaction: t,
-        lineas: [{ producto_id: i.producto_id, cantidad: i.cantidad, precio: Math.round(cargo / i.cantidad), total: cargo }]
+        lineas: [{ producto_id: i.producto_id, cantidad: i.cantidad, total: cargo }]
       })
       : null;
 

@@ -33,8 +33,17 @@ async function exigirCentroAbierto(centroCostoId, transaction) {
   }
 }
 
+// Precio entero tal que precio × cantidad = total_linea: si el total no divide, el sobrante va en una segunda línea.
+function enPreciosExactos({ producto_id, cantidad, total }) {
+  const precio = Math.floor(total / cantidad);
+  const conUnPesoMas = total - precio * cantidad;
+  return [[cantidad - conUnPesoMas, precio], [conUnPesoMas, precio + 1]]
+    .filter(([n]) => n > 0)
+    .map(([n, p]) => ({ cantidad: n, precio: p, total_linea: n * p, productoId: producto_id }));
+}
+
 /**
- * @param {{solicitud:{centro_costo_id:number}, lineas:{producto_id:number, cantidad:number, precio:number, total:number}[], usuarioId:number, transaction:object}} p
+ * @param {{solicitud:{centro_costo_id:number}, lineas:{producto_id:number, cantidad:number, total:number}[], usuarioId:number, transaction:object}} p
  * @returns {Promise<object|null>} la lista creada; null si no hay nada que cargar
  */
 async function cargarCentro({ solicitud, lineas, usuarioId, transaction }) {
@@ -45,8 +54,8 @@ async function cargarCentro({ solicitud, lineas, usuarioId, transaction }) {
     fecha: new Date(), total: conCantidad.reduce((acc, l) => acc + l.total, 0), estado: LISTA_APROBADA,
     centroCostoId: solicitud.centro_costo_id, usuarioCreaId: usuarioId, usuarioApruebaId: usuarioId
   }, { transaction: transaction });
-  for (const l of conCantidad) {
-    await Linea_insumo.create({ cantidad: l.cantidad, precio: l.precio, total_linea: l.total, productoId: l.producto_id, listaInsumoId: lista.id }, { transaction: transaction });
+  for (const l of [].concat(...conCantidad.map(enPreciosExactos))) {
+    await Linea_insumo.create(Object.assign({ listaInsumoId: lista.id }, l), { transaction: transaction });
   }
   return lista;
 }

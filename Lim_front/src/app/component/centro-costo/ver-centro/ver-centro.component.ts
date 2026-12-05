@@ -210,7 +210,8 @@ export class VerCentroComponent implements OnInit {
   }
   //OBTENER INFORMACION DEL CENTRO DE COSTO
   // mensajeExito se muestra al terminar la recarga: cerrarAlerta() cerraba el aviso de éxito apenas aparecía
-  obtenerDatosCentroCosto(mensajeExito?: string): void {
+  // alTerminar corre después de la recarga (haya resultado o no), para un aviso que no debe cerrarse con ella.
+  obtenerDatosCentroCosto(mensajeExito?: string, alTerminar?: () => void): void {
     this.centroCostoService.obtenerCentroId(this.idCentro).subscribe(
       (response: any) => {
         if (mensajeExito) {
@@ -225,10 +226,12 @@ export class VerCentroComponent implements OnInit {
         this.egresos = this.centro.cc_egresos;
         this.ingresos = this.centro.cc_ingresos;
         this.obtenerTotalFicticio();
+        if (alTerminar) { alTerminar(); }
       },
       (error) => {
         this.alertaService.cerrarAlerta()
         console.log(error);
+        if (alTerminar) { alTerminar(); }
       }
     );
   }
@@ -590,7 +593,7 @@ export class VerCentroComponent implements OnInit {
             this.centro.estado = 1;
             this.centro.fecha_cierre = null;
             const detalle = error.error && error.error.error ? error.error.error.message : 'Intenta nuevamente.';
-            this.alertaService.alertaErrorMsj('No se puede cerrar el Centro de Costo', detalle);
+            this.obtenerDatosCentroCosto(undefined, () => this.alertaService.alertaErrorMsj('No se puede cerrar el Centro de Costo', detalle));
           });
         } else {
           this.alertaService.cerrarAlerta()

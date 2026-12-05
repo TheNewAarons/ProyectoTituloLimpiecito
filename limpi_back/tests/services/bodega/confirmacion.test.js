@@ -93,7 +93,9 @@ describe('confirmar recepción', () => {
     );
     await entrega.entregar(1, ADMIN);
     await confirmar(1, null, SUPERVISOR);
-    expect(tabla('lineas').map((l) => [l.productoId, l.precio, l.total_linea])).toEqual([[1, 940, 4701], [2, 800, 2400]]);
+    // 4701 no divide por 5: dos líneas, cada una con precio × cantidad = total
+    expect(tabla('lineas').map((l) => [l.productoId, l.cantidad, l.precio, l.total_linea])).toEqual([[1, 4, 940, 3760], [1, 1, 941, 941], [2, 3, 800, 2400]]);
+    expect(tabla('listas')[0].total).toBe(7101);
   });
 
   it('cobra el costo del despacho aunque el producto cambie de precio antes de confirmar', async () => {

@@ -7,6 +7,7 @@ jest.mock('../../../modelos/sistema_bodega/Recepcion_compra', () => mockM('recep
 jest.mock('../../../modelos/sistema_bodega/Recepcion_item', () => mockM('recepcion_items'));
 jest.mock('../../../modelos/sistema_bodega/Entrega_incidencia', () => mockM('incidencias'));
 jest.mock('../../../modelos/sistema_bodega/Solicitud_bodega', () => mockM('solicitudes'));
+jest.mock('../../../modelos/sistema_base/Trabajadore', () => mockM('trabajadores'));
 jest.mock('../../../services/auditoria/quien', () => ({
   nombresDeUsuarios: jest.fn(async () => ({})),
   quien: (f) => ({ nombre: f.contexto_usuario + ' #' + f.usuario_id })
@@ -44,6 +45,12 @@ it('junta proveedor y entrega, más reciente primero; lo rechazado, pendiente de
     { fecha: dia(3), origen: 'ENTREGA', cantidad: 1, motivo: 'm3', registrado_por: 'acceso_trabajadores #8', costo: 900, referencia_id: 9, por_resolver: true },
     { fecha: dia(1), origen: 'PROVEEDOR', cantidad: 3, motivo: 'rotos', registrado_por: 'usuarios #4', costo: 1500, referencia_id: 50, por_resolver: false }
   ]);
+});
+
+it('la confirmación desde la app laboral muestra el nombre del trabajador', async () => {
+  tabla('trabajadores').push({ id: 8, nombre: 'Sup', apellido: 'Prueba' });
+  const entregas = (await porProducto(1)).filter((f) => f.origen === 'ENTREGA');
+  expect(entregas.map((f) => f.registrado_por)).toEqual(['Sup Prueba', 'Sup Prueba']);
 });
 
 it('sin costo en la recepción el costo es null; producto sin merma devuelve []', async () => {
