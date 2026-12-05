@@ -15,6 +15,7 @@ jest.mock('../../../services/auditoria', () => ({ auditar: jest.fn(async () => (
 jest.mock('../../../services/bodega/cruceStock', () => ({ listaCompra: jest.fn() }));
 jest.mock('../../../services/bodega/ordenesConsulta', () => ({ listar: jest.fn() }));
 jest.mock('../../../modelos/sistema_bodega/Solicitud_bodega', () => ({ findAll: jest.fn() }));
+jest.mock('../../../modelos/sistema_bodega/Entrega_incidencia', () => ({ count: jest.fn(async () => 4) }));
 jest.mock('../../../modelos/sistema_base/Producto', () => ({ count: jest.fn(), findAll: jest.fn(), findById: jest.fn() }));
 jest.mock('../../../modelos/sistema_base/Centro_costo', () => ({ findAll: jest.fn(async () => [{ id: 3, numero_cc: 1 }]) }));
 jest.mock('../../../modelos/sistema_bodega/Orden_compra', () => ({ findAll: jest.fn() }));
@@ -32,7 +33,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   // Solicitudes: el GROUP BY dice 40 pendientes, aunque la lista recortada traiga 2.
   Solicitud.findAll.mockImplementation(async (o) => (o.group
-    ? [{ estado: 'PENDIENTE', n: '40' }, { estado: 'LISTA_ENTREGA', n: '7' }]
+    ? [{ estado: 'PENDIENTE', n: '40' }, { estado: 'LISTA_ENTREGA', n: '7' }, { estado: 'EN_TRANSITO', n: '2' }]
     : [{ id: 1, estado: 'PENDIENTE', centro_costo_id: 3, created_at: new Date('2026-11-01') }, { id: 2, estado: 'PARCIAL', centro_costo_id: 3, created_at: new Date('2026-11-02') }]));
   // Stock: COUNT dice 900 activos y 12 bajo mínimo; la lista trae 3.
   Producto.count.mockImplementation(async (o) => (o.where && Object.getOwnPropertySymbols(o.where).length ? 12 : 900));
@@ -49,8 +50,9 @@ beforeEach(() => {
 describe('GET /dashboard', () => {
   it('los contadores salen de COUNT/GROUP BY, no del largo de las listas recortadas', async () => {
     const { data } = await dashboard.obtener();
-    expect(data.solicitudes.por_estado).toEqual({ PENDIENTE: 40, PARCIAL: 0, LISTA_ENTREGA: 7 });
-    expect(data.solicitudes.total_activas).toBe(47);
+    expect(data.solicitudes.por_estado).toEqual({ PENDIENTE: 40, PARCIAL: 0, LISTA_ENTREGA: 7, EN_TRANSITO: 2 });
+    expect(data.solicitudes.total_activas).toBe(49);
+    expect(data.solicitudes.incidencias_pendientes).toBe(4);
     expect(data.solicitudes.mas_antiguas).toHaveLength(2);
     expect(data.stock).toMatchObject({ total_activos: 900, total_bajo_minimo: 12, truncado: true });
     expect(data.stock.productos).toHaveLength(3);

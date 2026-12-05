@@ -29,7 +29,7 @@
                   <p><strong>Solicitante:</strong> {{ formato.solicitante?.nombre || '—' }} ({{ formato.solicitante?.tipo === 'supervisor' ? 'Supervisor' : 'Usuario' }})</p>
                 </div>
                 <div class="col-12 col-md-6">
-                  <p><strong>Fecha de entrega:</strong> {{ formato.fecha_entrega ? (formato.fecha_entrega | date:'dd/MM/yyyy HH:mm') : '—' }}</p>
+                  <p><strong>{{ formato.despacho ? 'Fecha de despacho' : 'Fecha de entrega' }}:</strong> {{ formato.fecha_entrega ? (formato.fecha_entrega | date:'dd/MM/yyyy HH:mm') : '—' }}</p>
                   <p><strong>Entregado por:</strong> {{ formato.entregado_por || '—' }}</p>
                 </div>
               </div>
@@ -57,7 +57,7 @@
                       <td class="text-right">{{ i.total | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL' }}</td>
                     </tr>
                     <tr>
-                      <td colspan="3" class="text-right"><strong>Total consumo centro de costo</strong></td>
+                      <td colspan="3" class="text-right"><strong>{{ formato.despacho ? 'Total despachado' : 'Total consumo centro de costo' }}</strong></td>
                       <td class="text-right"><strong>{{ formato.total | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL' }}</strong></td>
                     </tr>
                   </tbody>

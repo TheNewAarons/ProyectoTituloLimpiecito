@@ -1,6 +1,6 @@
 /**
  * RF-BOD-04 — services/bodega/entrega.js sobre la BD en memoria (tests/helpers).
- * Clave: entregar registra el consumo en el centro de costo SIN volver a descontar stock.
+ * RF-BOD-13: entregar solo despacha (EN_TRANSITO); el consumo se carga al confirmar la recepción.
  */
 jest.mock('../../../database/database', () => ({ sequelize: require('../../helpers/bd-memoria-bodega').sequelize }));
 jest.mock('../../../services/auditoria', () => ({ auditar: require('../../helpers/bd-memoria-bodega').auditar }));
@@ -21,9 +21,11 @@ jest.mock('../../../modelos/sistema_base/Usuario', () => require('../../helpers/
 jest.mock('../../../modelos/sistema_base/Lista_insumo', () => require('../../helpers/bd-memoria-bodega').modelo('listas'));
 jest.mock('../../../modelos/sistema_base/Linea_insumo', () => require('../../helpers/bd-memoria-bodega').modelo('lineas'));
 jest.mock('../../../modelos/sistema_base/Auditoria', () => require('../../helpers/bd-memoria-bodega').modelo('auditoria'));
+jest.mock('../../../modelos/sistema_bodega/Entrega_incidencia', () => require('../../helpers/bd-memoria-bodega').modelo('incidencias'));
 
 const { reiniciar, tabla } = require('../../helpers/bd-memoria-bodega');
 const entrega = require('../../../services/bodega/entrega');
+const solicitudes = require('../../../services/bodega/solicitudes');
 
 const ADMIN = { id: 1, contexto: 'usuarios', rol_nombre: 'Administrador' };
 const SUPERVISOR = { id: 4, contexto: 'acceso_trabajadores' };
@@ -47,37 +49,33 @@ function escenario() {
   });
 }
 const fila = (t, id) => tabla(t).filter((f) => f.id === id)[0];
+// Solicitud entregada antes de RF-BOD-13: lista de consumo creada y sin despachada_at.
+function entregadaHistorica() {
+  Object.assign(fila('solicitudes', 1), { estado: 'ENTREGADA', entregada_at: new Date(), lista_insumo_id: 50 });
+  tabla('listas').push({ id: 50, usuarioCreaId: 1, total: 6900 });
+  tabla('lineas').push(
+    { id: 1, productoId: 1, cantidad: 5, precio: 900, total_linea: 4500, listaInsumoId: 50 },
+    { id: 2, productoId: 2, cantidad: 3, precio: 800, total_linea: 2400, listaInsumoId: 50 }
+  );
+}
 
 describe('entregar', () => {
   beforeEach(escenario);
 
-  it('registra el consumo en el centro de costo con una lista aprobada y pasa a ENTREGADA', async () => {
+  it('RF-BOD-13: despacha sin cargar al centro de costo', async () => {
     const s = await entrega.entregar(1, ADMIN, '::1');
-    expect(s.estado).toBe('ENTREGADA');
-    const lista = tabla('listas')[0];
-    expect(lista).toMatchObject({ estado: 1, centroCostoId: 3, usuarioCreaId: 1, usuarioApruebaId: 1, total: 5 * 900 + 3 * 800 });
-    expect(tabla('lineas')).toEqual([
-      expect.objectContaining({ productoId: 1, cantidad: 5, precio: 900, total_linea: 4500, listaInsumoId: lista.id }),
-      expect.objectContaining({ productoId: 2, cantidad: 3, precio: 800, total_linea: 2400, listaInsumoId: lista.id })
-    ]);
-    expect(fila('solicitudes', 1)).toMatchObject({ estado: 'ENTREGADA', lista_insumo_id: lista.id });
-    expect(fila('solicitudes', 1).entregada_at).toBeInstanceOf(Date);
-    expect(tabla('auditoria').map((a) => a.accion)).toEqual(['ENTREGA']);
+    expect(s.estado).toBe('EN_TRANSITO');
+    expect(s.despachada_at).toBeInstanceOf(Date);
+    expect(fila('solicitudes', 1)).toMatchObject({ despachada_por: 1, lista_insumo_id: null });
+    expect(tabla('listas')).toHaveLength(0);
+    expect(tabla('lineas')).toHaveLength(0);
+    expect(tabla('auditoria').map((a) => a.accion)).toEqual(['DESPACHO']);
   });
 
-  it('RF-BOD-06: imputa al centro el valor con que el kardex sacó lo asignado (cruce + recepción)', async () => {
-    tabla('movimientos').push(
-      { id: 10, producto_id: 1, tipo: 'SALIDA_SOLICITUD', cantidad: -3, valor_movimiento: -2700, referencia_tipo: 'solicitudes_bodega', referencia_id: 1, referencia_linea_id: 1 },
-      { id: 11, producto_id: 1, tipo: 'SALIDA_SOLICITUD', cantidad: -2, valor_movimiento: -2001, referencia_tipo: 'solicitudes_bodega', referencia_id: 1, referencia_linea_id: 1 },
-      // salida previa al kardex (sin valor): el ítem 2 vuelve al costo de referencia
-      { id: 12, producto_id: 2, tipo: 'SALIDA_SOLICITUD', cantidad: -3, valor_movimiento: null, referencia_tipo: 'solicitudes_bodega', referencia_id: 1, referencia_linea_id: 2 }
-    );
+  it('RF-BOD-13: una solicitud en tránsito no se anula', async () => {
     await entrega.entregar(1, ADMIN);
-    expect(tabla('lineas')).toEqual([
-      expect.objectContaining({ productoId: 1, cantidad: 5, precio: 940, total_linea: 4701 }),
-      expect.objectContaining({ productoId: 2, cantidad: 3, precio: 800, total_linea: 2400 })
-    ]);
-    expect(tabla('listas')[0].total).toBe(4701 + 2400);
+    await expect(solicitudes.anular(1, null, ADMIN)).rejects.toMatchObject({ code: 'ESTADO_NO_PERMITE_ANULAR' });
+    expect(fila('solicitudes', 1).estado).toBe('EN_TRANSITO');
   });
 
   it('NO vuelve a descontar stock ni crea movimientos (ya se descontó en el cruce/recepción)', async () => {
@@ -87,18 +85,16 @@ describe('entregar', () => {
     expect(tabla('movimientos')).toHaveLength(0);
   });
 
-  it('una segunda entrega -> 409 y sigue habiendo una sola lista', async () => {
+  it('una segunda entrega -> 409', async () => {
     await entrega.entregar(1, ADMIN);
     await expect(entrega.entregar(1, ADMIN)).rejects.toMatchObject({ code: 'ESTADO_NO_PERMITE_ENTREGA', httpStatus: 409 });
-    expect(tabla('listas')).toHaveLength(1);
   });
 
-  it('dos entregas simultáneas: solo una registra consumo (lock sobre la solicitud)', async () => {
+  it('dos entregas simultáneas: solo una despacha (lock sobre la solicitud)', async () => {
     const r = await Promise.allSettled([entrega.entregar(1, ADMIN), entrega.entregar(1, ADMIN)]);
     expect(r.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
     expect(r.filter((x) => x.status === 'rejected')[0].reason).toMatchObject({ httpStatus: 409 });
-    expect(tabla('listas')).toHaveLength(1);
-    expect(tabla('lineas')).toHaveLength(2);
+    expect(tabla('auditoria')).toHaveLength(1);
   });
 
   it('con lista ya vinculada (defensivo) -> 409 YA_ENTREGADA', async () => {
@@ -111,13 +107,13 @@ describe('entregar', () => {
     await expect(entrega.entregar(1, ADMIN)).rejects.toMatchObject({ code: 'ESTADO_NO_PERMITE_ENTREGA' });
   });
 
-  it('centro de costo cerrado -> 409 CENTRO_CERRADO sin crear lista', async () => {
+  it('centro de costo cerrado -> 409 CENTRO_CERRADO sin despachar', async () => {
     fila('centros', 3).estado = 0;
     await expect(entrega.entregar(1, ADMIN)).rejects.toMatchObject({ code: 'CENTRO_CERRADO' });
-    expect(tabla('listas')).toHaveLength(0);
+    expect(fila('solicitudes', 1).estado).toBe('LISTA_ENTREGA');
   });
 
-  it('un supervisor no registra entregas (Lista_insumo.usuarioCreaId es FK a usuarios) -> 403', async () => {
+  it('un supervisor no registra entregas (despachada_por es un usuario de administración) -> 403', async () => {
     await expect(entrega.entregar(1, SUPERVISOR)).rejects.toMatchObject({ httpStatus: 403 });
   });
 });
@@ -141,21 +137,20 @@ describe('formato de entrega', () => {
     expect(f.hay_sin_costo).toBe(true);
   });
 
-  it('ENTREGADA: muestra lo registrado al entregar (no cambia si después cambia el costo) y quién entregó', async () => {
+  it('RF-BOD-13: en tránsito muestra lo despachado, sin vista previa', async () => {
     await entrega.entregar(1, ADMIN);
-    fila('productos', 1).costo_unitario = 5000;
     const f = await entrega.formatoEntrega(1, ADMIN);
-    expect(f).toMatchObject({ vista_previa: false, entregado_por: 'Admin Limpiecito', total: 6900, hay_costo_estimado: true });
-    expect(f.items[0].precio_unitario).toBe(900);
+    expect(f).toMatchObject({ vista_previa: false, despacho: true, entregado_por: 'Admin Limpiecito', total: 6900 });
+    expect(f.fecha_entrega).toBeInstanceOf(Date);
   });
 
-  it('ENTREGADA: las líneas salen de linea_insumos aunque falte la auditoría (origen por defecto: costo)', async () => {
-    await entrega.entregar(1, ADMIN);
-    tabla('auditoria').length = 0;
+  it('ENTREGADA histórica: muestra linea_insumos (no cambia si después cambia el costo) y quién entregó', async () => {
+    entregadaHistorica();
+    fila('productos', 1).costo_unitario = 5000;
     const f = await entrega.formatoEntrega(1, ADMIN);
+    expect(f).toMatchObject({ vista_previa: false, despacho: false, entregado_por: 'Admin Limpiecito', total: 6900 });
     expect(f.items.map((i) => [i.producto, i.cantidad, i.precio_unitario])).toEqual([['Guantes', 5, 900], ['Cloro', 3, 800]]);
     expect(f.hay_costo_estimado).toBe(false);
-    expect(f.entregado_por).toBe('Admin Limpiecito');
   });
 
   it('en PENDIENTE no hay formato -> 409', async () => {

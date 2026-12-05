@@ -59,6 +59,35 @@
                 </table>
               </div>
               <small>Movimientos anteriores al kardex valorizado se muestran sin costo (—).</small>
+
+              <div class="mt-4" *ngIf="mermas">
+                <h5>Mermas</h5>
+                <div class="table-responsive">
+                  <table class="table tabla-compacta">
+                    <thead>
+                      <tr>
+                        <th class="text-left">Fecha</th>
+                        <th class="text-left">Origen</th>
+                        <th class="text-right">Cantidad</th>
+                        <th class="text-left">Motivo</th>
+                        <th class="text-left">Registró</th>
+                        <th class="text-right">Costo</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngIf="mermas.length === 0"><td colspan="6" class="text-center">Sin mermas</td></tr>
+                      <tr *ngFor="let m of mermas">
+                        <td class="text-left">{{ m.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+                        <td class="text-left">{{ m.origen === 'PROVEEDOR' ? 'Proveedor' : 'Entrega' }} <span class="badge badge-warning" *ngIf="m.por_resolver">por resolver</span></td>
+                        <td class="text-right">{{ m.cantidad | number:'1.0-0' }}</td>
+                        <td class="text-left">{{ m.motivo || '—' }}</td>
+                        <td class="text-left">{{ m.registrado_por || '—' }}</td>
+                        <td class="text-right">{{ m.costo === null ? '—' : (m.costo | currency:'CLP':'symbol':'1.0-0') }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
           <div class="card-footer" *ngIf="total > pageSize">

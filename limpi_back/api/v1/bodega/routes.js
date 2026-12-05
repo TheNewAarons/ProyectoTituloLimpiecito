@@ -12,6 +12,7 @@ const { asyncHandler } = require('../../../middleware/errores');
 const { autenticarBodega, permitir } = require('../../../middleware/auth-bodega');
 const { ROL_BODEGA_ADMIN_NOMBRES } = require('../../../services/bodega/constantes');
 const controlador = require('./controlador');
+const entregaControlador = require('./entrega-controlador');
 
 const admin = [autenticarBodega, permitir({ roles: ROL_BODEGA_ADMIN_NOMBRES })];
 const supervisorOAdmin = [autenticarBodega, permitir({ roles: ROL_BODEGA_ADMIN_NOMBRES, supervisor: true })];
@@ -27,7 +28,12 @@ router.get('/solicitudes/:id', supervisorOAdmin, asyncHandler(controlador.obtene
 router.patch('/solicitudes/:id/anular', supervisorOAdmin, asyncHandler(controlador.anular));
 // Toda solicitud (también la creada por un admin) queda PENDIENTE hasta que un admin la aprueba; ahí se cruza con el stock.
 router.patch('/solicitudes/:id/aprobar', admin, asyncHandler(controlador.aprobar));
-// Sin cambio de estado manual: PARCIAL/LISTA_ENTREGA los pone el cruce (RF-BOD-02) y ENTREGADA la entrega (RF-BOD-04).
+// RF-BOD-13: el supervisor dueño (o un admin en su nombre) confirma lo recibido.
+router.post('/solicitudes/:id/confirmar-recepcion', supervisorOAdmin, asyncHandler(entregaControlador.confirmarRecepcion));
+router.get('/productos/:id/mermas', admin, asyncHandler(entregaControlador.mermasProducto));
+router.get('/incidencias', admin, asyncHandler(entregaControlador.listarIncidencias));
+router.post('/incidencias/:id/resolver', admin, asyncHandler(entregaControlador.resolverIncidencia));
+// Sin cambio de estado manual: PARCIAL/LISTA_ENTREGA los pone el cruce (RF-BOD-02), EN_TRANSITO la entrega y ENTREGADA la confirmación.
 
 const { autenticar, requerirRol } = require('../../../middleware/auth');
 const { ROL_ADMIN_NOMBRES, ROL_OPERACIONES_NOMBRES } = require('../../../services/constantes');

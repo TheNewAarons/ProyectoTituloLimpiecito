@@ -1,6 +1,10 @@
 const logicaDB = require('./logica');
 // RNF-SEC-02 (AUT-020): el cierre queda auditado (quién, cuándo, valores antes/después).
 const { cerrarCentroCostoAuditado } = require('../../../services/centro-costo/cierre');
+const AppError = require('../../../libs/app-error');
+
+// Los errores de negocio responden con su estado (el resto del controlador legacy responde 200 con texto).
+const rechazar = (res, error) => res.status(error.httpStatus).json({ ok: false, error: { code: error.code, message: error.message, details: error.details } });
 const { actorDeRequest } = require('../../../services/auditoria/actor');
 
 const crearCentroCosto = async (req, res) => {
@@ -48,12 +52,17 @@ const editarCentroCosto = async (req, res) => {
     try {
         let centro = await logicaDB.obtenerCentroCostoIdDB(req.params.id)
         if (centro) {
-            filas = await logicaDB.editarCentroCostoDB(req.params.id, centroData)
+            // RF-BOD-13: si editar deja el centro cerrado, es un cierre (guarda de bodega, bloqueo de fila y auditoría).
+            const cierra = Number(centro.estado) === 1 && Number(centroData.estado) === 0
+            const filas = cierra
+                ? await cerrarCentroCostoAuditado(req.params.id, centroData, actorDeRequest(req))
+                : await logicaDB.editarCentroCostoDB(req.params.id, centroData)
             return res.json({ filas });
         } else {
             return res.send('error: ' + error);
         }
     } catch (error) {
+        if (error instanceof AppError) return rechazar(res, error)
         return res.send('error' + error)
     }
 }
@@ -80,6 +89,7 @@ const cerrarCentroCosto = async (req, res) => {
             return res.send('error: ' + error);
         }
     } catch (error) {
+        if (error instanceof AppError) return rechazar(res, error)
         return res.send('error' + error)
     }
 }

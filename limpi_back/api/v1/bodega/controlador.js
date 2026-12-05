@@ -45,10 +45,13 @@ function estadosOpcionales(valor) {
 // Qué puede hacer quien consulta (la UI muestra solo esto; el servicio vuelve a validarlo).
 function acciones(solicitud, usuario) {
   const gestor = !usuario.es_supervisor && ROL_BODEGA_ADMIN_NOMBRES.map((n) => n.toLowerCase()).indexOf(String(usuario.rol_nombre || '').toLowerCase()) !== -1;
-  const finalizada = solicitud.estado === E.ENTREGADA || solicitud.estado === E.ANULADA;
+  const finalizada = [E.EN_TRANSITO, E.ENTREGADA, E.ANULADA].indexOf(solicitud.estado) !== -1;
   return {
     puede_anular: usuario.es_supervisor ? solicitud.estado === E.PENDIENTE : gestor && !finalizada,
-    puede_aprobar: gestor && solicitud.estado === E.PENDIENTE
+    puede_aprobar: gestor && solicitud.estado === E.PENDIENTE,
+    // El supervisor solo llega aquí con sus propias solicitudes (obtener responde 404 al resto).
+    puede_confirmar: solicitud.estado === E.EN_TRANSITO && (gestor || !!usuario.es_supervisor),
+    puede_resolver: gestor
   };
 }
 
