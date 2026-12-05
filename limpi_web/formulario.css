@@ -1,0 +1,40 @@
+/* Complementa styles.css (diseño de la página principal) en reservas y contacto. */
+.reserva-hero { background: var(--navy-deep); color: #fff; padding: 28px 24px 56px; text-align: center; }
+.reserva-hero .eyebrow { justify-content: center; margin-bottom: 10px; }
+.reserva-hero h1 { margin: 0; font-size: clamp(30px,3.2vw,40px); font-weight: 700; letter-spacing: -.045em; line-height: 1.08; }
+.reserva-hero p:last-child { color: #d2e3e9; margin: 8px 0 0; font-size: 14px; line-height: 1.6; }
+.reserva { background: var(--soft); padding: 0 24px 80px; }
+.panel { max-width: 860px; margin: 0 auto; position: relative; top: -32px; background: #fff; border: 1px solid var(--line); padding: clamp(20px,3vw,32px); box-shadow: 0 20px 55px #031a2714; }
+.pasos { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
+.paso { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; padding: 7px 0; margin-right: 14px; color: var(--muted); border-bottom: 3px solid var(--line); }
+.paso.activo { color: var(--navy); border-color: var(--lime); } .paso.hecho { color: var(--blue); border-color: var(--cyan); }
+.panel h2 { font-size: 26px; font-weight: 700; margin: 0 0 18px; }
+.panel h2.sub { font-size: 20px; margin-top: 28px; }
+.grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.opcion { border: 1px solid var(--line); padding: 20px; background: #fff; text-align: left; cursor: pointer; min-height: 44px; transition: border-color .2s; }
+.opcion:hover { border-color: var(--blue); }
+.opcion.sel { border-color: var(--blue); background: var(--soft); box-shadow: inset 0 -3px 0 var(--lime); }
+.opcion[disabled] { opacity: .45; cursor: not-allowed; }
+.opcion b { display: block; color: var(--navy); font-size: 17px; margin-bottom: 6px; } .opcion small { display: block; color: var(--muted); font-size: 13px; }
+.precio { color: var(--navy); font-size: 18px; font-weight: 800; margin-top: 12px; }
+label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin: 14px 0 6px; }
+input, select, textarea { width: 100%; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 3px; font-size: 14px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
+.bloques { margin-top: 18px; }
+.acciones { display: flex; justify-content: space-between; gap: 14px; margin-top: 30px; flex-wrap: wrap; }
+.btn { border: 1px solid transparent; border-radius: 3px; padding: 0 28px; min-height: 52px; font-size: 13px; font-weight: 800; cursor: pointer; }
+.btn-primario { background: var(--lime); color: #0d2a3a; } .btn-secundario { border-color: var(--line); color: var(--navy); }
+.btn-primario[disabled] { opacity: .5; cursor: not-allowed; }
+.aviso { padding: 12px 16px; margin: 14px 0; font-size: 14px; border-left: 4px solid; }
+.aviso.error { background: #ffebee; color: #b71c1c; } .aviso.info { background: var(--soft); color: var(--navy); border-color: var(--blue); }
+.resumen { background: var(--soft); padding: 20px; line-height: 1.8; }
+.ok { text-align: center; padding: 20px 0; } .ok .num { font-size: 40px; color: var(--navy); font-weight: 800; } .ok p { margin: 8px 0 24px; }
+input.invalido, select.invalido { border-color: #e53935; background: #fff8f8; }
+.msg-campo { display: block; min-height: 16px; font-size: 12px; color: #c62828; margin-top: 3px; }
+.oculto { display: none !important; }
+textarea { min-height: 130px; resize: vertical; }
+a.opcion { display: block; }
+.volver { display: inline-block; margin-bottom: 18px; color: var(--blue); font-size: 13px; font-weight: 800; }
+.fila + label { margin-top: 14px; }
+.reserva { min-height: 60vh; }

@@ -10,58 +10,23 @@
   (/api/v1/public/reservas). Las reservas quedan "en proceso" con pago SIMULADO para que el Admin las apruebe
   en App servicio > Reservas. Esta es la URL que puede ir en APP_RESERVAS_URL (botón "reservar" del catálogo).
 -->
-<style>
-  :root { --azul: #1e88e5; --azul-claro: #e3f2fd; --rosa: #e91e63; --texto: #263238; --gris: #78909c; --fondo: #f4f7fb; --borde: #dbe3ec; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Roboto", system-ui, sans-serif; color: var(--texto); background: var(--fondo); }
-  header { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-  .barra { max-width: 1000px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .marca { font-weight: 700; font-size: 20px; color: var(--azul); letter-spacing: .5px; }
-  .marca small { display: block; font-size: 11px; color: var(--gris); font-weight: 400; letter-spacing: 0; }
-  .hero { background: linear-gradient(120deg, #1565c0, #42a5f5); color: #fff; padding: 36px 16px; }
-  .hero div { max-width: 1000px; margin: 0 auto; }
-  .hero h1 { margin: 0 0 6px; font-size: 30px; } .hero p { margin: 0; opacity: .92; }
-  main { max-width: 1000px; margin: -20px auto 40px; padding: 0 16px; }
-  .panel { background: #fff; border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.08); padding: 20px; }
-  .pasos { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
-  .paso { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: #eceff1; color: var(--gris); }
-  .paso.activo { background: var(--azul); color: #fff; } .paso.hecho { background: var(--azul-claro); color: var(--azul); }
-  h2 { font-size: 18px; margin: 0 0 12px; }
-  .grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
-  .opcion { border: 2px solid var(--borde); border-radius: 10px; padding: 14px; background: #fff; text-align: left; cursor: pointer; font: inherit; color: inherit; min-height: 44px; }
-  .opcion:hover, .opcion:focus { border-color: var(--azul); outline: none; }
-  .opcion.sel { border-color: var(--azul); background: var(--azul-claro); }
-  .opcion[disabled] { opacity: .45; cursor: not-allowed; }
-  .opcion b { display: block; margin-bottom: 4px; } .opcion small { color: var(--gris); }
-  .precio { color: var(--azul); font-weight: 700; margin-top: 6px; }
-  label { display: block; font-size: 13px; color: var(--gris); margin: 10px 0 4px; }
-  input, select { width: 100%; padding: 10px; border: 1px solid var(--borde); border-radius: 8px; font: inherit; }
-  .fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 14px; }
-  .acciones { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
-  button.btn { border: 0; border-radius: 8px; padding: 11px 20px; font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
-  .btn-primario { background: var(--azul); color: #fff; } .btn-secundario { background: #eceff1; color: var(--texto); }
-  .btn-primario[disabled] { opacity: .5; cursor: not-allowed; }
-  .aviso { padding: 10px 12px; border-radius: 8px; margin: 12px 0; font-size: 14px; }
-  .aviso.error { background: #ffebee; color: #b71c1c; } .aviso.info { background: var(--azul-claro); color: #0d47a1; }
-  .resumen { background: var(--fondo); border-radius: 8px; padding: 12px; line-height: 1.7; }
-  .ok { text-align: center; padding: 20px 0; } .ok .num { font-size: 32px; color: var(--azul); font-weight: 700; }
-  .config { margin-top: 18px; font-size: 12px; color: var(--gris); } .config input { width: 320px; max-width: 100%; padding: 4px 6px; font-size: 12px; }
-  .oculto { display: none; }
-  input.invalido, select.invalido { border-color: #e53935; background: #fff8f8; }
-  .msg-campo { display: block; min-height: 16px; font-size: 12px; color: #c62828; margin-top: 3px; }
-</style>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="formulario.css">
 </head>
 <body>
-<header><div class="barra">
-  <div class="marca">LIMPIECITO<small>Aseo y mantención · Arica</small></div>
-  <span style="color: var(--gris); font-size: 14px;">Reserva en línea</span>
-</div></header>
-<section class="hero"><div>
-  <h1>Agenda tu limpieza</h1>
+<header class="site-header">
+  <a class="brand" href="index.html" aria-label="Limpiecito, inicio"><img class="original-logo" src="limpiecito/logo-original.png" alt="Limpiecito, Aseo y Mantención"></a>
+  <nav aria-label="Navegación principal"><a href="index.html#catalogo">Catálogo</a><a href="index.html#anuncios">Anuncios</a><a href="index.html#documentos">Documentos</a></nav>
+  <a class="header-cta" href="index.html" aria-label="Volver al sitio"><span aria-hidden="true">←</span> Volver al sitio</a>
+</header>
+<section class="reserva-hero">
+  <p class="eyebrow"><span></span> RESERVA EN LÍNEA</p>
+  <h1>Agenda tu limpieza.</h1>
   <p>Elige el servicio, el día y el horario disponible. Te confirmamos por correo.</p>
-</div></section>
+</section>
 
-<main><div class="panel">
+<main class="reserva"><div class="panel">
   <div class="pasos" id="pasos"></div>
   <div id="error" class="aviso error oculto" role="alert"></div>
 
@@ -71,7 +36,7 @@
     <h2>3. Día y horario</h2>
     <div class="fila"><div><label for="fecha">Día del servicio</label><input type="date" id="fecha"></div></div>
     <div id="sin-bloques" class="aviso info oculto"></div>
-    <div class="grilla" id="bloques" style="margin-top: 12px;"></div>
+    <div class="grilla bloques" id="bloques"></div>
   </section>
   <section id="p4" class="oculto">
     <h2>4. Tus datos</h2>
@@ -85,7 +50,7 @@
         <div id="campo-cantidad" class="oculto"><label for="cantidad">Cantidad</label><input id="cantidad" type="number" min="1" max="10" value="1" inputmode="numeric"></div>
       </div>
       <div id="campos-vehiculo" class="oculto">
-        <h2 style="margin-top: 16px;">Datos del vehículo</h2>
+        <h2 class="sub">Datos del vehículo</h2>
         <div class="fila">
           <div><label for="v-tipo">Tipo *</label><select id="v-tipo"><option>Automóvil</option><option>Camioneta</option><option>SUV</option><option>Furgón</option></select></div>
           <div><label for="v-marca">Marca *</label><input id="v-marca" maxlength="50"></div>
@@ -105,10 +70,11 @@
     <button class="btn btn-secundario" type="button" id="atras">Atrás</button>
     <button class="btn btn-primario" type="button" id="siguiente">Siguiente</button>
   </div>
-  <div class="config"><label>Servidor (API): <input id="base" value="http://localhost:3000/web-limpiecito"></label></div>
 </div></main>
+<footer><a class="footer-brand" href="index.html#inicio" aria-label="Limpiecito, volver al inicio"><img class="original-logo " src="limpiecito/logo-original.png" alt="Limpiecito, Aseo y Mantención"/></a><p>Servicios de aseo industrial, portuario e institucional en Arica.</p><div><a href="index.html#servicios">Servicios</a><a href="index.html#nosotros">Empresa</a><a href="contacto.html">Contacto</a></div><small>© 2026 Limpiecito · Arica, Chile</small></footer>
 
 <script>
+const API = 'http://localhost:3000/web-limpiecito';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const clp = (n) => n == null ? 'Consultar' : '$' + Number(n).toLocaleString('es-CL');
@@ -117,7 +83,7 @@ const ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
 const estado = { paso: 1, categorias: [], categoria: null, servicio: null, fecha: null, bloque: null };
 
 async function api(ruta, opciones) {
-  const r = await fetch($('base').value + '/api/v1/public/reservas' + ruta, Object.assign({ cache: 'no-store' }, opciones));
+  const r = await fetch(API + '/api/v1/public/reservas' + ruta, Object.assign({ cache: 'no-store' }, opciones));
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.ok) {
     const e = (j && j.error) || {};
@@ -147,6 +113,12 @@ function opciones(el, items, actual, plantilla, elegir) {
 async function cargarCatalogo() {
   try {
     estado.categorias = await api('/catalogo');
+    // Llegada desde el catálogo de la web (?servicio=nombre): el catálogo público no entrega el id del servicio.
+    const pedido = (new URLSearchParams(location.search).get('servicio') || '').trim().toLowerCase();
+    for (const c of estado.categorias) {
+      const s = c.servicios.find((x) => x.nombre.trim().toLowerCase() === pedido);
+      if (s) { estado.categoria = c; estado.servicio = s; estado.paso = 2; break; } // paso 2: "Siguiente" muestra los campos propios de la categoría
+    }
     cargarCatalogoRender();
     if (!estado.categorias.length) error('Por ahora no hay servicios disponibles para reservar.');
   } catch (e) { error(e.message + ' ¿Está encendido el backend?'); }

@@ -4,16 +4,17 @@
  * correo y responde un error JSON si el correo no sale (el legacy dejaba la petición sin respuesta).
  */
 
+const fs = require('fs');
+const path = require('path');
+const handlebars = require('handlebars');
 const AppError = require('../../libs/app-error');
 const { crearTransporte, smtpConfigurado } = require('../correo/transporte');
 
 const DESTINO = 'contacto@aseolimpiecito.cl'; // el mismo del legacy (routes/sistema_web/Contactanos.js)
+const PLANTILLA_PATH = path.join(__dirname, '..', '..', 'views', 'contacto', 'solicitud.hbs');
+const LOGO_PATH = path.join(__dirname, '..', '..', 'views', 'ordenes-compra', 'logo-limpiecito.png');
 const RE_EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
 const LARGO = { nombre: 100, email: 150, celular: 30, mensaje: 2000 };
-
-function escapar(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
 
 /** Valida y normaliza el cuerpo. celular es opcional; los demás obligatorios. */
 function normalizar(body) {
@@ -36,7 +37,25 @@ function normalizar(body) {
   return r;
 }
 
+/** La web antepone "Tipo: …" y más datos "Etiqueta: valor" antes de una línea vacía; sin eso, todo es mensaje. */
+function separar(mensaje) {
+  const lineas = mensaje.split(/\r?\n/);
+  const corte = lineas.indexOf('');
+  const cabecera = lineas.slice(0, corte).map((l) => /^([^:]{1,40}): (.+)$/.exec(l));
+  if (corte < 1 || !mensaje.startsWith('Tipo: ') || !cabecera.every(Boolean)) return { tipo: null, filas: [], lineas: lineas };
+  return {
+    tipo: cabecera[0][2],
+    filas: cabecera.slice(1).map((m) => ({ etiqueta: m[1], valor: m[2] })),
+    lineas: lineas.slice(corte + 1)
+  };
+}
+
+let plantilla;
 function armarCorreo(c) {
+  // Handlebars escapa por defecto: lo que escribe el visitante no puede inyectar HTML.
+  if (!plantilla) plantilla = handlebars.compile(fs.readFileSync(PLANTILLA_PATH, 'utf8'));
+  const d = separar(c.mensaje);
+  const contactoFilas = [{ etiqueta: 'Nombre', valor: c.nombre }, { etiqueta: 'Correo', valor: c.email }, { etiqueta: 'Celular', valor: c.celular || '-' }];
   return {
     from: '"Formulario Limpiecito" <no-reply@aseolimpiecito.cl>',
     to: DESTINO,
@@ -44,9 +63,12 @@ function armarCorreo(c) {
     subject: '✔ Mensaje Aseo Limpiecito solicitud desde contacto ✔',
     text: 'Solicitud de contacto desde aseolimpiecito.cl\n\nNombre: ' + c.nombre + '\nCorreo: ' + c.email +
       '\nCelular: ' + (c.celular || '-') + '\n\n' + c.mensaje,
-    html: '<b>Han solicitado información desde el formulario de contacto.</b><br>' +
-      'Nombre: <b>' + escapar(c.nombre) + '</b><br>Correo: <b>' + escapar(c.email) + '</b><br>' +
-      'Celular: <b>' + escapar(c.celular || '-') + '</b><br><br>' + escapar(c.mensaje).replace(/\r?\n/g, '<br>')
+    html: plantilla({
+      titulo: d.tipo || 'Nuevo mensaje de contacto',
+      recibida: new Date().toLocaleString('es-CL', { timeZone: 'America/Santiago', dateStyle: 'short', timeStyle: 'short' }),
+      nombre: c.nombre, correo: c.email, filas: contactoFilas.concat(d.filas), lineas: d.lineas
+    }),
+    attachments: fs.existsSync(LOGO_PATH) ? [{ filename: 'logo-limpiecito.png', path: LOGO_PATH, cid: 'logo-limpiecito' }] : []
   };
 }
 
