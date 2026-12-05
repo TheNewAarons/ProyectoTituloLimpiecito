@@ -234,6 +234,17 @@ describe('contacto', () => {
     expect(n.replyTo).toBe('ana@correo.cl');
   });
 
+  it('solicitud de la web: tipo como título y datos en filas', async () => {
+    process.env.SMTP_HOST = 'smtp.test'; process.env.SMTP_USER = 'u'; process.env.SMTP_PASS = 'p';
+    const mensaje = 'Tipo: Reunión con gerencia\nFecha preferida: 05/12/2026 (Mañana)\n\nMotivo: <i>x</i>';
+    await request(app()).post('/api/v1/public/contacto').send(Object.assign({}, form, { mensaje }));
+    const html = mockCorreos[0].html;
+    expect(html).toContain('<title>Reunión con gerencia</title>');
+    expect(html).toContain('>Fecha preferida</td>');
+    expect(html).toContain('Motivo: &lt;i&gt;x&lt;/i&gt;<br>');
+    expect(html).not.toContain('Tipo: ');
+  });
+
   it('v1 valida campos y no envía nada si faltan', async () => {
     const r = await request(app()).post('/api/v1/public/contacto').send({ nombre: 'x', email: 'malo' });
     expect(r.status).toBe(400);
