@@ -20,6 +20,7 @@ const CentroTrabajador = require('../../modelos/sistema_base/Centro_costo_trabaj
 const Cliente = require('../../modelos/sistema_base/Cliente');
 const Trabajadore = require('../../modelos/sistema_base/Trabajadore');
 const Usuario = require('../../modelos/sistema_base/Usuario');
+const UsuarioCentro = require('../../modelos/sistema_base/Usuario_centro_costo');
 const { ESTADOS_SOLICITUD: E, ETIQUETA_ESTADO, PRODUCTO_ACTIVO, CENTRO_ABIERTO } = require('./constantes');
 
 const CONTEXTO_SUPERVISOR = 'acceso_trabajadores';
@@ -27,8 +28,10 @@ const CONTEXTO_USUARIO = 'usuarios';
 // RF-BOD-13: en tránsito ya salió de bodega; lo que no llegue se resuelve como incidencia.
 const ESTADOS_FINALES = [E.EN_TRANSITO, E.ENTREGADA, E.ANULADA];
 
-const esSupervisor = (u) => u.contexto === CONTEXTO_SUPERVISOR;
-const columnaDueno = (u) => (esSupervisor(u) ? 'trabajador_id' : 'usuario_id');
+// Supervisor = restringido (propias, sin stock, solo sus centros). Puede ser trabajador o usuario con rol (D-204);
+// la columna del dueño depende solo del contexto.
+const esSupervisor = (u) => u.contexto === CONTEXTO_SUPERVISOR || !!u.es_supervisor;
+const columnaDueno = (u) => (u.contexto === CONTEXTO_SUPERVISOR ? 'trabajador_id' : 'usuario_id');
 
 function esDueno(solicitud, usuario) {
   if (usuario.contexto === CONTEXTO_SUPERVISOR) return solicitud.trabajador_id !== null && Number(solicitud.trabajador_id) === Number(usuario.id);
@@ -40,9 +43,14 @@ const actor = (usuario) => ({ id: usuario.id, contexto: usuario.contexto });
 const porId = (filas) => filas.reduce((m, f) => { m[f.id] = f; return m; }, {});
 const unicos = (lista) => Array.from(new Set(lista.filter((v) => v !== null && v !== undefined)));
 
-async function centrosAsignados(trabajadorId, transaction) {
-  const filas = await CentroTrabajador.findAll({ where: { trabajadoreId: trabajadorId }, attributes: ['centroCostoId'], transaction: transaction });
-  return unicos(filas.map((f) => f.centroCostoId));
+// Trabajador supervisor: sus fichas en el centro. Usuario con rol Supervisor: asignación en Gestión > Usuarios (D-204).
+async function centrosAsignados(usuario, transaction) {
+  if (usuario.contexto === CONTEXTO_SUPERVISOR) {
+    const filas = await CentroTrabajador.findAll({ where: { trabajadoreId: usuario.id }, attributes: ['centroCostoId'], transaction: transaction });
+    return unicos(filas.map((f) => f.centroCostoId));
+  }
+  const filas = await UsuarioCentro.findAll({ where: { usuario_id: usuario.id }, attributes: ['centro_costo_id'], transaction: transaction });
+  return unicos(filas.map((f) => f.centro_costo_id));
 }
 
 async function etiquetasCentros(centros) {
@@ -60,7 +68,7 @@ async function listarProductosSolicitables() {
 async function listarCentrosPermitidos(usuario) {
   const where = { estado: CENTRO_ABIERTO };
   if (esSupervisor(usuario)) {
-    const ids = await centrosAsignados(usuario.id);
+    const ids = await centrosAsignados(usuario);
     if (ids.length === 0) return [];
     where.id = { [Op.in]: ids };
   }
@@ -78,7 +86,7 @@ async function crear(entrada, usuario, ip) {
     if (!centro || Number(centro.estado) !== CENTRO_ABIERTO) {
       throw new AppError('CENTRO_NO_DISPONIBLE', 'el centro de costo no existe o esta cerrado', 400, { centro_costo_id: entrada.centro_costo_id });
     }
-    if (esSupervisor(usuario) && (await centrosAsignados(usuario.id, t)).indexOf(centro.id) === -1) {
+    if (esSupervisor(usuario) && (await centrosAsignados(usuario, t)).indexOf(centro.id) === -1) {
       throw new AppError('CENTRO_NO_PERMITIDO', 'el centro de costo no esta asignado al supervisor', 403, { centro_costo_id: centro.id });
     }
 

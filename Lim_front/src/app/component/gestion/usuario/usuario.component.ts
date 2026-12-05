@@ -5,12 +5,19 @@ import { Router } from '@angular/router'
 import { UsuarioService } from '../../../services/usuario/usuario.service';
 import { RoleService } from '../../../services/role/role.service';
 import { LoginService } from './../../../services/login/login.service';
+import { SolicitudBodegaService } from '../../../services/solicitud-bodega/solicitud-bodega.service';
 
 //MODELOS
 import { Usuario }  from '../../../model/usuario';
+import { CentroAsignado, CentroPermitido } from '../../../model/solicitud-bodega';
+
+interface OpcionCentro extends CentroPermitido {
+  etiqueta: string;
+}
 
 declare const $: any;
 import swal from 'sweetalert2';
+import { forkJoin } from 'rxjs';
 import { AlertasService } from 'src/app/services/alertas/alertas.service';
 
 @Component({
@@ -34,6 +41,15 @@ export class UsuarioComponent implements OnInit {
 
   public passNew = null;
 
+  // D-204: modal "Centros Asignados" de un usuario Supervisor.
+  public supervisor: Usuario = null;
+  public centrosSupervisor: CentroAsignado[] = [];
+  public centrosDisponibles: OpcionCentro[] = [];
+  public centroElegido: OpcionCentro = null;
+  public centrosListos = false;
+  public guardandoCentros = false;
+  private centrosAbiertos: CentroPermitido[] = [];
+
   public page = 1;
   public pageSize = 12;
   public page1 = 1;
@@ -43,7 +59,7 @@ export class UsuarioComponent implements OnInit {
   constructor(
     private router:Router,private usuarioService:UsuarioService,
     private rolService:RoleService, private loginService: LoginService,
-    private alertaService:AlertasService
+    private alertaService:AlertasService, private solicitudService: SolicitudBodegaService
   ) { }
 
   ngOnInit() {
@@ -228,6 +244,59 @@ export class UsuarioComponent implements OnInit {
       }
     })
   }
+  //ABRIR CENTROS ASIGNADOS DE UN SUPERVISOR
+  abrirCentros(usuario: Usuario): void {
+    this.supervisor = usuario;
+    this.centrosSupervisor = [];
+    this.centrosDisponibles = [];
+    this.centroElegido = null;
+    // Sin la lista actual no se puede guardar: se reemplazaría por una vacía.
+    this.centrosListos = false;
+    forkJoin([this.usuarioService.obtenerCentrosSupervisor(usuario.id), this.solicitudService.obtenerCentros()]).subscribe(
+      ([asignados, abiertos]) => {
+        if (this.supervisor !== usuario) { return; }
+        this.centrosSupervisor = asignados.data;
+        this.centrosAbiertos = abiertos.data;
+        this.filtrarDisponibles();
+        this.centrosListos = true;
+      },
+      () => this.alertaService.alertaErrorMsj('No se pudieron cargar los centros de costo')
+    );
+  }
+
+  agregarCentro(): void {
+    if (!this.centroElegido) { return; }
+    this.centrosSupervisor = [...this.centrosSupervisor, { ...this.centroElegido, abierto: true }];
+    this.centroElegido = null;
+    this.filtrarDisponibles();
+  }
+
+  quitarCentro(centro: CentroAsignado): void {
+    this.centrosSupervisor = this.centrosSupervisor.filter((c) => c.id !== centro.id);
+    this.filtrarDisponibles();
+  }
+
+  guardarCentros(): void {
+    this.guardandoCentros = true;
+    this.usuarioService.guardarCentrosSupervisor(this.supervisor.id, this.centrosSupervisor.map((c) => c.id)).subscribe(
+      () => {
+        this.guardandoCentros = false;
+        $('#centrosModal').modal('hide');
+        this.alertaService.alertaExitoMsj('Centros Asignados Correctamente');
+      },
+      () => {
+        this.guardandoCentros = false;
+        this.alertaService.alertaErrorMsj('No se pudieron guardar los centros');
+      }
+    );
+  }
+
+  private filtrarDisponibles(): void {
+    this.centrosDisponibles = this.centrosAbiertos
+      .filter((c) => !this.centrosSupervisor.some((a) => a.id === c.id))
+      .map((c) => ({ ...c, etiqueta: 'CC ' + c.numero_cc + (c.cliente ? ' · ' + c.cliente : '') }));
+  }
+
   //ENCRIPTAR PASSWORD
   encriptar(crypt){
     let cripto = btoa(crypt);

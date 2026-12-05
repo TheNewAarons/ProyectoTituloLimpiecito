@@ -34,6 +34,7 @@ export class SolicitudNuevaComponent implements OnInit {
   errorLinea = '';
   loading = false;
   enviando = false;
+  esSupervisor = false;
 
   constructor(
     private solicitudService: SolicitudBodegaService,
@@ -43,6 +44,7 @@ export class SolicitudNuevaComponent implements OnInit {
   ) {}
 
   ngOnInit() {
+    this.esSupervisor = this.loginService.esSupervisor();
     this.loading = true;
     forkJoin(this.solicitudService.obtenerProductos(), this.solicitudService.obtenerCentros()).subscribe(
       ([productos, centros]) => {

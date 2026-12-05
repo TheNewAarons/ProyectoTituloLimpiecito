@@ -8,7 +8,7 @@
             <h4 class="card-title">Solicitudes De Bodega</h4>
             <br />
             <!-- Revisión de requerimientos: volver al panel desde donde se llega -->
-            <button mat-raised-button type="button" matTooltip="Volver al Inicio Bodega" class="btn btn-rose btn-sm" routerLink="/bodega/inicio">
+            <button *ngIf="!esSupervisor" mat-raised-button type="button" matTooltip="Volver al Inicio Bodega" class="btn btn-rose btn-sm" routerLink="/bodega/inicio">
               <span class="btn-label"><i class="material-icons">dashboard</i></span>
               Inicio Bodega
             </button>
@@ -53,7 +53,7 @@
                     <td class="text-center">{{ s.total_items }}</td>
                     <td><span [class]="badge[s.estado]">{{ s.etiqueta_estado }}</span></td>
                     <td class="td-actions text-right">
-                      <app-historial [compacto]="true" entidad="solicitudes_bodega" [entidadId]="s.id" [titulo]="'Solicitud N° ' + s.id"></app-historial>
+                      <app-historial *ngIf="!esSupervisor" [compacto]="true" entidad="solicitudes_bodega" [entidadId]="s.id" [titulo]="'Solicitud N° ' + s.id"></app-historial>
                       <button mat-raised-button type="button" matTooltip="Ver Detalle" class="btn btn-info btn-round" (click)="ver(s.id)">
                         <i class="material-icons">remove_red_eye</i>
                       </button>

@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../environments/environment'
 import { LoginService } from '../login/login.service';
+import { Observable } from 'rxjs';
+import { CentroAsignado, RespuestaBodega } from '../../model/solicitud-bodega';
 
 @Injectable({
   providedIn: 'root'
@@ -17,6 +19,15 @@ export class UsuarioService {
   // RNF-SEC-01 (AUT-006): las rutas /usuario exigen sesión.
   private opciones() {
     return { headers: new HttpHeaders({ 'x-access-token': this.loginService.getToken() || '' }) };
+  }
+
+  // D-204: centros de costo de un usuario Supervisor (solo Admin).
+  obtenerCentrosSupervisor(id: number): Observable<RespuestaBodega<CentroAsignado[]>> {
+    return this.http.get<RespuestaBodega<CentroAsignado[]>>(this.url_backend + '/api/v1/usuarios/' + id + '/centros-costo', this.opciones());
+  }
+
+  guardarCentrosSupervisor(id: number, ids: number[]): Observable<RespuestaBodega<CentroAsignado[]>> {
+    return this.http.put<RespuestaBodega<CentroAsignado[]>>(this.url_backend + '/api/v1/usuarios/' + id + '/centros-costo', { centro_costo_ids: ids }, this.opciones());
   }
 
   //CREAR USUARIO

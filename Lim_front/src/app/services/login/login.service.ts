@@ -87,6 +87,12 @@ export class LoginService {
     }
   }
   //PARA OBTENER LOS DATOS DE LA PERSONA LOGEADA
+  // RF-BOD-01: vistas restringidas del rol Supervisor
+  public esSupervisor(): boolean {
+    const usuario = this.getUsuarioDetalles();
+    return !!(usuario && usuario.role && usuario.role.nombre === 'Supervisor');
+  }
+
   public obtenerDatosUsuario(){
     const usuario = this.getUsuarioDetalles()
     if(usuario){

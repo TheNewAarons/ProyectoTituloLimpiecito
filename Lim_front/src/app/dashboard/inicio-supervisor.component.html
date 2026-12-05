@@ -1,0 +1,111 @@
+<div class="main-content">
+  <div class="container-fluid">
+    <a mat-raised-button class="btn btn-warning" routerLink="/bodega/solicitudes/nueva">
+      <span class="btn-label"><i class="material-icons">add</i></span>
+      Nueva Solicitud
+    </a>
+    <div class="text-center" *ngIf="loading">Cargando...</div>
+    <ng-container *ngIf="!loading">
+    <div class="row">
+      <div class="col-lg-4 col-md-4 col-sm-6">
+        <div class="card card-stats">
+          <div class="card-header card-header-warning card-header-icon">
+            <div class="card-icon"><i class="material-icons">hourglass_empty</i></div>
+            <p class="card-category">Por Aprobar</p>
+            <h3 class="card-title">{{ porAprobar }}</h3>
+          </div>
+          <div class="card-footer"></div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-6">
+        <div class="card card-stats">
+          <div class="card-header card-header-info card-header-icon">
+            <div class="card-icon"><i class="material-icons">sync</i></div>
+            <p class="card-category">En Proceso</p>
+            <h3 class="card-title">{{ enProceso }}</h3>
+          </div>
+          <div class="card-footer"></div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-6">
+        <div class="card card-stats">
+          <div class="card-header card-header-success card-header-icon">
+            <div class="card-icon"><i class="material-icons">local_shipping</i></div>
+            <p class="card-category">Por Confirmar</p>
+            <h3 class="card-title">{{ totalPorConfirmar }}</h3>
+          </div>
+          <div class="card-footer"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header card-header-rose card-header-icon">
+        <div class="card-icon"><i class="material-icons">local_shipping</i></div>
+        <h4 class="card-title">Por Confirmar Recepción</h4>
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th class="text-left">N°</th>
+                <th>Centro De Costo</th>
+                <th>Estado</th>
+                <th class="text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="porConfirmar.length === 0">
+                <td colspan="4" class="text-center">Nada por confirmar</td>
+              </tr>
+              <tr *ngFor="let s of porConfirmar">
+                <td class="text-left">{{ s.id }}</td>
+                <td>CC {{ s.centro_costo?.numero_cc }}<span *ngIf="s.centro_costo?.cliente"> · {{ s.centro_costo.cliente }}</span></td>
+                <td><span [class]="badge[s.estado]">{{ s.etiqueta_estado }}</span></td>
+                <td class="td-actions text-right">
+                  <a mat-raised-button class="btn btn-success btn-sm" [routerLink]="['/bodega/solicitudes', s.id]" [state]="{ volver: '/dashboard' }">Confirmar</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header card-header-rose card-header-icon">
+        <div class="card-icon"><i class="material-icons">list_alt</i></div>
+        <h4 class="card-title">Mis Últimas Solicitudes</h4>
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th class="text-left">N°</th>
+                <th>Centro De Costo</th>
+                <th>Estado</th>
+                <th class="text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="ultimas.length === 0">
+                <td colspan="4" class="text-center">Sin registros</td>
+              </tr>
+              <tr *ngFor="let s of ultimas">
+                <td class="text-left">{{ s.id }}</td>
+                <td>CC {{ s.centro_costo?.numero_cc }}<span *ngIf="s.centro_costo?.cliente"> · {{ s.centro_costo.cliente }}</span></td>
+                <td><span [class]="badge[s.estado]">{{ s.etiqueta_estado }}</span></td>
+                <td class="td-actions text-right">
+                  <a mat-raised-button matTooltip="Ver Detalle" aria-label="Ver Detalle" class="btn btn-info btn-round" [routerLink]="['/bodega/solicitudes', s.id]" [state]="{ volver: '/dashboard' }">
+                    <i class="material-icons">remove_red_eye</i>
+                  </a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    </ng-container>
+  </div>
+</div>

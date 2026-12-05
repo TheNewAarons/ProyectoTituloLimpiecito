@@ -32,7 +32,7 @@ export class EntregaSolicitudComponent {
   }
 
   get tieneFormato(): boolean {
-    return !!this.solicitud && ['LISTA_ENTREGA', 'EN_TRANSITO', 'ENTREGADA'].indexOf(this.solicitud.estado) !== -1;
+    return !this.loginService.esSupervisor() && !!this.solicitud && ['LISTA_ENTREGA', 'EN_TRANSITO', 'ENTREGADA'].indexOf(this.solicitud.estado) !== -1;
   }
 
   //ENTREGAR: DESPACHA (EN TRANSITO) Y ABRE EL FORMATO; EL CARGO OCURRE AL CONFIRMAR LA RECEPCION

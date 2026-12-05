@@ -1,4 +1,5 @@
-<div class="main-content">
+<app-inicio-supervisor *ngIf="esSupervisor"></app-inicio-supervisor>
+<div class="main-content" *ngIf="!esSupervisor">
     <div class="container-fluid">
       <div class="row">
         <div class="col-lg-4 col-md-6 col-sm-6">
@@ -17,8 +18,6 @@
             </div>
           </div>
         </div>
-        <!-- Supervisor no ve montos -->
-        <ng-container *ngIf="!esSupervisor">
         <div class="col-lg-4 col-md-6 col-sm-6">
           <div class="card card-stats">
             <div class="card-header card-header-warning card-header-icon">
@@ -115,7 +114,6 @@
             </div>
           </div>
         </div>
-        </ng-container>
       </div>
       
     </div>

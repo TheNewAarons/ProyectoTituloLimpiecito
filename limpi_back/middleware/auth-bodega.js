@@ -24,6 +24,7 @@ const CONTEXTO_SUPERVISOR = 'acceso_trabajadores';
 const CONTEXTO_USUARIO = 'usuarios';
 const ALGORITMOS = ['HS256'];
 
+const esRolSupervisor = (nombre) => String(nombre || '').trim().toLowerCase() === 'supervisor';
 const noAutorizado = () => new AppError('TOKEN_INVALID', 'credenciales no validas', 401);
 
 const supervisor = asyncHandler(async (req, res, next) => {
@@ -55,7 +56,8 @@ const confirmarUsuario = asyncHandler(async (req, res, next) => {
   const payload = req.tokenBodega;
   delete req.tokenBodega; // el payload de usuarios trae el hash de password: no se deja en req
   if (!(await usuarioVigente(req.usuario.id, payload.correo, payload.roleId))) throw noAutorizado();
-  req.usuario.es_supervisor = false;
+  // RF-BOD-01 (D-204): el usuario intranet con rol Supervisor tiene las mismas restricciones que el supervisor de la app.
+  req.usuario.es_supervisor = esRolSupervisor(req.usuario.rol_nombre);
   next();
 });
 
@@ -79,12 +81,12 @@ function autenticarBodega(req, res, next) {
   });
 }
 
-// Qué contextos/roles admite cada ruta (spec §2.3). El supervisor nunca entra por rol.
+// Qué contextos/roles admite cada ruta (spec §2.3). El supervisor (de cualquier contexto) solo entra con `supervisor: true`.
 function permitir(opciones) {
   const roles = (opciones.roles || []).map(function (n) { return String(n).trim().toLowerCase(); });
   return function (req, res, next) {
     const u = req.usuario || {};
-    if (u.contexto === CONTEXTO_SUPERVISOR) {
+    if (u.contexto === CONTEXTO_SUPERVISOR || u.es_supervisor) {
       return opciones.supervisor ? next() : next(new AppError('FORBIDDEN', 'no tiene permiso para esta accion', 403));
     }
     const rol = u.contexto === CONTEXTO_USUARIO && u.rol_nombre ? String(u.rol_nombre).trim().toLowerCase() : '';

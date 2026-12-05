@@ -14,7 +14,7 @@ jest.mock('../../database/database', () => ({
     })
   }
 }));
-jest.mock('../../modelos/sistema_base/Role', () => ({ findById: jest.fn(async (id) => (id === 1 ? { nombre: 'Administrador' } : { nombre: 'Otro' })) }));
+jest.mock('../../modelos/sistema_base/Role', () => ({ findById: jest.fn(async (id) => (id === 1 ? { nombre: 'Administrador' } : { nombre: id === 3 ? 'Supervisor' : 'Otro' })) }));
 jest.mock('../../modelos/sistema_base/Usuario', () => ({ findById: jest.fn() }));
 jest.mock('../../modelos/sistema_base/Trabajadore', () => ({ findById: jest.fn(async (id) => ({ id: id, nombre: 'Sup', estado: 1 })) }));
 jest.mock('../../modelos/sistema_intranet/acceso_laboral', () => ({ findOne: jest.fn(async () => ({ id: 70 })) }));
@@ -52,6 +52,7 @@ const CLAVE = 'clave-de-prueba-rf-bod-01';
 const ADMIN = jwt.sign({ id: 1, correo: 'admin@prueba.cl', roleId: 1 }, CLAVE);
 const OTRO_ROL = jwt.sign({ id: 2, correo: 'otro@prueba.cl', roleId: 2 }, CLAVE);
 const SUPERVISOR = jwt.sign({ id: 7, tipo_acceso: 1 }, CLAVE);
+const USUARIO_SUPERVISOR = jwt.sign({ id: 3, correo: 'sup@prueba.cl', roleId: 3 }, CLAVE);
 
 function app() {
   const a = express();
@@ -73,7 +74,7 @@ afterAll(() => consoleError.mockRestore());
 beforeEach(() => {
   process.env.SECRET_KEY = CLAVE;
   jest.clearAllMocks();
-  Usuario.findById.mockImplementation(async (id) => (id === 1 ? { id: 1, correo: 'admin@prueba.cl', roleId: 1, estado: 1 } : { id: 2, correo: 'otro@prueba.cl', roleId: 2, estado: 1 }));
+  Usuario.findById.mockImplementation(async (id) => (id === 1 ? { id: 1, correo: 'admin@prueba.cl', roleId: 1, estado: 1 } : id === 3 ? { id: 3, correo: 'sup@prueba.cl', roleId: 3, estado: 1 } : { id: 2, correo: 'otro@prueba.cl', roleId: 2, estado: 1 }));
 });
 
 describe('permisos por ruta (spec §2.3)', () => {
@@ -92,6 +93,13 @@ describe('permisos por ruta (spec §2.3)', () => {
 
   it('PATCH /solicitudes/:id/estado no existe en RF-BOD-01 -> 404', async () => {
     expect((await llamar('patch', '/solicitudes/1/estado', ADMIN, { estado: 'ENTREGADA' })).status).toBe(404);
+  });
+
+  it('usuario con rol Supervisor (D-204): entra a lo suyo, no a lo de administración', async () => {
+    expect((await llamar('get', '/solicitudes/mias', USUARIO_SUPERVISOR)).status).toBe(200);
+    expect((await llamar('get', '/solicitudes', USUARIO_SUPERVISOR)).status).toBe(403);
+    expect((await llamar('patch', '/solicitudes/1/aprobar', USUARIO_SUPERVISOR)).status).toBe(403);
+    expect((await llamar('get', '/lista-compra', USUARIO_SUPERVISOR)).status).toBe(403);
   });
 
   it('usuario intranet sin rol de bodega -> 403', async () => {
