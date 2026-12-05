@@ -149,7 +149,7 @@
               <div *ngFor="let f of datos.lista_compra.productos" class="d-flex justify-content-between border-bottom py-2">
                 <span>
                   {{ f.producto }}
-                  <br /><small [class.text-warning]="f.proveedor_id === null" [class.text-muted]="f.proveedor_id !== null">{{ f.proveedor_id === null ? 'Sin proveedor' : (f.proveedor || 'Proveedor ' + f.proveedor_id) }}</small>
+                  <br /><small [class.text-warning]="f.proveedor_id === null" [class.text-muted]="f.proveedor_id !== null">{{ f.proveedor_id === null ? (f.con_alternativas ? 'Sin preferido: elegir al generar' : 'Sin proveedor') : (f.proveedor || 'Proveedor ' + f.proveedor_id) }}</small>
                 </span>
                 <strong>{{ f.cantidad_a_comprar | number:'1.0-0':'es-CL' }}</strong>
               </div>

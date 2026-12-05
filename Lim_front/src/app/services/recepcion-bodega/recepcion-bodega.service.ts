@@ -34,7 +34,7 @@ export class RecepcionBodegaService {
   }
 
   //GENERAR OC BORRADOR DESDE LA LISTA DE COMPRA (RF-BOD-03)
-  // asignaciones: { producto_id: proveedor_id } SOLO PARA LOS QUE NO VAN CON SU PREFERIDO (RF-BOD-08)
+  // asignaciones: { producto_id: proveedor_id } elegido en el diálogo; vacío = todos al preferido (RF-BOD-08)
   generarOrdenes(asignaciones: { [productoId: number]: number } = {}): Observable<RespuestaBodega<ResultadoGenerarOrdenes>> {
     return this.http.post<RespuestaBodega<ResultadoGenerarOrdenes>>(this.url_bodega + '/ordenes-compra/desde-lista', { asignaciones: asignaciones },
       { headers: this.obtenerCabeceras() });

@@ -502,7 +502,8 @@ describe('proveedor elegido en la lista de compra (RF-BOD-08)', () => {
   it('asignar un proveedor que el producto ya no tiene -> PRODUCTO_SIN_PROVEEDOR 409 sin crear órdenes', async () => {
     preparar(900, null);
     await expect(generar({ 1: 8 })).rejects.toMatchObject({
-      code: 'PRODUCTO_SIN_PROVEEDOR', httpStatus: 409, details: { productos: [{ id: 1, nombre: 'A' }] }
+      code: 'PRODUCTO_SIN_PROVEEDOR', httpStatus: 409, details: { productos: [{ id: 1, nombre: 'A' }] },
+      message: 'hay productos que ya no tienen el proveedor elegido: A'
     });
     expect(Orden_compra.create).not.toHaveBeenCalled();
   });

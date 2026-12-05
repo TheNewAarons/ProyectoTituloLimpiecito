@@ -67,7 +67,7 @@ async function guardarRelacion(fila, productoId, proveedorId, cambios, transacti
 async function conservarPreferido(producto, transaction) {
   if (!producto.proveedor_id) return;
   const fila = await buscarRelacion(producto.id, producto.proveedor_id, transaction);
-  if (!fila) await guardarRelacion(null, producto.id, producto.proveedor_id, { activo: 1 }, transaction);
+  if (!fila || fila.activo !== 1) await guardarRelacion(fila, producto.id, producto.proveedor_id, { activo: 1 }, transaction);
 }
 
 /**
