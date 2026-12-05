@@ -109,6 +109,7 @@ export interface FormatoEntrega {
   numero: number;
   estado: string;
   vista_previa: boolean;
+  despacho?: boolean; // RF-BOD-13: lo que salió de bodega (aún sin cargo, o confirmado con diferencias)
   fecha_entrega: string;
   centro_costo: { id: number, numero_cc: number, cliente: string };
   solicitante: { tipo: string, id: number, nombre: string };

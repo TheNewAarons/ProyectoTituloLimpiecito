@@ -28,6 +28,7 @@
                 </div>
                 <div class="col-12 col-md-6">
                   <p><strong>Creada:</strong> {{ solicitud.created_at | date:'dd/MM/yyyy HH:mm' }}</p>
+                  <p *ngIf="solicitud.despachada_at"><strong>Despachada:</strong> {{ solicitud.despachada_at | date:'dd/MM/yyyy HH:mm' }}</p>
                   <p *ngIf="solicitud.entregada_at"><strong>Entregada:</strong> {{ solicitud.entregada_at | date:'dd/MM/yyyy HH:mm' }}</p>
                   <p *ngIf="solicitud.anulada_at"><strong>Anulada:</strong> {{ solicitud.anulada_at | date:'dd/MM/yyyy HH:mm' }}</p>
                   <p *ngIf="solicitud.observacion"><strong>Observación:</strong> {{ solicitud.observacion }}</p>
@@ -63,6 +64,32 @@
                 </table>
               </div>
               <small class="text-muted">"Descontado" y "A Comprar" los completa el cruce con stock (RF-BOD-02).</small>
+              <div class="mt-3" *ngIf="solicitud.incidencias?.length">
+                <h5>Diferencias en la entrega</h5>
+                <div class="table-responsive">
+                  <table class="table tabla-compacta">
+                    <thead>
+                      <tr>
+                        <th class="text-left">Producto</th>
+                        <th class="text-left">Tipo</th>
+                        <th class="text-right">Cantidad</th>
+                        <th class="text-left">Motivo</th>
+                        <th class="text-left">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let i of solicitud.incidencias">
+                        <td class="text-left">{{ i.producto || ('Producto ' + i.producto_id) }}</td>
+                        <td class="text-left">{{ tipoIncidencia[i.tipo] }}</td>
+                        <td class="text-right">{{ i.cantidad | number:'1.0-0' }}</td>
+                        <td class="text-left">{{ i.motivo }}</td>
+                        <td class="text-left">{{ estadoIncidencia[i.estado] }}<small class="d-block text-muted" *ngIf="i.resolucion_motivo">{{ i.resolucion_motivo }}</small></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <app-confirmar-recepcion *ngIf="acciones.puede_confirmar" [solicitud]="solicitud" (confirmada)="cargar()"></app-confirmar-recepcion>
               <app-entrega-solicitud [solicitud]="solicitud" (entregada)="cargar()"></app-entrega-solicitud>
             </div>
           </div>

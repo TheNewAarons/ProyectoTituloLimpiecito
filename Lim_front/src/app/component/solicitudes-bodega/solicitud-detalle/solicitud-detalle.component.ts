@@ -6,7 +6,7 @@ import swal from 'sweetalert2';
 import { SolicitudBodegaService } from '../../../services/solicitud-bodega/solicitud-bodega.service';
 import { AlertasService } from '../../../services/alertas/alertas.service';
 import { LoginService } from '../../../services/login/login.service';
-import { SolicitudBodega, AccionesSolicitud, BADGE_ESTADO, RespuestaBodega, ItemSolicitud, CategoriaProducto, SECCIONES_CATEGORIA } from '../../../model/solicitud-bodega';
+import { SolicitudBodega, AccionesSolicitud, BADGE_ESTADO, RespuestaBodega, ItemSolicitud, CategoriaProducto, SECCIONES_CATEGORIA, ETIQUETA_TIPO_INCIDENCIA, ETIQUETA_ESTADO_INCIDENCIA } from '../../../model/solicitud-bodega';
 import { mostrarErrorBodega } from '../solicitudes-bodega.errores';
 
 // RF-BOD-01: detalle con ítems; aprobación y anulación según meta.acciones (lo decide el backend)
@@ -19,6 +19,8 @@ export class SolicitudDetalleComponent implements OnInit {
   solicitud: SolicitudBodega = null;
   acciones: AccionesSolicitud = { puede_anular: false, puede_aprobar: false };
   badge = BADGE_ESTADO;
+  readonly tipoIncidencia = ETIQUETA_TIPO_INCIDENCIA;
+  readonly estadoIncidencia = ETIQUETA_ESTADO_INCIDENCIA;
   readonly secciones = SECCIONES_CATEGORIA;
   loading = false;
   enviando = false;

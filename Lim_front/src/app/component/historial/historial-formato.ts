@@ -110,7 +110,7 @@ const CAMPOS: { [entidad: string]: { [campo: string]: Campo } } = {
     precio_total: { etiqueta: 'Total', tipo: 'monto' }
   },
   solicitudes_bodega: {
-    estado: { etiqueta: 'Estado', valores: { PENDIENTE: 'Por aprobar', PARCIAL: 'En proceso', LISTA_ENTREGA: 'Lista para entrega', ENTREGADA: 'Entregada', ANULADA: 'Anulada' } },
+    estado: { etiqueta: 'Estado', valores: { PENDIENTE: 'Por aprobar', PARCIAL: 'En proceso', LISTA_ENTREGA: 'Lista para entrega', EN_TRANSITO: 'En tránsito', ENTREGADA: 'Entregada', ANULADA: 'Anulada' } },
     observacion: { etiqueta: 'Observación' }
   },
   cajas: {

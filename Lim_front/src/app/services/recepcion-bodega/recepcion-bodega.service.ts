@@ -3,7 +3,7 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LoginService } from '../login/login.service';
-import { RespuestaBodega, SolicitudBodega } from '../../model/solicitud-bodega';
+import { RespuestaBodega, SolicitudBodega, LineaConfirmacion } from '../../model/solicitud-bodega';
 import {
   OrdenResumen, OrdenRecepcion, ResultadoRecepcion, DocumentoRecepcion, FormatoEntrega, MovimientoBodega, KardexProducto,
   ConteoResumen, ConteoDetalle, ResultadoAprobacionConteo, Proveedor, DatosProveedor, ResultadoGenerarOrdenes,
@@ -90,9 +90,15 @@ export class RecepcionBodegaService {
     return this.http.post<RespuestaBodega<ResultadoRecepcion>>(this.url_bodega + '/ordenes-compra/' + id + '/recepcion', body, { headers: this.obtenerCabeceras() });
   }
 
-  //ENTREGAR SOLICITUD (NO MUEVE STOCK; REGISTRA CONSUMO EN EL CENTRO DE COSTO)
+  //ENTREGAR SOLICITUD (NO MUEVE STOCK; QUEDA EN TRANSITO, SIN CARGO AL CENTRO DE COSTO)
   entregar(id: number): Observable<RespuestaBodega<SolicitudBodega>> {
     return this.http.post<RespuestaBodega<SolicitudBodega>>(this.url_bodega + '/solicitudes/' + id + '/entregar', {}, { headers: this.obtenerCabeceras() });
+  }
+
+  //CONFIRMAR RECEPCION (RF-BOD-13). items null = LLEGO TODO
+  confirmarRecepcion(id: number, items: LineaConfirmacion[] | null): Observable<RespuestaBodega<SolicitudBodega>> {
+    return this.http.post<RespuestaBodega<SolicitudBodega>>(this.url_bodega + '/solicitudes/' + id + '/confirmar-recepcion',
+      items ? { items: items } : {}, { headers: this.obtenerCabeceras() });
   }
 
   //DATOS DEL FORMATO DE ENTREGA IMPRIMIBLE
