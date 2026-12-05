@@ -8,7 +8,7 @@ import { LoginService } from '../../../services/login/login.service';
 import { SolicitudBodega, FILTROS_ESTADO, BADGE_ESTADO } from '../../../model/solicitud-bodega';
 import { mostrarErrorBodega } from '../solicitudes-bodega.errores';
 
-// RF-BOD-01: listado de solicitudes (Admin / Operaciones) con filtro por estado y paginación del servidor
+// RF-BOD-01: listado de solicitudes (el Supervisor solo las suyas) con filtro por estado y paginación del servidor
 @Component({
   selector: 'app-solicitudes-lista',
   templateUrl: './solicitudes-lista.component.html',
@@ -23,6 +23,7 @@ export class SolicitudesListaComponent implements OnInit {
   pageSize = 20;
   total = 0;
   loading = false;
+  esSupervisor = false;
 
   constructor(
     private solicitudService: SolicitudBodegaService,
@@ -32,13 +33,17 @@ export class SolicitudesListaComponent implements OnInit {
   ) {}
 
   ngOnInit() {
+    this.esSupervisor = this.loginService.esSupervisor();
     this.cargar();
   }
 
   //CARGAR PAGINA ACTUAL CON EL FILTRO ELEGIDO
   cargar() {
     this.loading = true;
-    this.solicitudService.listar(this.estado, this.page, this.pageSize).subscribe(
+    const consulta = this.esSupervisor
+      ? this.solicitudService.listarMias(this.estado, this.page, this.pageSize)
+      : this.solicitudService.listar(this.estado, this.page, this.pageSize);
+    consulta.subscribe(
       (r) => {
         this.solicitudes = r.data;
         this.total = r.meta.total || 0;

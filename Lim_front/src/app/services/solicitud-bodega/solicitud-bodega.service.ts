@@ -35,9 +35,18 @@ export class SolicitudBodegaService {
 
   //LISTADO (ADMIN / OPERACIONES). estado acepta varios separados por coma
   listar(estado: string, page: number, limit: number): Observable<RespuestaBodega<SolicitudBodega[]>> {
+    return this.consultarLista('/solicitudes', estado, page, limit);
+  }
+
+  //SOLO LAS CREADAS POR QUIEN CONSULTA (SUPERVISOR)
+  listarMias(estado: string, page: number, limit: number): Observable<RespuestaBodega<SolicitudBodega[]>> {
+    return this.consultarLista('/solicitudes/mias', estado, page, limit);
+  }
+
+  private consultarLista(ruta: string, estado: string, page: number, limit: number): Observable<RespuestaBodega<SolicitudBodega[]>> {
     let params = new HttpParams().set('page', String(page)).set('limit', String(limit));
     if (estado) { params = params.set('estado', estado); }
-    return this.http.get<RespuestaBodega<SolicitudBodega[]>>(this.url_bodega + '/solicitudes', { headers: this.obtenerCabeceras(), params: params });
+    return this.http.get<RespuestaBodega<SolicitudBodega[]>>(this.url_bodega + ruta, { headers: this.obtenerCabeceras(), params: params });
   }
 
   //DETALLE CON ITEMS Y ACCIONES PERMITIDAS (meta.acciones)

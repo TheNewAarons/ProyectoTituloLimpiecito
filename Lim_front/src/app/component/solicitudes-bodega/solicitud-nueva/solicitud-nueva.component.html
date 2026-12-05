@@ -17,7 +17,9 @@
                       <mat-option *ngFor="let c of centros" [value]="c.id">{{ etiquetaCentro(c) }}</mat-option>
                     </mat-select>
                   </mat-form-field>
-                  <small class="text-danger" *ngIf="centros.length === 0">No hay centros de costo abiertos disponibles.</small>
+                  <small class="text-danger" *ngIf="centros.length === 0">
+                    {{ esSupervisor ? 'No tienes centros de costo asignados. Pide a un administrador que te los asigne en Gestión → Usuarios.' : 'No hay centros de costo abiertos disponibles.' }}
+                  </small>
                 </div>
               </div>
 

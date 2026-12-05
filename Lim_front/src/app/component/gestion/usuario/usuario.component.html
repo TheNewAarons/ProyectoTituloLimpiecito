@@ -98,6 +98,19 @@
                         <td class="td-actions text-right">
                           <app-historial [compacto]="true" entidad="usuarios" [entidadId]="usuario.id" [titulo]="'Usuario ' + usuario.nombre + ' ' + usuario.apellido"></app-historial>
                           <button
+                            *ngIf="usuarioLog.role.nombre === 'Administrador' && usuario.role?.nombre === 'Supervisor'"
+                            mat-raised-button
+                            type="button"
+                            title="Centros Asignados"
+                            aria-label="Centros Asignados"
+                            class="btn btn-info btn-round"
+                            data-toggle="modal"
+                            data-target="#centrosModal"
+                            (click)="abrirCentros(usuario)"
+                          >
+                            <i class="material-icons">view_cozy</i>
+                          </button>
+                          <button
                             *ngIf="usuarioLog.role.id < usuario.role?.id"
                             mat-raised-button
                             type="button"
@@ -546,3 +559,51 @@
   </div>
 </div>
 <!-- FIN modal EDITAR PASSWORD-->
+
+<!-- modal CENTROS ASIGNADOS (D-204) -->
+<div class="modal fade" id="centrosModal" tabindex="-1" role="dialog" aria-labelledby="centrosModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-notice">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="centrosModalLabel">Centros de {{ supervisor?.nombre }} {{ supervisor?.apellido }}</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+          <i class="material-icons">close</i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="d-flex align-items-center">
+          <app-buscador-simple class="flex-grow-1" placeholder="Buscar Centro Abierto" nombre="centroSupervisor"
+            [opciones]="centrosDisponibles" campoTexto="etiqueta" [valor]="centroElegido"
+            (cambio)="centroElegido = $event"></app-buscador-simple>
+          <button mat-raised-button type="button" class="btn btn-warning btn-sm ml-2" aria-label="Agregar Centro"
+            [disabled]="!centroElegido" (click)="agregarCentro()">
+            <i class="material-icons">add</i>
+          </button>
+        </div>
+        <p class="text-muted" *ngIf="!centrosListos">Cargando...</p>
+        <p class="text-muted" *ngIf="centrosListos && centrosSupervisor.length === 0">Sin centros asignados.</p>
+        <div class="table-responsive" *ngIf="centrosSupervisor.length > 0">
+          <table class="table">
+            <tbody>
+              <tr *ngFor="let centro of centrosSupervisor">
+                <td>
+                  CC {{ centro.numero_cc }}<span *ngIf="centro.cliente"> · {{ centro.cliente }}</span>
+                  <small class="text-muted" *ngIf="!centro.abierto"> (Cerrado)</small>
+                </td>
+                <td class="text-right">
+                  <button type="button" class="btn btn-link btn-sm" (click)="quitarCentro(centro)">Quitar</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-center">
+        <button type="button" class="btn btn-info btn-round" [disabled]="!centrosListos || guardandoCentros" (click)="guardarCentros()">
+          Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- FIN modal CENTROS ASIGNADOS -->

@@ -48,6 +48,7 @@ jest.mock('../../../modelos/sistema_bodega/Solicitud_item', () => ({}));
 jest.mock('../../../modelos/sistema_base/Producto', () => ({}));
 jest.mock('../../../modelos/sistema_base/Centro_costo', () => ({}));
 jest.mock('../../../modelos/sistema_base/Centro_costo_trabajadore', () => ({}));
+jest.mock('../../../modelos/sistema_base/Usuario_centro_costo', () => ({ findAll: jest.fn(async () => []) }));
 jest.mock('../../../modelos/sistema_base/Cliente', () => ({ findAll: jest.fn(async () => []) }));
 jest.mock('../../../modelos/sistema_base/Trabajadore', () => ({ findAll: jest.fn(async () => [{ id: 7, nombre: 'Sup', apellido: 'Uno' }]) }));
 jest.mock('../../../modelos/sistema_base/Usuario', () => ({ findAll: jest.fn(async () => [{ id: 7, nombre: 'Admin', apellido: 'Siete' }]) }));
@@ -248,5 +249,31 @@ describe('aprobar', () => {
 describe('sin cambio de estado manual en RF-BOD-01', () => {
   it('el servicio no expone cambiarEstado', () => {
     expect(servicio.cambiarEstado).toBeUndefined();
+  });
+});
+
+// D-204: usuario intranet con rol Supervisor; sus centros salen del trabajador con el mismo correo.
+describe('usuario con rol Supervisor', () => {
+  const USUARIO_SUP = { id: 110, contexto: 'usuarios', es_supervisor: true };
+  const UsuarioCentro = require('../../../modelos/sistema_base/Usuario_centro_costo');
+  const asignar = (ids) => UsuarioCentro.findAll.mockImplementation(async (o) => (o.where.usuario_id === 110 ? ids.map((id) => ({ centro_costo_id: id })) : []));
+
+  it('pide solo para sus centros, guarda usuario_id y no ve el cruce de stock', async () => {
+    asignar([10]);
+    const s = await servicio.crear(entrada(), USUARIO_SUP, '::1');
+    expect(mem.solicitudes[0]).toMatchObject({ usuario_id: 110, trabajador_id: null });
+    expect(s.items[0]).not.toHaveProperty('cantidad_asignada');
+    await expect(servicio.crear(entrada({ centro_costo_id: 11 }), USUARIO_SUP)).rejects.toMatchObject({ code: 'CENTRO_NO_PERMITIDO' });
+  });
+
+  it('sin asignación no tiene centros', async () => {
+    asignar([]);
+    expect(await servicio.listarCentrosPermitidos(USUARIO_SUP)).toEqual([]);
+    await expect(servicio.crear(entrada(), USUARIO_SUP)).rejects.toMatchObject({ code: 'CENTRO_NO_PERMITIDO' });
+  });
+
+  it('no ve solicitudes ajenas', async () => {
+    const ajena = await servicio.crear(entrada(), ADMIN);
+    await expect(servicio.obtener(ajena.id, USUARIO_SUP)).rejects.toMatchObject({ code: 'SOLICITUD_NO_EXISTE' });
   });
 });

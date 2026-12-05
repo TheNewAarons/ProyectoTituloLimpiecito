@@ -38,6 +38,7 @@ import { DialogSectorEditarNombreComponent } from './shared/dialog-sector-editar
 import { DialogAreaEditarNombreComponent } from './shared/dialog-area-editar-nombre/dialog-area-editar-nombre.component';
 import { DialogTareaEditarNombreComponent } from './shared/dialog-tarea-editar-nombre/dialog-tarea-editar-nombre.component';
 import { PaginacionModule } from '../paginacion/paginacion';
+import { BuscadorSimpleModule } from '../buscador-simple/buscador-simple';
 
 @NgModule({
   imports: [
@@ -45,6 +46,7 @@ import { PaginacionModule } from '../paginacion/paginacion';
     PaginacionModule, // AUT-024: tablas paginadas
     FechaRangoModule, // AUT-026: límites de fechas del cliente
     HistorialModule,
+    BuscadorSimpleModule,
     RouterModule.forChild(GestionRoutes),
     NgbModule,
     FormsModule,

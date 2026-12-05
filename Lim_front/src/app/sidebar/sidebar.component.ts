@@ -63,7 +63,7 @@ export const ROUTES: RouteInfo[] = [
     title: 'Centro Costos',
     type: 'link',
     icontype: 'view_cozy',
-    excluir: [ARCHIVO, LVL_APP]
+    excluir: [ARCHIVO, LVL_APP, SUP]
   },
   {
     path: '/bodega',
@@ -74,8 +74,8 @@ export const ROUTES: RouteInfo[] = [
     excluir: [ARCHIVO, LVL_APP],
     children: [
       { path: 'inicio', title: 'Inicio Bodega', ab: 'IB', roles: ADMIN_OPS }, // RF-BOD-05: entrada del módulo
-      { path: 'producto', title: 'Productos / EPP', ab: 'P' },
-      { path: 'solicitudes', title: 'Solicitudes', ab: 'So', roles: ADMIN_OPS }, // RF-BOD-01
+      { path: 'producto', title: 'Productos / EPP', ab: 'P', excluir: [SUP] },
+      { path: 'solicitudes', title: 'Solicitudes', ab: 'So', roles: [...ADMIN_OPS, SUP] }, // RF-BOD-01
       { path: 'ordenes-compra', title: 'Órdenes De Compra', ab: 'OC', roles: ADMIN_OPS }, // RF-BOD-04
       { path: 'proveedores', title: 'Proveedores', ab: 'Pv', roles: ADMIN_OPS }, // RF-BOD-03
       { path: 'informe-compra', title: 'Informe De Compra', ab: 'IC', roles: ADMIN_OPS }, // RF-BOD-03 (temporal)
@@ -211,12 +211,13 @@ function cubreUrl(url: string, path: string): boolean {
   return ruta === path || ruta.indexOf(path + '/') === 0;
 }
 
-// Pantallas fuera del menú con montos (liquidaciones, PDFs con precios, ficha de trabajador) que el Supervisor no abre.
-const SUP_URLS_EXTRA = ['/trabajador', '/liquidacion', '/centro_costos/vista_previa', '/lista_insumo/vista_previa'];
+// Pantallas que el Supervisor no abre y que `excluir` de primer nivel no cubre (montos, stock, formato de entrega).
+const SUP_URLS_EXTRA = ['/trabajador', '/liquidacion', '/lista_insumo/vista_previa', '/bodega/producto', '/bodega/productos', '/bodega/crear-stock'];
+const SUP_FORMATO_ENTREGA = /^\/bodega\/solicitudes\/\d+\/formato/;
 
 // true si el rol está en `excluir` del ítem que cubre la URL (o en las URLs extra del Supervisor).
 export function excluidoDeUrl(url: string, rol: string): boolean {
-  if (rol === SUP && SUP_URLS_EXTRA.some((path) => cubreUrl(url, path))) {
+  if (rol === SUP && (SUP_URLS_EXTRA.some((path) => cubreUrl(url, path)) || SUP_FORMATO_ENTREGA.test(url))) {
     return true;
   }
   return ROUTES.some((item) => !!item.excluir && item.excluir.indexOf(rol) !== -1 && cubreUrl(url, item.path));

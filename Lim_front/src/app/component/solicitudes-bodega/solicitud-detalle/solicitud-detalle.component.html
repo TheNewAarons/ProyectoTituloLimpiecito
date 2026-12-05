@@ -12,7 +12,7 @@
               Volver
             </button>
             <!-- Revisión de requerimientos: desde el detalle también se vuelve al panel de bodega -->
-            <button mat-raised-button type="button" matTooltip="Volver al Inicio Bodega" class="btn btn-rose btn-sm" routerLink="/bodega/inicio">
+            <button *ngIf="!esSupervisor" mat-raised-button type="button" matTooltip="Volver al Inicio Bodega" class="btn btn-rose btn-sm" routerLink="/bodega/inicio">
               <span class="btn-label"><i class="material-icons">dashboard</i></span>
               Inicio Bodega
             </button>
@@ -41,29 +41,29 @@
                     <tr>
                       <th class="text-left">Producto</th>
                       <th class="text-right">Pedido</th>
-                      <th class="text-right">Descontado</th>
-                      <th class="text-right">A Comprar</th>
+                      <th class="text-right" *ngIf="!esSupervisor">Descontado</th>
+                      <th class="text-right" *ngIf="!esSupervisor">A Comprar</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr *ngIf="!solicitud.items || solicitud.items.length === 0">
-                      <td colspan="4" class="text-center">Sin registros</td>
+                      <td [attr.colspan]="esSupervisor ? 2 : 4" class="text-center">Sin registros</td>
                     </tr>
                     <ng-container *ngFor="let s of secciones">
                       <tr *ngIf="itemsDe(s.valor).length > 0">
-                        <th colspan="4" class="text-left">{{ s.nombre }}</th>
+                        <th [attr.colspan]="esSupervisor ? 2 : 4" class="text-left">{{ s.nombre }}</th>
                       </tr>
                       <tr *ngFor="let item of itemsDe(s.valor)">
                         <td class="text-left">{{ item.producto || ('Producto ' + item.producto_id) }}</td>
                         <td class="text-right">{{ item.cantidad_pedida | number:'1.0-0' }}</td>
-                        <td class="text-right">{{ item.cantidad_asignada | number:'1.0-0' }}</td>
-                        <td class="text-right">{{ item.cantidad_faltante === null ? 'Sin cruzar' : (item.cantidad_faltante | number:'1.0-0') }}</td>
+                        <td class="text-right" *ngIf="!esSupervisor">{{ item.cantidad_asignada | number:'1.0-0' }}</td>
+                        <td class="text-right" *ngIf="!esSupervisor">{{ item.cantidad_faltante === null ? 'Sin cruzar' : (item.cantidad_faltante | number:'1.0-0') }}</td>
                       </tr>
                     </ng-container>
                   </tbody>
                 </table>
               </div>
-              <small class="text-muted">"Descontado" y "A Comprar" los completa el cruce con stock (RF-BOD-02).</small>
+              <small class="text-muted" *ngIf="!esSupervisor">"Descontado" y "A Comprar" los completa el cruce con stock (RF-BOD-02).</small>
               <div class="mt-3" *ngIf="solicitud.incidencias?.length">
                 <h5>Diferencias en la entrega</h5>
                 <div class="table-responsive">

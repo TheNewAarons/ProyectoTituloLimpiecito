@@ -26,6 +26,7 @@ export class SolicitudDetalleComponent implements OnInit {
   readonly secciones = SECCIONES_CATEGORIA;
   loading = false;
   enviando = false;
+  esSupervisor = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -37,6 +38,7 @@ export class SolicitudDetalleComponent implements OnInit {
   ) {}
 
   ngOnInit() {
+    this.esSupervisor = this.loginService.esSupervisor();
     this.cargar();
   }
 

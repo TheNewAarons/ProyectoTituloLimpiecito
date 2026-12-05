@@ -36,9 +36,9 @@ export class DashboardComponent implements OnInit {
   ){}
 
   public ngOnInit() {
-    const usuario = this.loginService.obtenerDatosUsuario();
-    this.esSupervisor = !!(usuario && usuario.role && usuario.role.nombre === 'Supervisor');
-    this.obtenerCajaActiva();
+    this.esSupervisor = this.loginService.esSupervisor();
+    // El Supervisor tiene su propio Inicio (solicitudes): no se consultan caja ni centros.
+    if (!this.esSupervisor) { this.obtenerCajaActiva(); }
    }
 
   //OBTENER DATOS ( EGRESOS Y CENTROS COSTOS CAJA ACTUAL)

@@ -5,6 +5,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MaterialModule } from '../app.module';
 
 import { DashboardComponent } from './dashboard.component';
+import { InicioSupervisorComponent } from './inicio-supervisor.component';
 import { DashboardRoutes } from './dashboard.routing';
 
 @NgModule({
@@ -14,7 +15,7 @@ import { DashboardRoutes } from './dashboard.routing';
         FormsModule,
         MaterialModule
     ],
-    declarations: [DashboardComponent]
+    declarations: [DashboardComponent, InicioSupervisorComponent]
 })
 
 export class DashboardModule {}

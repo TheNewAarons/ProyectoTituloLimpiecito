@@ -53,6 +53,11 @@ export interface CentroPermitido {
   cliente: string;
 }
 
+// D-204: centro asignado a un usuario Supervisor.
+export interface CentroAsignado extends CentroPermitido {
+  abierto: boolean;
+}
+
 export interface ItemSolicitud {
   id: number;
   producto_id: number;

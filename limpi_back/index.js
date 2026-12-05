@@ -349,6 +349,9 @@ app.use(process.env.PREFIJO + '/api/v1/reservas', autenticar, requerirRol.apply(
 // Reabrir centro de costo cerrado por error (motivo + auditoría REAPERTURA), SOLO bajo /api/v1.
 app.use(process.env.PREFIJO + '/api/v1/centros-costo', require('./api/v1/centros-costo/routes'));
 
+// RF-BOD-01: centros de costo de los usuarios Supervisor (solo Admin, dentro del router).
+app.use(process.env.PREFIJO + '/api/v1/usuarios', require('./api/v1/usuarios/routes'));
+
 // RNF-SEC-02: consulta de auditoría (solo lectura, solo Admin).
 const AuditoriaV1 = require('./api/v1/auditoria/routes');
 app.use(process.env.PREFIJO + '/api/v1/auditoria', autenticar, requerirRol.apply(null, ROL_ADMIN_NOMBRES), AuditoriaV1);

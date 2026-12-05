@@ -29,15 +29,15 @@ Rama `feature/RF-BOD-01-solicitudes-bodega-bastian` (desde `develop` en `fcd5b92
 2. `cd Lim_front`, `NODE_OPTIONS=--openssl-legacy-provider npx ng serve`, entrar como Administrador.
 3. Datos mínimos desde las pantallas existentes: caja del mes, cliente, centro de costo abierto y algún producto.
 4. Menú **Bodega → Solicitudes**: crear, listar, filtrar por estado ("En proceso" = `PARCIAL` + `LISTA_ENTREGA`), ver detalle, aprobar (Admin/Operaciones) y anular.
-5. Supervisor (sin pantalla aún): crear trabajador, darle acceso laboral tipo "Trabajador y Supervisor" en *Colaborador → Trabajadores → Ver → Acciones*, asignarlo al centro de costo, y desde la consola del navegador hacer `POST /web-limpiecito/acces_laboral/login` con `{ credenciales: { correo, password } }` y usar el `token` contra `/api/v1/bodega`. **Ese acceso no sirve en el login de Lim_front** (que valida contra `usuarios`).
+5. Supervisor en el ERP (usuario con rol `Supervisor`): un Admin le asigna sus centros en **Gestión → Usuarios → Centros Asignados**. Al entrar ve su Inicio (nueva solicitud, por confirmar, últimas) y **Bodega → Solicitudes**.
+6. Supervisor desde la app de trabajadores: acceso laboral tipo "Trabajador y Supervisor" y `POST /web-limpiecito/acces_laboral/login`. Ese token **no sirve en el login de Lim_front**.
 
-### ❓ Decisión abierta: ¿quién es "el supervisor"?
-La spec (§2.2, RF-BOD-01 regla 1) dice que el supervisor entra con su usuario de trabajador; así quedó implementado (`accesos_laborales`, `tipo = 1`). Pero en *Gestión → Usuarios* también se crean usuarios con rol. Hay que confirmar:
-1. ¿El supervisor inicia sesión en **Lim_front como usuario con rol "Supervisor"** o en **la app de trabajadores con acceso laboral**?
-2. Si es usuario con rol: ¿cómo se sabe qué centros de costo tiene a cargo? Hoy los centros se asignan a **trabajadores** (`centro_costo_trabajadores`); un usuario no tiene relación con centros (opciones: ver todos los abiertos, tabla nueva usuario–centro, o vincular usuario con su ficha de trabajador).
-3. Nombres exactos en `roles` de producción para Supervisor y Subjefe de Operaciones (en local sólo existe `Administrador`).
+### Quién es "el supervisor" (D-204)
+Ambos: el trabajador con acceso laboral (`trabajador_id`) y el usuario ERP con rol `Supervisor` (`usuario_id`). Los dos ven solo lo suyo, sin stock ni precios, y piden solo para sus centros. Trabajador: sus centros salen de `centro_costo_trabajadores`. Usuario ERP: de `usuario_centros_costo`; sin asignación no puede pedir.
 
-Impacto: el **esquema no cambia** en ninguno de los dos casos (`trabajador_id` y `usuario_id` son NULL-ables). Si es usuario con rol, cambian `middleware/auth-bodega.js` (supervisor por rol), `listarCentrosPermitidos` y la vista (una pantalla "Mis solicitudes" para ese rol); serían commits nuevos encima, sin reescribir los actuales.
+Admin: `GET` / `PUT /web-limpiecito/api/v1/usuarios/:id/centros-costo` (`{ "centro_costo_ids": [] }` reemplaza la lista; solo usuarios Supervisor; lo agregado debe estar abierto).
+
+Despliegue: migrar antes de subir el código y asignar los centros a cada supervisor.
 
 ## Endpoints (`/web-limpiecito/api/v1/bodega`)
 
