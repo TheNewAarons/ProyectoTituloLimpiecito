@@ -40,6 +40,7 @@ export class OrdenesCompraListaComponent implements OnInit {
   ) {}
 
   ngOnInit() {
+    this.estado = ''; // Abre en "Todas" (la más reciente primero, por id DESC en el backend) para que la OC recién creada se vea
     this.cargar();
   }
 
