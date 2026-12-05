@@ -98,6 +98,7 @@ function permitir(opciones) {
 module.exports = {
   autenticarBodega: autenticarBodega,
   permitir: permitir,
+  esRolSupervisor: esRolSupervisor,
   CONTEXTO_SUPERVISOR: CONTEXTO_SUPERVISOR,
   CONTEXTO_USUARIO: CONTEXTO_USUARIO
 };
