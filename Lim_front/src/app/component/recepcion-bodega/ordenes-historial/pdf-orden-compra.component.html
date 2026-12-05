@@ -1,0 +1,69 @@
+<button mat-raised-button type="button" matTooltip="Descargar esta orden de compra en PDF" class="btn btn-info btn-sm" (click)="descargar()" [disabled]="!ordenId || generando">
+  <span class="btn-label"><i class="material-icons">picture_as_pdf</i></span>
+  Descargar PDF
+</button>
+
+<!-- Documento: se dibuja fuera de pantalla solo mientras se genera el PDF. -->
+<div class="pdf-fuera" *ngIf="doc">
+  <div class="pdf-oc" [id]="'pdf-orden-' + ordenId">
+    <div class="encabezado">
+      <img src="./assets/img/logotipo-limpiecito.png" alt="Aseo Limpiecito" />
+      <div class="emision">Emitido el {{ emision }}</div>
+    </div>
+    <div class="franja"></div>
+    <div class="banda">
+      <span class="titulo">Orden de compra</span>
+      <span class="titulo">N° {{ doc.id }}</span>
+    </div>
+    <div class="filtros">
+      <span><b>Fecha:</b> {{ doc.created_at | date:'dd/MM/yyyy' }}</span>
+      <span *ngIf="doc.enviada_at"><b>Enviada:</b> {{ doc.enviada_at | date:'dd/MM/yyyy' }}</span>
+      <span><b>Estado:</b> <span class="estado {{ doc.estado }}">{{ etiqueta[doc.estado] }}</span></span>
+    </div>
+
+    <div class="partes pdf-sin-corte">
+      <div class="parte">
+        <div class="rotulo">Emisor</div>
+        <div class="nombre">{{ doc.empresa.nombre }}</div>
+        <div *ngIf="doc.empresa.rut">RUT: {{ doc.empresa.rut }}</div>
+        <div>Arica, Chile</div>
+      </div>
+      <div class="parte verde">
+        <div class="rotulo">Proveedor</div>
+        <div class="nombre">{{ doc.proveedor?.nombre || 'Sin proveedor' }}</div>
+        <div *ngIf="doc.proveedor?.rut">RUT: {{ doc.proveedor.rut }}</div>
+        <div *ngIf="doc.proveedor?.contacto">Contacto: {{ doc.proveedor.contacto }}</div>
+        <div *ngIf="doc.proveedor?.telefono">Teléfono: {{ doc.proveedor.telefono }}</div>
+        <div *ngIf="doc.proveedor?.email">Correo: {{ doc.proveedor.email }}</div>
+      </div>
+    </div>
+
+    <h3>Detalle</h3>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Producto</th><th class="der">Cantidad</th><th class="der">Recibido</th><th class="der">Precio unit.</th><th class="der">Subtotal</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let i of doc.items; let n = index">
+          <td>{{ n + 1 }}</td>
+          <td>{{ i.producto || ('Producto ' + i.producto_id) }}</td>
+          <td class="der">{{ i.cantidad | number:'1.0-0':'es-CL' }}</td>
+          <td class="der">{{ i.cantidad_recibida | number:'1.0-0':'es-CL' }}</td>
+          <td class="der">{{ i.costo_unitario === null ? 'Sin precio' : (i.costo_unitario | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL') }}</td>
+          <td class="der">{{ i.subtotal === null ? '—' : (i.subtotal | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL') }}</td>
+        </tr>
+        <tr class="total">
+          <td colspan="2">Total ({{ doc.items.length }} productos)</td>
+          <td class="der">{{ doc.unidades | number:'1.0-0':'es-CL' }}</td>
+          <td class="der">{{ doc.unidades_recibidas | number:'1.0-0':'es-CL' }}</td>
+          <td></td>
+          <td class="der">{{ doc.monto | currency:'CLP':'symbol-narrow':'1.0-0':'es-CL' }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="aviso" *ngIf="doc.sin_precio">Hay productos sin precio registrado; el total no los incluye.</p>
+    <p class="nota-clp">Montos en pesos chilenos (CLP).</p>
+
+    <div class="pie">Documento generado por el sistema de gestión de Aseo Limpiecito · Arica, Chile</div>
+  </div>
+</div>
