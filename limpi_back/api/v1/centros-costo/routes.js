@@ -58,6 +58,8 @@ async function reabrir(req, res) {
 
 router.post('/:id/reabrir/codigo', autenticar, requerirRol.apply(null, ROL_ADMIN_NOMBRES), asyncHandler(pedirCodigo));
 router.post('/:id/reabrir', autenticar, requerirRol.apply(null, ROL_ADMIN_NOMBRES), asyncHandler(reabrir));
+// AUT-045 (pedido del dueño): corregir una lista de insumos En Espera sin borrarla entera.
+router.patch('/listas-insumo/:id', autenticar, asyncHandler(require('./listas-insumo').editar));
 
 module.exports = router;
 module.exports.reabrir = reabrir;

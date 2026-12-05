@@ -22,11 +22,13 @@ import { NgOptionHighlightModule } from '@ng-select/ng-option-highlight';
 import { LoadingModule } from 'src/app/loading/loading.module';
 import { NuevaListaPdfComponent } from './nueva-lista-pdf/nueva-lista-pdf.component';
 import { PaginacionModule } from '../paginacion/paginacion';
+import { BuscadorSimpleModule } from '../buscador-simple/buscador-simple'; // AUT-045: buscador de productos y trabajadores
 
 @NgModule({
   imports: [
     CommonModule,
     PaginacionModule, // AUT-024: tablas paginadas
+    BuscadorSimpleModule,
     HistorialModule,
     RouterModule.forChild(CentroRoutes),
     FormsModule, ReactiveFormsModule,

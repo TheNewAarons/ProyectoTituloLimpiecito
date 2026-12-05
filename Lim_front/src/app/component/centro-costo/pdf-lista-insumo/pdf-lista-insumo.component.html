@@ -27,8 +27,9 @@
               <label class="col-md-4"><strong>CLIENTE:</strong>{{ centro?.cliente.representante }}</label>
               <label class="col-md-4"><strong>CONTACTO:</strong>{{ centro?.cliente.numero_contacto }}</label>
               <label class="col-md-4"><strong>FECHA:</strong>{{ listaInsumo?.fecha | date: 'dd/MM/yyyy ' }}</label>
-              <label class="col-md-4"><strong>CREA:</strong>{{ listaInsumo?.crea ? listaInsumo.crea.nombre + listaInsumo.crea.apellido : '' }}</label>
-              <label class="col-md-4"><strong>APRUEBA:</strong>{{ listaInsumo?.aprueba ? listaInsumo.aprueba.nombre + listaInsumo.aprueba.apellido : '' }}</label>
+              <!-- AUT-046: nombre y apellido con espacio, sin "null" cuando falta el apellido -->
+              <label class="col-md-4"><strong>CREA:</strong> {{ listaInsumo?.crea ? (listaInsumo.crea.nombre || '') + ' ' + (listaInsumo.crea.apellido || '') : '' }}</label>
+              <label class="col-md-4"><strong>APRUEBA:</strong> {{ listaInsumo?.aprueba ? (listaInsumo.aprueba.nombre || '') + ' ' + (listaInsumo.aprueba.apellido || '') : '' }}</label>
             </div>
             <!-- TABLA DE LISTAS DE INSUMO -->
             <div class="table-responsive">
