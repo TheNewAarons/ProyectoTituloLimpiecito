@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, NgModule, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, NgModule, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -42,8 +42,9 @@ export class AgregarProductoBorradorComponent implements OnChanges {
     private loginService: LoginService
   ) {}
 
-  ngOnChanges(): void {
-    if (!this.ordenId) { return; }
+  // Solo recarga si cambia la orden (no cuando cambia hayCambios al editar una cantidad).
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes.ordenId || !this.ordenId) { return; }
     this.borradorService.obtener(this.ordenId).subscribe(
       (r) => {
         this.proveedorId = r.data.proveedor_id;
