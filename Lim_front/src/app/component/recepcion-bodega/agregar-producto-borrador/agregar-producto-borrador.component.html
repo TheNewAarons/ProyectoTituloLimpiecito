@@ -1,0 +1,33 @@
+<!-- RF-BOD-03 (pedido de Aarón): agregar productos al borrador -->
+<div class="border rounded p-3 mb-3">
+  <h5 class="mb-1"><i class="material-icons align-middle text-info">add_shopping_cart</i> Agregar Producto</h5>
+  <p class="text-muted small mb-2" *ngIf="productos.length > 0">
+    Solo aparecen los productos de este proveedor. Si el producto ya está en la orden, se suma a su cantidad.
+  </p>
+  <p class="text-warning small mb-2" *ngIf="proveedorId && productos.length === 0">
+    Este proveedor no tiene productos asignados. Asígnalos desde Proveedores.
+  </p>
+  <div class="row align-items-start" *ngIf="productos.length > 0">
+    <div class="col-12 col-md-5">
+      <app-buscador-simple placeholder="Producto (escriba para buscar)" nombre="productoAgregar" [opciones]="productos"
+        campoTexto="nombre" campoDetalle="stock" prefijoDetalle="stock " [valor]="producto" (cambio)="elegir($event)"></app-buscador-simple>
+    </div>
+    <div class="col-6 col-md-2">
+      <mat-form-field class="w-100">
+        <input matInput type="number" inputmode="numeric" min="1" step="1" placeholder="Cantidad" name="cantidadAgregar" [(ngModel)]="cantidad">
+      </mat-form-field>
+    </div>
+    <div class="col-6 col-md-3">
+      <mat-form-field class="w-100">
+        <input matInput type="number" inputmode="numeric" min="0" step="1" placeholder="Precio unitario (opcional)" name="costoAgregar" [(ngModel)]="costo">
+      </mat-form-field>
+    </div>
+    <div class="col-12 col-md-2 pt-2">
+      <button mat-raised-button type="button" class="btn btn-warning btn-sm btn-block" matTooltip="Agregar a la orden"
+        [disabled]="!valido || enviando" (click)="agregar()">
+        <span class="btn-label"><i class="material-icons">add</i></span>
+        Agregar
+      </button>
+    </div>
+  </div>
+</div>

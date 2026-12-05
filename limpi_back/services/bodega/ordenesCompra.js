@@ -314,3 +314,6 @@ module.exports = {
   actualizar: actualizar,
   enviar: enviar
 };
+// Pedido de Aarón: agregar productos a un borrador reutiliza la misma validación proveedor-producto.
+module.exports.validarProductosConProveedor = validarProductosConProveedor;
+module.exports.obtenerConDetalle = obtenerConDetalle;
