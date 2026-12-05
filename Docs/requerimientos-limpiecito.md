@@ -42,6 +42,7 @@ Esfuerzo en T-shirt sizing: **S = 1 pt · M = 2 pts · L = 3 pts · XL = 5 pts**
 | RF-BOD-10 | Stock por talla | Bodega | 🟠 Media-Alta | M | Feature nueva (pedido del dueño, 2026-12) | — | BOD-08 | Implementado – sin PR |
 | RF-BOD-11 | Documentos y vencimientos del producto | Bodega | 🟡 Media | M | Feature nueva (pedido del dueño, 2026-12) | — | BOD-09 | Sin empezar |
 | RF-BOD-12 | Entregas de EPP por trabajador | Bodega | 🟠 Media-Alta | M | Feature nueva (pedido del dueño, 2026-12) | — | BOD-09 | Sin empezar |
+| RF-BOD-13 | Merma en entregas a supervisores | Bodega | 🟠 Media-Alta | M | Feature nueva (pedido del dueño, 2026-12) | — | BOD-04 | Parcial – sin PR (falta confirmación en la extranet de supervisores) |
 | QA-01 | Evidencias de pruebas del modelo de bodega (T1–T9) | Bodega | 🔴 Alta | M | Pruebas (retro. Sumativa 2) | — | BOD-06, 04b, 07 | PR #73 – T7 y corridas sobre copia de producción pendientes con TI |
 | INF-01 | Validación de infraestructura con TI | Transversal | 🟠 Media | S | Documentación (retro. Sumativa 2) | — | — | PR #74 – pendiente reunión y firma de TI |
 | DOC-01 | Correcciones al informe (diccionario, DER, BPMN, UML, trazabilidad, valorización) | Transversal | 🟡 Baja | S | Documentación (retro. Sumativa 2) | — | QA-01 | `Docs/informe-bodega-sumativa2.md` – pendiente traspasar al informe |
@@ -539,6 +540,10 @@ Un artículo (`producto_modelos`) agrupa tallas; cada talla es un producto con s
 - [x] El detalle muestra las tallas y permite agregar, cambiar precio, desactivar y editar el artículo (renombra todas).
 - [x] Productos existentes se agrupan conservando id, stock e historial, y se pueden quitar del grupo.
 - [x] Crear, agrupar, editar y quitar: solo Administrador y Operaciones.
+
+### RF-BOD-13 · Merma en entregas a supervisores
+
+"Entregar" deja la solicitud en tránsito hasta que se confirma la recepción; las diferencias las resuelve un administrador y quedan en el historial de merma del producto, junto con la merma de proveedor. Diseño: `Docs/superpowers/specs/2026-12-05-RF-BOD-13-merma-entrega-design.md`.
 
 ---
 
