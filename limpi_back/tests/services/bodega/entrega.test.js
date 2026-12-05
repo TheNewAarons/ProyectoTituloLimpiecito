@@ -21,6 +21,7 @@ jest.mock('../../../modelos/sistema_base/Usuario', () => require('../../helpers/
 jest.mock('../../../modelos/sistema_base/Lista_insumo', () => require('../../helpers/bd-memoria-bodega').modelo('listas'));
 jest.mock('../../../modelos/sistema_base/Linea_insumo', () => require('../../helpers/bd-memoria-bodega').modelo('lineas'));
 jest.mock('../../../modelos/sistema_base/Auditoria', () => require('../../helpers/bd-memoria-bodega').modelo('auditoria'));
+jest.mock('../../../modelos/sistema_bodega/Entrega_incidencia', () => require('../../helpers/bd-memoria-bodega').modelo('incidencias'));
 
 const { reiniciar, tabla } = require('../../helpers/bd-memoria-bodega');
 const entrega = require('../../../services/bodega/entrega');
