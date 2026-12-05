@@ -84,14 +84,24 @@ describe('confirmar recepción', () => {
   });
 
   it('RF-BOD-06: carga al centro el valor con que el kardex sacó lo asignado', async () => {
+    escenario(); // las salidas de kardex existen antes del despacho
     const mov = { tipo: 'SALIDA_SOLICITUD', referencia_tipo: 'solicitudes_bodega', referencia_id: 1 };
     tabla('movimientos').push(
       Object.assign({ id: 10, referencia_linea_id: 1, cantidad: -3, valor_movimiento: -2700 }, mov),
       Object.assign({ id: 11, referencia_linea_id: 1, cantidad: -2, valor_movimiento: -2001 }, mov),
       Object.assign({ id: 12, referencia_linea_id: 2, cantidad: -3, valor_movimiento: null }, mov)
     );
+    await entrega.entregar(1, ADMIN);
     await confirmar(1, null, SUPERVISOR);
     expect(tabla('lineas').map((l) => [l.productoId, l.precio, l.total_linea])).toEqual([[1, 940, 4701], [2, 800, 2400]]);
+  });
+
+  it('cobra el costo del despacho aunque el producto cambie de precio antes de confirmar', async () => {
+    fila('productos', 1).costo_unitario = 5000;
+    fila('productos', 2).precio = 5000;
+    expect((await entrega.formatoEntrega(1, ADMIN)).total).toBe(6900);
+    await confirmar(1, null, SUPERVISOR);
+    expect(tabla('lineas').map((l) => [l.productoId, l.precio, l.total_linea])).toEqual([[1, 900, 4500], [2, 800, 2400]]);
   });
 
   it.each([

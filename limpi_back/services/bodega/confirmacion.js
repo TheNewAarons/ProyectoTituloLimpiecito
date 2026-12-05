@@ -9,7 +9,7 @@ const AppError = require('../../libs/app-error');
 const { auditar } = require('../auditoria');
 const { reintentarTransaccion } = require('../caja/cierre');
 const solicitudes = require('./solicitudes');
-const { lineasConPrecio } = require('./entrega');
+const { lineasDespachadas } = require('./entrega');
 const { repartir, cargarCentro } = require('./consumo');
 const Item = require('../../modelos/sistema_bodega/Solicitud_item');
 const Incidencia = require('../../modelos/sistema_bodega/Entrega_incidencia');
@@ -48,11 +48,11 @@ async function confirmar(id, items, usuario, ip) {
       if (!filas.some((f) => f.id === i.item_id)) throw new AppError('ITEM_NO_EXISTE', 'el item no es de esta solicitud', 400, { item_id: i.item_id });
       declarados[i.item_id] = i;
     });
-    // Mismo orden y filtro que lineasConPrecio: lineas[n] corresponde a enviados[n].
+    // Mismo orden y filtro que lineasDespachadas: lineas[n] corresponde a enviados[n].
     const enviados = filas.filter((f) => Number(f.cantidad_asignada) > 0);
     filas.filter((f) => enviados.indexOf(f) === -1 && declarados[f.id]).forEach((f) => declarar(f, 0, declarados[f.id]));
     const repartos = enviados.map((f) => declarar(f, Number(f.cantidad_asignada), declarados[f.id]));
-    const lineas = await lineasConPrecio(filas, t);
+    const lineas = await lineasDespachadas(s.id, filas, t);
 
     const recibidas = [];
     const incidencias = [];

@@ -69,6 +69,14 @@ async function lineasConPrecio(items, transaction) {
     });
 }
 
+// RF-BOD-13: el costo es el de la salida de bodega. El despacho lo deja en su auditoría y de ahí se lee,
+// para que un cambio de precio posterior no altere lo que se cobra al confirmar.
+async function lineasDespachadas(id, items, transaction) {
+  const registro = await Auditoria.findOne({ where: { entidad: 'solicitudes_bodega', entidad_id: String(id), accion: 'DESPACHO' }, order: [['id', 'DESC']], transaction: transaction });
+  const despues = registro && registro.valores_despues ? (typeof registro.valores_despues === 'string' ? JSON.parse(registro.valores_despues) : registro.valores_despues) : null;
+  return despues && Array.isArray(despues.lineas) ? despues.lineas : lineasConPrecio(items, transaction);
+}
+
 async function listaInsumoId(id, transaction) {
   const solicitud = await Solicitud.findById(id, { attributes: ['id', 'lista_insumo_id'], transaction: transaction });
   return solicitud ? solicitud.lista_insumo_id : null;
@@ -101,10 +109,11 @@ async function entregar(id, usuario, ip) {
 
     const antes = s.get({ plain: true, clone: true });
     const cambios = { estado: E.EN_TRANSITO, despachada_at: new Date(), despachada_por: usuario.id };
+    const lineas = await lineasConPrecio(await Item.findAll({ where: { solicitud_id: s.id }, order: [['id', 'ASC']], transaction: t }), t);
     await s.update(cambios, { transaction: t });
     await auditar({
       transaction: t, usuario: usuario, entidad: 'solicitudes_bodega', entidad_id: s.id, accion: 'DESPACHO',
-      antes: antes, despues: cambios, ip: ip
+      antes: antes, despues: Object.assign({ lineas: lineas }, cambios), ip: ip
     });
   });
   return solicitudes.obtener(id, usuario);
@@ -147,7 +156,8 @@ async function formatoEntrega(id, usuario) {
     entregadoPor = await nombreDe(lista && lista.usuarioCreaId);
   } else {
     // Sin despachar: vista previa. Despachada: lo que salió, aunque después se confirme con diferencias.
-    lineas = await lineasConPrecio(await Item.findAll({ where: { solicitud_id: id }, order: [['id', 'ASC']] }));
+    const filas = await Item.findAll({ where: { solicitud_id: id }, order: [['id', 'ASC']] });
+    lineas = s.despachada_at ? await lineasDespachadas(id, filas) : await lineasConPrecio(filas);
     if (s.despachada_at) {
       const solicitud = await Solicitud.findById(id, { attributes: ['id', 'despachada_por'] });
       entregadoPor = await nombreDe(solicitud && solicitud.despachada_por);
@@ -176,4 +186,4 @@ async function formatoEntrega(id, usuario) {
   };
 }
 
-module.exports = { entregar, formatoEntrega, lineasConPrecio, precioDe, ORIGEN };
+module.exports = { entregar, formatoEntrega, lineasConPrecio, lineasDespachadas, precioDe, ORIGEN };
