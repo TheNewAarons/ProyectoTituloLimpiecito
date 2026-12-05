@@ -492,7 +492,12 @@
                 <tr *ngFor="let detalle of detalles">
                   <td>{{ detalle.nombre }}</td>
                   <td *ngIf="!esSupervisor()">{{ detalle.precio | currency: 'USD':'symbol':'1.0' }}</td>
-                  <td>{{ detalle.cantidad }}</td>
+                  <td>
+                    <!-- AUT-045: la cantidad se corrige directo en la fila (tope = stock disponible) -->
+                    <input #cantFila type="number" class="form-control form-control-sm" style="max-width: 90px" min="1" step="1"
+                      [max]="maxCantidad(detalle)" [value]="detalle.cantidad" title="Máximo {{ maxCantidad(detalle) }}"
+                      (change)="cambiarCantidad(detalle, cantFila)" />
+                  </td>
                   <td *ngIf="!esSupervisor()">{{ detalle.total_linea | currency: 'USD':'symbol':'1.0' }}</td>
                   <td class="td-actions text-right">
                     <button

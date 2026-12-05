@@ -331,6 +331,23 @@ export class VerCentroComponent implements OnInit {
     return Math.max(Number(producto.stock || 0) + (this.cantidadesOriginales[producto.id] || 0) - enLista, 0);
   }
 
+  // Tope de cantidad de una fila del diálogo: lo que ya tiene más lo que aún queda disponible.
+  maxCantidad(detalle): number {
+    const producto = (this.productos || []).find((p) => p.id === detalle.productoId);
+    if (!producto) { return Math.max(Number(detalle.cantidad), this.cantidadesOriginales[detalle.productoId] || 0); }
+    return Number(detalle.cantidad) + this.disponible(producto);
+  }
+
+  // Cambiar la cantidad directo en la fila (entero entre 1 y el tope); recalcula subtotal y total.
+  cambiarCantidad(detalle, input: HTMLInputElement) {
+    const valor = Math.floor(Number(input.value));
+    const max = this.maxCantidad(detalle);
+    detalle.cantidad = Math.min(Math.max(isNaN(valor) ? Number(detalle.cantidad) : valor, 1), max);
+    input.value = String(detalle.cantidad);
+    detalle.total_linea = Number(detalle.precio) * detalle.cantidad;
+    this.total = this.detalles.reduce((s, d) => s + Number(d.total_linea), 0);
+  }
+
   // Abre el diálogo de la lista con sus productos para corregirla (solo listas En Espera).
   editarLista(lista) {
     this.limpiar();
