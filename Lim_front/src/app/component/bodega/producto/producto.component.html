@@ -392,38 +392,104 @@
               <mat-option *ngFor="let p of proveedores" [value]="p.id">{{ p.nombre }}</mat-option>
             </mat-select>
           </mat-form-field>
-          <mat-form-field class="example-full-width">
-            <input
-              matInput
-              placeholder="Stock"
-              [cleave]="cleaveOptions"
-              name="stock1"
-              #stock1="ngModel"
-              [(ngModel)]="productoEdit.stock"
-              type="string"
-              required
-            />
-            <small [hidden]="stock1.valid || (stock1.pristine && !f2.submitted)" class="text-danger">
-              Stock es requerido.
-            </small>
-          </mat-form-field>
-          <mat-form-field class="example-full-width">
-            <input
-              matInput
-              placeholder="Precio"
-              [cleave]="cleaveOptions"
-              name="precio1"
-              #precio1="ngModel"
-              [(ngModel)]="productoEdit.precio"
-              type="string"
-              required
-            />
-            <small [hidden]="precio1.valid || (precio1.pristine && !f2.submitted)" class="text-danger">
-              Precio es requerido.
-            </small>
-          </mat-form-field>
+          <mat-checkbox *ngIf="puedeGestionarTallas && !productoEdit.modelo_id" name="editConTalla" [(ngModel)]="editConTalla">Tiene tallas o tamaños</mat-checkbox>
+          <ng-container *ngIf="!editConTalla">
+            <mat-form-field class="example-full-width">
+              <input
+                matInput
+                placeholder="Stock"
+                [cleave]="cleaveOptions"
+                name="stock1"
+                #stock1="ngModel"
+                [(ngModel)]="productoEdit.stock"
+                type="string"
+                required
+              />
+              <small [hidden]="stock1.valid || (stock1.pristine && !f2.submitted)" class="text-danger">
+                Stock es requerido.
+              </small>
+            </mat-form-field>
+            <mat-form-field class="example-full-width">
+              <input
+                matInput
+                placeholder="Precio"
+                [cleave]="cleaveOptions"
+                name="precio1"
+                #precio1="ngModel"
+                [(ngModel)]="productoEdit.precio"
+                type="string"
+                required
+              />
+              <small [hidden]="precio1.valid || (precio1.pristine && !f2.submitted)" class="text-danger">
+                Precio es requerido.
+              </small>
+            </mat-form-field>
+          </ng-container>
+          <ng-container *ngIf="editConTalla">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Talla</th>
+                    <th>Stock</th>
+                    <th>Precio</th>
+                    <th class="text-right">Quitar</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- La primera fila es el producto que se edita: no se puede quitar -->
+                  <tr>
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Talla" name="editTalla" [(ngModel)]="editTalla" maxlength="30" required type="text" />
+                      </mat-form-field>
+                    </td>
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Stock" [cleave]="cleaveOptions" name="editTallaStock" [(ngModel)]="editStock" required />
+                      </mat-form-field>
+                    </td>
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Precio" [cleave]="cleaveOptions" name="editTallaPrecio" [(ngModel)]="productoEdit.precio" required />
+                      </mat-form-field>
+                    </td>
+                    <td></td>
+                  </tr>
+                  <tr *ngFor="let t of filasEdit; let i = index">
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Talla" name="editTalla{{ t.key }}" [(ngModel)]="t.talla" maxlength="30" required type="text" />
+                      </mat-form-field>
+                    </td>
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Stock" [cleave]="cleaveOptions" name="editTallaStock{{ t.key }}" [(ngModel)]="t.stock" required />
+                      </mat-form-field>
+                    </td>
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Precio" [cleave]="cleaveOptions" name="editTallaPrecio{{ t.key }}" [(ngModel)]="t.precio" required />
+                      </mat-form-field>
+                    </td>
+                    <td class="td-actions text-right">
+                      <button mat-raised-button type="button" title="Quitar talla" class="btn btn-danger btn-round" (click)="filasEdit.splice(i, 1)">
+                        <i class="material-icons">close</i>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p [ngClass]="repartido === editStockTotal ? 'text-success' : 'text-danger'" aria-live="polite">
+              Repartido {{ repartido }} de {{ editStockTotal }} en stock.
+            </p>
+            <button mat-raised-button type="button" class="btn btn-success btn-sm" [disabled]="filasEdit.length >= 49" (click)="agregarFilaEdit()">
+              Agregar talla
+            </button>
+          </ng-container>
           <div class="modal-footer justify-content-center">
-            <button mat-raised-button type="submit" class="btn btn-info btn-round">
+            <button mat-raised-button type="submit" class="btn btn-info btn-round" [disabled]="editando">
               Editar
             </button>
           </div>

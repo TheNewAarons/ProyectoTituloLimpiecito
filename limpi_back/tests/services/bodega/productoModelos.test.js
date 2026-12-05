@@ -8,6 +8,7 @@ jest.mock('../../../modelos/sistema_bodega/Producto_proveedor', () => ({ findOne
 jest.mock('../../../modelos/sistema_bodega/Proveedor', () => ({ findById: jest.fn(), findAll: jest.fn() }));
 jest.mock('../../../services/auditoria', () => ({ auditar: jest.fn() }));
 jest.mock('../../../services/paginado', () => ({ paginador: jest.fn() }));
+jest.mock('../../../services/bodega/kardex', () => ({ registrar: jest.fn() }));
 
 const { Op } = require('sequelize');
 const db = require('../../../database/database');
@@ -17,6 +18,7 @@ const Producto_proveedor = require('../../../modelos/sistema_bodega/Producto_pro
 const Proveedor = require('../../../modelos/sistema_bodega/Proveedor');
 const { auditar } = require('../../../services/auditoria');
 const servicio = require('../../../services/bodega/productoModelos');
+const kardex = require('../../../services/bodega/kardex');
 
 const minusculas = (v) => (typeof v === 'string' ? v.toLowerCase() : v);
 
@@ -216,6 +218,12 @@ describe('agrupar', () => {
     expect(auditar.mock.calls[1][0].antes.nombre).toBe('Zapato 42');
   });
 
+  it('acepta un solo producto (ponerle talla desde Editar)', async () => {
+    preparar([{ nombre: 'Zapato', estado: 1, stock: 3, categoria: 'EPP' }]);
+    await agrupar({ productos: [{ producto_id: 1, talla: '42' }] });
+    expect(productos.map((p) => [p.id, p.stock, p.nombre, p.talla, p.modelo_id])).toEqual([[1, 3, 'Zapato - 42', '42', 1]]);
+  });
+
   it('bloquea los productos en orden de id', async () => {
     sueltos();
     await agrupar({ productos: [{ producto_id: 2, talla: '43' }, { producto_id: 1, talla: '42' }] });
@@ -309,5 +317,29 @@ describe('editar y quitarTalla', () => {
     productos[0].modelo_id = 2;
     await expect(servicio.quitarTalla(1, 1, ctx)).rejects.toMatchObject({ code: 'PRODUCTO_NO_EXISTE', httpStatus: 404 });
     sinUpdate();
+  });
+});
+
+describe('agrupar con reparto de stock', () => {
+  const guantes = () => preparar([{ nombre: 'Guantes', estado: 1, stock: 100, categoria: 'EPP' }]);
+  const repartir = (quedan, nuevas) => servicio.agrupar({
+    nombre: 'Guantes', productos: [{ producto_id: 1, talla: 'S', stock: quedan }],
+    nuevas: nuevas.map((stock, i) => ({ talla: 'T' + i, stock: stock, precio: 100 }))
+  }, ctx);
+
+  beforeEach(() => kardex.registrar.mockResolvedValue({ costo_unitario: 90 }));
+
+  it('suma exacta: la talla nace en 0 y recibe las unidades por kardex al mismo costo', async () => {
+    guantes();
+    await repartir(40, [60]);
+    expect(productos[1].stock).toBe(0); // lo sube kardex.registrar (aquí simulado)
+    expect(kardex.registrar.mock.calls.map((c) => [c[0].producto.id, c[0].cantidad, c[0].costoUnitario])).toEqual([[1, -60, undefined], [2, 60, 90]]);
+  });
+
+  it.each([[100, [100]], [40, [30]]])('rechaza %p + %p sobre un stock de 100', async (quedan, nuevas) => {
+    guantes();
+    await expect(repartir(quedan, nuevas)).rejects.toMatchObject({ code: 'STOCK_NO_CUADRA', httpStatus: 409 });
+    expect(Producto_modelo.create).not.toHaveBeenCalled();
+    expect(kardex.registrar).not.toHaveBeenCalled();
   });
 });
