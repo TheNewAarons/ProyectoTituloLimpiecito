@@ -60,6 +60,10 @@ router.post('/:id/reabrir/codigo', autenticar, requerirRol.apply(null, ROL_ADMIN
 router.post('/:id/reabrir', autenticar, requerirRol.apply(null, ROL_ADMIN_NOMBRES), asyncHandler(reabrir));
 // AUT-045 (pedido del dueño): corregir una lista de insumos En Espera sin borrarla entera.
 router.patch('/listas-insumo/:id', autenticar, asyncHandler(require('./listas-insumo').editar));
+// AUT-043 (pedido del dueño): cambiar el precio del contrato ajusta la factura por cobrar. Solo Admin, con código por correo.
+// (el chequeo de Admin va en precio.js: esta lista de requerirRol la fija tests/services/centro-costo/reabrir.test.js)
+router.post('/:id/precio/codigo', autenticar, asyncHandler(require('./precio').pedirCodigo));
+router.post('/:id/precio', autenticar, asyncHandler(require('./precio').confirmar));
 
 module.exports = router;
 module.exports.reabrir = reabrir;

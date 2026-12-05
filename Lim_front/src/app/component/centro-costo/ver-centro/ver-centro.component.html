@@ -44,7 +44,11 @@
             </div>
             <div class="row">
               <label *ngIf="usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()" class="col-md-4"
-                ><strong>Valor Servicio:</strong>{{ centro?.precio_servicio | currency: 'USD':'symbol':'1.0' }}</label
+                ><strong>Valor Servicio:</strong>{{ centro?.precio_servicio | currency: 'USD':'symbol':'1.0' }}
+                <!-- AUT-043: cambiar el precio ajusta la factura de contrato por cobrar (botón sin .btn para que no agregue márgenes) -->
+                <button *ngIf="centro?.estado == 1 && esAdmin()" type="button" class="border-0 bg-transparent p-0 ml-1 text-info"
+                  style="line-height: 1; vertical-align: -3px; cursor: pointer" matTooltip="Cambiar precio del contrato"
+                  aria-label="Cambiar precio del contrato" (click)="editarPrecio()"><i class="material-icons" style="font-size: 17px">edit</i></button></label
               >
               <!-- SI CENTRO COSTO ESTA CERRADO SE MUESTRA SUS VALORES CORRESPONDIENTES, SI NO SE MUESTRA LOS FICTIOSOS-->
               <label *ngIf="centro?.estado == 0 && usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()" class="col-md-4"

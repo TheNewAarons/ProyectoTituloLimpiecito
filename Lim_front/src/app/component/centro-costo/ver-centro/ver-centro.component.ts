@@ -522,6 +522,102 @@ export class VerCentroComponent implements OnInit {
       if (r.value) { this.obtenerDatosCentroCosto('Ingreso marcado como pagado.'); }
     });
   }
+  // AUT-043: cambiar el precio del contrato (Admin): precio + motivo -> código por correo -> confirmar.
+  // El backend ajusta la factura de contrato por cobrar por la diferencia; lo ya cobrado no se toca.
+  editarPrecio(): void {
+    const actual = Number(this.centro.precio_servicio) || 0;
+    const clp = (n: number) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CL');
+    const soloDigitos = (s: string) => Number(String(s || '').replace(/\D/g, ''));
+    swal.fire({
+      title: 'Cambiar precio del contrato',
+      html: '<p class="text-muted small mb-3">Precio actual: <strong>' + clp(actual) + '</strong>. La factura de contrato por cobrar ' +
+        'se ajusta por la diferencia; lo ya cobrado no se modifica. Te enviaremos un código a tu correo para confirmar.</p>' +
+        '<label class="d-block text-left mb-0">Precio nuevo</label>' +
+        '<input type="text" inputmode="numeric" id="swal-precio-cc" class="swal2-input mt-1" value="' + clp(actual) + '">' +
+        '<label class="d-block text-left mb-0">Motivo</label>' +
+        '<input type="text" maxlength="500" id="swal-motivo-precio-cc" class="swal2-input mt-1" placeholder="Ej: el cliente renegoció el contrato">',
+      showCancelButton: true,
+      buttonsStyling: false,
+      allowOutsideClick: false,
+      customClass: { confirmButton: 'btn btn-info', cancelButton: 'btn btn-default' },
+      confirmButtonText: 'Enviar código',
+      cancelButtonText: 'Cancelar',
+      showLoaderOnConfirm: true,
+      didOpen: () => {
+        // Separador de miles mientras se escribe ($1.250.000).
+        const campo = document.getElementById('swal-precio-cc') as HTMLInputElement;
+        campo.addEventListener('input', () => {
+          const n = soloDigitos(campo.value);
+          campo.value = n ? clp(n) : '';
+        });
+      },
+      preConfirm: () => {
+        const precio = soloDigitos((document.getElementById('swal-precio-cc') as HTMLInputElement).value);
+        const motivo = ((document.getElementById('swal-motivo-precio-cc') as HTMLInputElement).value || '').trim();
+        if (!(precio > 0)) { swal.showValidationMessage('Ingrese el precio nuevo'); return false; }
+        if (precio === actual) { swal.showValidationMessage('El precio nuevo es igual al actual'); return false; }
+        if (motivo.length < 5) { swal.showValidationMessage('Indique el motivo (mínimo 5 caracteres)'); return false; }
+        return this.centroCostoService.pedirCodigoPrecio(this.centro.id, precio, motivo).toPromise()
+          .then((r: any) => ({ precio: precio, correo: r.data.correo }))
+          .catch((e: HttpErrorResponse) => swal.showValidationMessage(this.mensajeError(e)));
+      }
+    }).then((r: any) => {
+      if (r.value && r.value.correo) { this.confirmarPrecioConCodigo(actual, r.value.precio, r.value.correo); }
+    });
+  }
+
+  private confirmarPrecioConCodigo(actual: number, precio: number, correo: string): void {
+    const clp = (n: number) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CL');
+    swal.fire({
+      title: 'Código de confirmación',
+      text: 'Cambiar el precio de ' + clp(actual) + ' a ' + clp(precio) + '. Enviamos un código de 6 dígitos a ' + correo + ' (vence en 10 minutos).',
+      input: 'text',
+      inputPlaceholder: '000000',
+      inputAttributes: { maxlength: '6', inputmode: 'numeric', autocomplete: 'one-time-code' },
+      showCancelButton: true,
+      buttonsStyling: false,
+      allowOutsideClick: () => !swal.isLoading(),
+      customClass: { confirmButton: 'btn btn-success', cancelButton: 'btn btn-default' },
+      confirmButtonText: 'Confirmar cambio',
+      cancelButtonText: 'Cancelar',
+      showLoaderOnConfirm: true,
+      inputValidator: (valor: string) => /^\d{6}$/.test((valor || '').trim()) ? null : 'Ingresa los 6 dígitos del código',
+      preConfirm: (valor: string) => this.centroCostoService.confirmarPrecio(this.centro.id, precio, valor.trim()).toPromise()
+        .catch((e: HttpErrorResponse) => swal.showValidationMessage(this.mensajeError(e)))
+    }).then((r: any) => {
+      if (!r.value || !r.value.data) { return; }
+      swal.fire({
+        icon: 'success',
+        title: 'Precio actualizado',
+        html: this.resumenCambioPrecio(r.value.data),
+        buttonsStyling: false,
+        customClass: { confirmButton: 'btn btn-success' },
+        confirmButtonText: 'Entendido'
+      }).then(() => this.obtenerDatosCentroCosto());
+    });
+  }
+
+  // Texto claro de lo que pasó con las facturas (lo arma con montos, sin datos del usuario: no hay HTML externo).
+  private resumenCambioPrecio(d: any): string {
+    const clp = (n: number) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CL');
+    const a = d.ajuste || {};
+    const delta = d.precio - d.precio_anterior;
+    const lineas = ['<p>Valor del servicio: <strong>' + clp(d.precio_anterior) + '</strong> → <strong>' + clp(d.precio) + '</strong></p>'];
+    if (a.tipo === 'FACTURA_AJUSTADA' && delta > 0) {
+      lineas.push('<p>La factura de contrato por cobrar subió ' + clp(delta) + ' y ahora es de <strong>' + clp(a.monto) + '</strong>.</p>');
+    } else if (a.tipo === 'FACTURA_AJUSTADA') {
+      const descontado = -delta - (a.sin_descontar || 0);
+      lineas.push('<p>Se descontaron <strong>' + clp(descontado) + '</strong> de las facturas por cobrar' +
+        ((a.ingresoIds || []).length > 1 ? ' (la que quedó en $0 se anuló)' : '') + '.</p>');
+    } else if (a.tipo === 'FACTURA_CREADA') {
+      lineas.push('<p>La factura de contrato ya estaba pagada: se creó un <strong>Ajuste de contrato</strong> por cobrar de <strong>' + clp(a.monto) + '</strong>.</p>');
+    }
+    if (a.sin_descontar > 0) {
+      lineas.push('<p class="text-warning"><strong>' + clp(a.sin_descontar) + '</strong> ya estaban cobrados: la devolución o nota de crédito al cliente se gestiona aparte.</p>');
+    }
+    lineas.push('<p class="text-muted small mb-0">La caja suma estas facturas cuando se marcan como pagadas.</p>');
+    return lineas.join('');
+  }
   //ELIMINAR ASOCIACION
   eliminarAsociacion(idAsociacion) {
     swal.fire({
