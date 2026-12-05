@@ -89,6 +89,16 @@ export const ETIQUETA_ESTADO_INCIDENCIA: { [estado: string]: string } = {
   RECHAZADA: 'Reclamo rechazado'
 };
 
+export type ResolucionIncidencia = 'REPONER' | 'SIN_REPOSICION' | 'ENVIAR_DE_BODEGA' | 'DEVOLVER_A_STOCK' | 'RECHAZAR';
+
+export const ETIQUETA_RESOLUCION: { [resolucion: string]: string } = {
+  REPONER: 'Reponer',
+  SIN_REPOSICION: 'No reponer',
+  ENVIAR_DE_BODEGA: 'Seguía en bodega, enviarlo',
+  DEVOLVER_A_STOCK: 'Seguía en bodega, devolver a stock',
+  RECHAZAR: 'Rechazar reclamo'
+};
+
 export interface LineaConfirmacion {
   item_id: number;
   ok: number;
@@ -119,6 +129,7 @@ export interface AccionesSolicitud {
   puede_anular: boolean;
   puede_aprobar: boolean;
   puede_confirmar?: boolean;
+  puede_resolver?: boolean;
 }
 
 export interface NuevaSolicitud {

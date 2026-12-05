@@ -75,6 +75,7 @@
                         <th class="text-right">Cantidad</th>
                         <th class="text-left">Motivo</th>
                         <th class="text-left">Estado</th>
+                        <th class="text-right" *ngIf="acciones.puede_resolver"><span class="sr-only">Acciones</span></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -83,7 +84,13 @@
                         <td class="text-left">{{ tipoIncidencia[i.tipo] }}</td>
                         <td class="text-right">{{ i.cantidad | number:'1.0-0' }}</td>
                         <td class="text-left">{{ i.motivo }}</td>
-                        <td class="text-left">{{ estadoIncidencia[i.estado] }}<small class="d-block text-muted" *ngIf="i.resolucion_motivo">{{ i.resolucion_motivo }}</small></td>
+                        <td class="text-left">{{ estadoIncidencia[i.estado] }}
+                          <small class="d-block text-muted" *ngIf="i.resolucion">{{ etiquetaResolucion[i.resolucion] }}</small>
+                          <small class="d-block text-muted" *ngIf="i.resolucion_motivo">{{ i.resolucion_motivo }}</small>
+                        </td>
+                        <td class="text-right" *ngIf="acciones.puede_resolver">
+                          <button mat-raised-button type="button" class="btn btn-warning btn-sm" *ngIf="i.estado === 'PENDIENTE'" [disabled]="enviando" (click)="resolver(i)">Resolver</button>
+                        </td>
                       </tr>
                     </tbody>
                   </table>

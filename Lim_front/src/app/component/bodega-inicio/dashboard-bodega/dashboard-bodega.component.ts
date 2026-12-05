@@ -3,12 +3,13 @@ import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import swal from 'sweetalert2';
 
+import { RecepcionBodegaService } from '../../../services/recepcion-bodega/recepcion-bodega.service';
 import { DashboardBodegaService } from '../../../services/dashboard-bodega/dashboard-bodega.service';
 import { AlertasService } from '../../../services/alertas/alertas.service';
 import { LoginService } from '../../../services/login/login.service';
 import { DashboardBodega, ProductoStock } from '../../../model/dashboard-bodega';
-import { BADGE_ESTADO } from '../../../model/solicitud-bodega';
-import { ETIQUETA_ORDEN, BADGE_ORDEN } from '../../../model/recepcion-bodega';
+import { BADGE_ESTADO, ETIQUETA_TIPO_INCIDENCIA } from '../../../model/solicitud-bodega';
+import { ETIQUETA_ORDEN, BADGE_ORDEN, IncidenciaPendiente } from '../../../model/recepcion-bodega';
 import { mostrarErrorBodega } from '../../solicitudes-bodega/solicitudes-bodega.errores';
 
 // RF-BOD-05: home de bodega con los 4 bloques (una sola llamada al backend)
@@ -30,9 +31,12 @@ export class DashboardBodegaComponent implements OnInit {
   etiquetaOrden = ETIQUETA_ORDEN;
   badgeOrden = BADGE_ORDEN;
   loading = false;
+  incidencias: IncidenciaPendiente[] = [];
+  readonly tipoIncidencia = ETIQUETA_TIPO_INCIDENCIA;
 
   constructor(
     private dashboardService: DashboardBodegaService,
+    private recepcionService: RecepcionBodegaService,
     private alertas: AlertasService,
     private loginService: LoginService,
     private router: Router
@@ -45,6 +49,10 @@ export class DashboardBodegaComponent implements OnInit {
   cargar() {
     this.loading = true;
     this.error = false;
+    this.recepcionService.incidencias('PENDIENTE', 10).subscribe(
+      (r) => this.incidencias = r.data,
+      (error: HttpErrorResponse) => mostrarErrorBodega(error, this.alertas, this.loginService)
+    );
     this.dashboardService.obtener().subscribe(
       (r) => {
         this.datos = r.data;

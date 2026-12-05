@@ -3,11 +3,11 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LoginService } from '../login/login.service';
-import { RespuestaBodega, SolicitudBodega, LineaConfirmacion } from '../../model/solicitud-bodega';
+import { RespuestaBodega, SolicitudBodega, LineaConfirmacion, ResolucionIncidencia } from '../../model/solicitud-bodega';
 import {
   OrdenResumen, OrdenRecepcion, ResultadoRecepcion, DocumentoRecepcion, FormatoEntrega, MovimientoBodega, KardexProducto,
   ConteoResumen, ConteoDetalle, ResultadoAprobacionConteo, Proveedor, DatosProveedor, ResultadoGenerarOrdenes,
-  ProductoOc, LineaNuevaOc, FilaListaCompra
+  ProductoOc, LineaNuevaOc, FilaListaCompra, IncidenciaPendiente, MermaProducto
 } from '../../model/recepcion-bodega';
 
 // RECEPCIÓN, ENTREGA Y MOVIMIENTOS DE BODEGA (RF-BOD-04) — /api/v1/bodega, formato { ok, data, meta }
@@ -99,6 +99,21 @@ export class RecepcionBodegaService {
   confirmarRecepcion(id: number, items: LineaConfirmacion[] | null): Observable<RespuestaBodega<SolicitudBodega>> {
     return this.http.post<RespuestaBodega<SolicitudBodega>>(this.url_bodega + '/solicitudes/' + id + '/confirmar-recepcion',
       items ? { items: items } : {}, { headers: this.obtenerCabeceras() });
+  }
+
+  //INCIDENCIAS DE ENTREGA Y MERMA (RF-BOD-13)
+  incidencias(estado: string, limit: number): Observable<RespuestaBodega<IncidenciaPendiente[]>> {
+    const params = new HttpParams().set('estado', estado).set('limit', String(limit));
+    return this.http.get<RespuestaBodega<IncidenciaPendiente[]>>(this.url_bodega + '/incidencias', { headers: this.obtenerCabeceras(), params: params });
+  }
+
+  resolverIncidencia(id: number, resolucion: ResolucionIncidencia, motivo: string): Observable<RespuestaBodega<{}>> {
+    return this.http.post<RespuestaBodega<{}>>(this.url_bodega + '/incidencias/' + id + '/resolver', { resolucion: resolucion, motivo: motivo },
+      { headers: this.obtenerCabeceras() });
+  }
+
+  mermas(productoId: number): Observable<RespuestaBodega<MermaProducto[]>> {
+    return this.http.get<RespuestaBodega<MermaProducto[]>>(this.url_bodega + '/productos/' + productoId + '/mermas', { headers: this.obtenerCabeceras() });
   }
 
   //DATOS DEL FORMATO DE ENTREGA IMPRIMIBLE

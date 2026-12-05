@@ -242,3 +242,27 @@ export interface LineaNuevaOc {
   cantidad: number;
   costo_unitario: number;
 }
+
+// RF-BOD-13: incidencia de entrega vista por administración (GET /incidencias)
+export interface IncidenciaPendiente {
+  id: number;
+  solicitud_id: number;
+  numero_cc: number;
+  producto: string;
+  tipo: 'DANADO' | 'NO_LLEGO';
+  cantidad: number;
+  motivo: string;
+  created_at: string;
+}
+
+// RF-BOD-13: historial de merma de un producto (GET /productos/:id/mermas)
+export interface MermaProducto {
+  fecha: string;
+  origen: 'PROVEEDOR' | 'ENTREGA';
+  cantidad: number;
+  motivo: string;
+  registrado_por: string;
+  costo: number;
+  referencia_id: number;
+  por_resolver: boolean;
+}

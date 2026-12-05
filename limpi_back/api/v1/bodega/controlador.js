@@ -50,7 +50,8 @@ function acciones(solicitud, usuario) {
     puede_anular: usuario.es_supervisor ? solicitud.estado === E.PENDIENTE : gestor && !finalizada,
     puede_aprobar: gestor && solicitud.estado === E.PENDIENTE,
     // El supervisor solo llega aquí con sus propias solicitudes (obtener responde 404 al resto).
-    puede_confirmar: solicitud.estado === E.EN_TRANSITO && (gestor || !!usuario.es_supervisor)
+    puede_confirmar: solicitud.estado === E.EN_TRANSITO && (gestor || !!usuario.es_supervisor),
+    puede_resolver: gestor
   };
 }
 
