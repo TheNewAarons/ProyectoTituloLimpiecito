@@ -45,7 +45,9 @@ export class ProductoModeloService {
     return this.http.post<RespuestaBodega<ProductoModelo>>(this.url + '/producto-modelos', datos, this.opciones());
   }
 
-  agrupar(datos: DatosModelo & { productos: { producto_id: number, talla: string }[] }): Observable<RespuestaBodega<ProductoModelo>> {
+  agrupar(datos: DatosModelo & {
+    productos: { producto_id: number, talla: string, stock?: number }[], nuevas?: DatosTalla[], proveedor_id?: number
+  }): Observable<RespuestaBodega<ProductoModelo>> {
     return this.http.post<RespuestaBodega<ProductoModelo>>(this.url + '/producto-modelos/agrupar', datos, this.opciones());
   }
 

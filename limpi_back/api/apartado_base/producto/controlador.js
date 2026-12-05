@@ -40,6 +40,8 @@ const editarProducto = async (req, res) => {
         stock: producto.stock,
         precio: producto.precio
     };
+    // RF-BOD-10: al repartir en tallas el stock no viaja; no pisar el actual
+    if (productoData.stock === undefined) delete productoData.stock;
     categoriaValida(productoData, producto.categoria);
     try {
         let producto_existe = await logicaDB.buscarProductoNombreDB(productoData.nombre)
