@@ -16,7 +16,8 @@ const pendientes = require('../../../services/facturas/pendientes');
 
 const ESTADOS_PAGO_VALIDOS = ['PENDIENTE', 'PAGADA', 'ANULADA'];
 
-const CONFIG_INGRESOS = { modelo: CcIngreso, entidad: 'cc_ingresos', impactaCaja: false };
+// AUT-043: un ingreso cobrado cuenta en la caja del mes de su fecha_pago (cajaDelCobro).
+const CONFIG_INGRESOS = { modelo: CcIngreso, entidad: 'cc_ingresos', impactaCaja: false, cajaDelCobro: true };
 const CONFIG_EGRESOS = { modelo: Egreso, entidad: 'egresos', impactaCaja: true };
 
 /**

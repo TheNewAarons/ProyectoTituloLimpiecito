@@ -105,7 +105,8 @@ const crearCCIngreso = async (req, res) => {
         fecha: new Date(ingreso.fecha),
         monto: ingreso.monto,
         comentario: ingreso.comentario,
-        centroCostoId: ingreso.centroCostoId
+        centroCostoId: ingreso.centroCostoId,
+        estado_pago: 'PENDIENTE' // AUT-043: entra a la caja al marcarlo pagado (fecha de pago)
     };
     try {
         let ingreso = await logicaDB.crearCCIngresoDB(ingresoData, actorDeRequest(req))

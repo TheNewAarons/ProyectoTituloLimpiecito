@@ -6,6 +6,7 @@ const AppError = require('../../../libs/app-error');
 // Los errores de negocio responden con su estado (el resto del controlador legacy responde 200 con texto).
 const rechazar = (res, error) => res.status(error.httpStatus).json({ ok: false, error: { code: error.code, message: error.message, details: error.details } });
 const { actorDeRequest } = require('../../../services/auditoria/actor');
+const { crearCentroConContrato } = require('../../../services/caja/ingreso-contrato');
 
 const crearCentroCosto = async (req, res) => {
     const centro_costo = JSON.parse(req.body.centro_costo);
@@ -27,7 +28,8 @@ const crearCentroCosto = async (req, res) => {
         } else {
             centroData.numero_cc = max + 1;
         }
-        let centro = await logicaDB.crearCentroCostoDB(centroData)
+        // AUT-043: el centro nace con su factura de contrato PENDIENTE (la caja cuenta lo cobrado).
+        let centro = await crearCentroConContrato(centroData, actorDeRequest(req))
         return res.json({ centro });
     }
     catch (error) {

@@ -98,6 +98,17 @@ export class CentroCostoService {
       { headers: new HttpHeaders({ 'x-access-token': this.loginService.getToken() || '' }) });
   }
 
+  // AUT-043: cambiar el precio del contrato en dos pasos (código por correo); el backend ajusta la factura por cobrar.
+  pedirCodigoPrecio(idCentro: number, precio: number, motivo: string): Observable<any> {
+    return this.http.post(this.url_backend + '/api/v1/centros-costo/' + idCentro + '/precio/codigo', { precio: precio, motivo: motivo },
+      { headers: new HttpHeaders({ 'x-access-token': this.loginService.getToken() || '' }) });
+  }
+
+  confirmarPrecio(idCentro: number, precio: number, codigo: string): Observable<any> {
+    return this.http.post(this.url_backend + '/api/v1/centros-costo/' + idCentro + '/precio', { precio: precio, codigo: codigo },
+      { headers: new HttpHeaders({ 'x-access-token': this.loginService.getToken() || '' }) });
+  }
+
 
   //CREAR EGRESOS DEL CC
   crearEgreso(egreso){

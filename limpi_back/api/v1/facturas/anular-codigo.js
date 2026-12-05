@@ -17,11 +17,14 @@ const Caja = require('../../../modelos/sistema_base/Caja');
 const egresoLegacy = () => require('../../apartado_base/egreso/logica');
 const CcEgreso = require('../../../modelos/sistema_base/CcEgreso');
 const CentroCosto = require('../../../modelos/sistema_base/Centro_costo');
+const { buscarCajaPorPeriodo } = require('../../../services/caja/periodo');
+const { cuentaPorCobro } = require('../../../services/caja/corte-cobrado');
 
 // Misma configuración que controlador.js (CONFIG_INGRESOS / CONFIG_EGRESOS).
 // AUT-037: ingresos y egresos de centro de costo exigen el centro abierto; anular un ingreso descuenta precio_servicio.
 const TIPOS = {
-  ingresos: { config: { modelo: CcIngreso, entidad: 'cc_ingresos', impactaCaja: false, centroAbierto: true, descontarPrecioCentro: true }, nombre: 'el ingreso', prefijo: 'ing' },
+  // AUT-043: anular un ingreso cobrado exige abierta la caja del mes del cobro (cajaDelCobro).
+  ingresos: { config: { modelo: CcIngreso, entidad: 'cc_ingresos', impactaCaja: false, centroAbierto: true, descontarPrecioCentro: true, cajaDelCobro: true }, nombre: 'el ingreso', prefijo: 'ing' },
   egresos: { config: { modelo: Egreso, entidad: 'egresos', impactaCaja: true }, nombre: 'el egreso', prefijo: 'egr' },
   'egresos-cc': { config: { modelo: CcEgreso, entidad: 'cc_egresos', impactaCaja: false, centroAbierto: true }, nombre: 'el egreso del centro de costo', prefijo: 'egrcc' }
 };
@@ -55,6 +58,14 @@ async function verificarAnulable(tipo, fila) {
     if (!centro || Number(centro.estado) !== 1) {
       throw new AppError('CENTRO_CERRADO', 'El centro de costo ' + (centro ? 'N° ' + centro.numero_cc + ' ' : '') +
         'está cerrado: reábralo para anular este registro.', 409, { centroCostoId: fila.centroCostoId });
+    }
+  }
+  // AUT-043: mismo chequeo que pago.anular para no gastar un código que fallará.
+  if (TIPOS[tipo].config.cajaDelCobro && fila.estado_pago === 'PAGADA') {
+    const periodo = pagoService.fechaDelCobro(fila).slice(0, 7);
+    const cajaCobro = cuentaPorCobro(periodo) ? await buscarCajaPorPeriodo(periodo) : { estado: CAJA_ABIERTA };
+    if (!cajaCobro || Number(cajaCobro.estado) !== CAJA_ABIERTA) {
+      throw new AppError('CAJA_CERRADA', 'La caja de ' + periodo + ' está cerrada: reabra el mes para poder anular este ingreso.', 409, { periodo: periodo });
     }
   }
   if (tipo !== 'egresos') return;
