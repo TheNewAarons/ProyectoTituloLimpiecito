@@ -1,7 +1,7 @@
 /**
  * RF-BI-03 — Análisis de consumo de bodega (solo lectura, D-BI-03-1..4).
  * "Solicitado" = cantidad_pedida de solicitudes no anuladas, por mes de creación.
- * "Consumido"  = cantidad_asignada de solicitudes ENTREGADA, por mes de entregada_at (la entrega solo ocurre
+ * "Consumido"  = cantidad_asignada (menos lo no entregado, RF-BOD-13) de solicitudes ENTREGADA, por mes de entregada_at (la entrega solo ocurre
  * con todo asignado, RF-BOD-04). Stock crítico = misma regla que el dashboard de bodega (RF-BOD-05).
  * Merma (RF-BOD-04) = unidades rechazadas al recibir órdenes de compra, por mes de fecha_recepcion (recepciones confirmadas).
  * Las fechas se guardan en UTC: se filtra en SQL con ±1 día de margen y el mes se asigna en America/Santiago.
@@ -12,7 +12,7 @@ const AppError = require('../../libs/app-error');
 const fecha = require('../../libs/fecha');
 const financiero = require('./financiero');
 const { SQL_BAJO_MINIMO } = require('../bodega/dashboard');
-const { ESTADOS_SOLICITUD: E, PRODUCTO_ACTIVO } = require('../bodega/constantes');
+const { ESTADOS_SOLICITUD: E, RESOLUCIONES: R, PRODUCTO_ACTIVO } = require('../bodega/constantes');
 
 const MESES_POR_DEFECTO = 6;
 const LIMITE_TOP = { defecto: 10, max: 50 };
@@ -58,14 +58,19 @@ function lineasSolicitudes(r) {
     'SELECT si.producto_id, p.nombre AS producto, si.cantidad_pedida, si.cantidad_asignada, s.id AS solicitud_id, s.estado, ' +
     's.created_at, s.entregada_at, s.trabajador_id, s.usuario_id, s.centro_costo_id, ' +
     't.nombre AS t_nombre, t.apellido AS t_apellido, u.nombre AS u_nombre, u.apellido AS u_apellido, ' +
-    'cc.numero_cc, cl.representante AS cliente ' +
+    'cc.numero_cc, cl.representante AS cliente, ' +
+    // RF-BOD-13: dañado/no llegado sin resolver, o resuelto sin entregarse, no es consumo.
+    '(SELECT COALESCE(SUM(ei.cantidad), 0) FROM entrega_incidencias ei WHERE ei.solicitud_item_id = si.id ' +
+    'AND (ei.resolucion IS NULL OR ei.resolucion IN (:noEntregado))) AS cantidad_no_entregada ' +
     'FROM solicitud_items si JOIN solicitudes_bodega s ON s.id = si.solicitud_id ' +
     'LEFT JOIN productos p ON p.id = si.producto_id LEFT JOIN trabajadores t ON t.id = s.trabajador_id ' +
     'LEFT JOIN usuarios u ON u.id = s.usuario_id LEFT JOIN centro_costos cc ON cc.id = s.centro_costo_id ' +
     'LEFT JOIN clientes cl ON cl.id = cc.clienteId ' +
     'WHERE s.estado <> :anulada AND ((s.created_at >= :ini AND s.created_at < :fin) OR (s.entregada_at >= :ini AND s.entregada_at < :fin))',
-    { anulada: E.ANULADA, ini: v.ini, fin: v.fin });
+    { anulada: E.ANULADA, ini: v.ini, fin: v.fin, noEntregado: [R.SIN_REPOSICION, R.DEVOLVER_A_STOCK] });
 }
+
+const consumida = (l) => entero(l.cantidad_asignada) - entero(l.cantidad_no_entregada);
 
 function nombreProducto(l) { return l.producto || 'Producto ' + l.producto_id; }
 
@@ -81,7 +86,7 @@ function armarTop(lineas, r, limite) {
     if (!pedido && !entregado) return;
     const f = m[l.producto_id] || (m[l.producto_id] = { producto_id: l.producto_id, producto: nombreProducto(l), cantidad_pedida: 0, cantidad_entregada: 0, solicitudes: {} });
     if (pedido) { f.cantidad_pedida += entero(l.cantidad_pedida); f.solicitudes[l.solicitud_id] = true; }
-    if (entregado) f.cantidad_entregada += entero(l.cantidad_asignada);
+    if (entregado) f.cantidad_entregada += consumida(l);
   });
   return Object.keys(m).map(function (k) { const f = m[k]; f.solicitudes = Object.keys(f.solicitudes).length; return f; })
     .filter(function (f) { return f.cantidad_pedida > 0; })
@@ -112,14 +117,14 @@ function armarConsumo(lineas, r, agrupar, productoId) {
   if (agrupar === 'mes') {
     const m = {};
     financiero.rangoPeriodos(r.desde, r.hasta).forEach(function (p) { m[p] = { periodo: p, cantidad: 0, solicitudes: {} }; });
-    entregadas.forEach(function (l) { const f = m[fecha.periodoSantiago(l.entregada_at)]; f.cantidad += entero(l.cantidad_asignada); f.solicitudes[l.solicitud_id] = true; });
+    entregadas.forEach(function (l) { const f = m[fecha.periodoSantiago(l.entregada_at)]; f.cantidad += consumida(l); f.solicitudes[l.solicitud_id] = true; });
     return Object.keys(m).sort().map(function (k) { return { periodo: k, cantidad: m[k].cantidad, solicitudes: Object.keys(m[k].solicitudes).length }; });
   }
   const g = {};
   entregadas.forEach(function (l) {
     const k = claveGrupo(l, agrupar);
     const f = g[k.clave] || (g[k.clave] = { id: k.id, tipo: k.tipo, etiqueta: k.etiqueta, cantidad: 0, solicitudes: {}, productos: {} });
-    f.cantidad += entero(l.cantidad_asignada);
+    f.cantidad += consumida(l);
     f.solicitudes[l.solicitud_id] = true;
     f.productos[l.producto_id] = true;
   });

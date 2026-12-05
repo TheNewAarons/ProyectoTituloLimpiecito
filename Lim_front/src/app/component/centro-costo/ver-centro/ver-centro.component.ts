@@ -585,6 +585,12 @@ export class VerCentroComponent implements OnInit {
           this.centro.fecha_cierre = formatDate(new Date(), 'yyyy-MM-dd HH:mm:ss', 'en-US');
           this.centroCostoService.cerrarCentro(this.centro, this.centro.id).subscribe((response: any) => {
             this.obtenerDatosCentroCosto('El Centro de Costo Ha Sido Cerrado.');
+          }, (error) => {
+            // El centro sigue abierto: deshacer el cambio local y mostrar el motivo.
+            this.centro.estado = 1;
+            this.centro.fecha_cierre = null;
+            const detalle = error.error && error.error.error ? error.error.error.message : 'Intenta nuevamente.';
+            this.alertaService.alertaErrorMsj('No se puede cerrar el Centro de Costo', detalle);
           });
         } else {
           this.alertaService.cerrarAlerta()
