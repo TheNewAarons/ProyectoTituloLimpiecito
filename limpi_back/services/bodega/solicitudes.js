@@ -24,7 +24,8 @@ const { ESTADOS_SOLICITUD: E, ETIQUETA_ESTADO, PRODUCTO_ACTIVO, CENTRO_ABIERTO }
 
 const CONTEXTO_SUPERVISOR = 'acceso_trabajadores';
 const CONTEXTO_USUARIO = 'usuarios';
-const ESTADOS_FINALES = [E.ENTREGADA, E.ANULADA];
+// RF-BOD-13: en tránsito ya salió de bodega; lo que no llegue se resuelve como incidencia.
+const ESTADOS_FINALES = [E.EN_TRANSITO, E.ENTREGADA, E.ANULADA];
 
 const esSupervisor = (u) => u.contexto === CONTEXTO_SUPERVISOR;
 const columnaDueno = (u) => (esSupervisor(u) ? 'trabajador_id' : 'usuario_id');
@@ -139,6 +140,7 @@ async function serializar(solicitudes, usuario, conItems) {
       observacion: s.observacion,
       created_at: s.created_at,
       updated_at: s.updated_at,
+      despachada_at: s.despachada_at,
       entregada_at: s.entregada_at,
       anulada_at: s.anulada_at,
       total_items: propios.length

@@ -1,8 +1,8 @@
 /**
  * RF-BOD-04 — Entrega de una solicitud y formato imprimible (Docs/bodega-solicitudes.md, "RF-BOD-04").
- * Entregar NO mueve stock (ya se descontó en el cruce o en la recepción): registra el consumo en el
- * centro de costo con los modelos Lista_insumo/Linea_insumo, sin disminuirCantidadProductoDB del legacy.
- * La lista nace aprobada (estado 1): una lista en 0 impide cerrar el centro de costo (ver-centro.verificarCierre).
+ * Entregar NO mueve stock (ya se descontó en el cruce o en la recepción). RF-BOD-13: solo despacha
+ * (EN_TRANSITO); el consumo se carga al centro de costo cuando se confirma la recepción (confirmacion.js).
+ * Las solicitudes ENTREGADA sin despachada_at son del flujo anterior: su consumo se cargó al entregar.
  * `solicitudes_bodega.lista_insumo_id` se lee/escribe con el modelo Solicitud_bodega (AUT-002); requiere
  * la migración 20261110000953 aplicada antes de desplegar el código.
  */
@@ -27,7 +27,6 @@ const { ESTADOS_SOLICITUD: E, TIPOS_MOVIMIENTO: M, CENTRO_ABIERTO } = require('.
 
 const EMPRESA = 'Aseo Limpiecito';
 const ORIGEN = { KARDEX: 'KARDEX', COSTO: 'COSTO', ESTIMADO: 'ESTIMADO', SIN_COSTO: 'SIN_COSTO' };
-const LISTA_APROBADA = 1;
 
 // Costo por unidad: último costo de compra; si no hay, productos.precio (lo que usa la carga manual), marcado "estimado".
 function precioDe(producto) {
@@ -76,9 +75,9 @@ async function listaInsumoId(id, transaction) {
 }
 
 /**
- * POST /solicitudes/:id/entregar — LISTA_ENTREGA -> ENTREGADA y consumo en el centro de costo.
+ * POST /solicitudes/:id/entregar — LISTA_ENTREGA -> EN_TRANSITO (despacho, sin cargo).
  * @param {number} id
- * @param {{id:number, contexto:string}} usuario solo `usuarios` (Lista_insumo.usuarioCreaId es FK a usuarios)
+ * @param {{id:number, contexto:string}} usuario solo `usuarios` (despachada_por es luego usuarioCreaId del consumo)
  * @param {string} [ip]
  */
 async function entregar(id, usuario, ip) {
@@ -100,23 +99,12 @@ async function entregar(id, usuario, ip) {
       throw new AppError('CENTRO_CERRADO', 'el centro de costo esta cerrado: no se puede cargar el consumo', 409, { centro_costo_id: s.centro_costo_id });
     }
 
-    const items = await Item.findAll({ where: { solicitud_id: s.id }, order: [['id', 'ASC']], transaction: t });
-    const lineas = await lineasConPrecio(items, t);
-    const total = lineas.reduce((acc, l) => acc + l.total, 0);
-    const ahora = new Date();
-
-    const lista = await Lista_insumo.create({
-      fecha: ahora, total: total, estado: LISTA_APROBADA, centroCostoId: s.centro_costo_id, usuarioCreaId: usuario.id, usuarioApruebaId: usuario.id
-    }, { transaction: t });
-    for (const l of lineas) {
-      await Linea_insumo.create({ cantidad: l.cantidad, precio: l.precio, total_linea: l.total, productoId: l.producto_id, listaInsumoId: lista.id }, { transaction: t });
-    }
-
     const antes = s.get({ plain: true, clone: true });
-    await s.update({ estado: E.ENTREGADA, entregada_at: ahora, lista_insumo_id: lista.id }, { transaction: t });
+    const cambios = { estado: E.EN_TRANSITO, despachada_at: new Date(), despachada_por: usuario.id };
+    await s.update(cambios, { transaction: t });
     await auditar({
-      transaction: t, usuario: usuario, entidad: 'solicitudes_bodega', entidad_id: s.id, accion: 'ENTREGA',
-      antes: antes, despues: { estado: E.ENTREGADA, entregada_at: ahora, lista_insumo_id: lista.id, total: total, lineas: lineas }, ip: ip
+      transaction: t, usuario: usuario, entidad: 'solicitudes_bodega', entidad_id: s.id, accion: 'DESPACHO',
+      antes: antes, despues: cambios, ip: ip
     });
   });
   return solicitudes.obtener(id, usuario);
@@ -124,18 +112,24 @@ async function entregar(id, usuario, ip) {
 
 /**
  * GET /solicitudes/:id/formato-entrega — datos del formato imprimible.
- * ENTREGADA: lo registrado en el centro de costo (linea_insumos); el origen del costo sale de la auditoría ENTREGA.
+ * ENTREGADA histórica: lo registrado en el centro de costo (linea_insumos); el origen del costo sale de la auditoría ENTREGA.
+ * Despachada (EN_TRANSITO o ENTREGADA con despachada_at): lo que salió de bodega.
  * LISTA_ENTREGA: vista previa con los costos actuales.
  */
 async function formatoEntrega(id, usuario) {
   const s = await solicitudes.obtener(id, usuario);
-  if (s.estado !== E.LISTA_ENTREGA && s.estado !== E.ENTREGADA) {
-    throw new AppError('ESTADO_SIN_FORMATO', 'el formato de entrega existe solo para LISTA_ENTREGA o ENTREGADA', 409, { estado: s.estado });
+  if ([E.LISTA_ENTREGA, E.EN_TRANSITO, E.ENTREGADA].indexOf(s.estado) === -1) {
+    throw new AppError('ESTADO_SIN_FORMATO', 'el formato de entrega existe solo desde LISTA_ENTREGA', 409, { estado: s.estado });
   }
 
   let lineas;
   let entregadoPor = null;
-  if (s.estado === E.ENTREGADA) {
+  const nombreDe = async (usuarioId) => {
+    const quien = usuarioId ? await Usuario.findById(usuarioId, { attributes: ['nombre', 'apellido'] }) : null;
+    return quien ? [quien.nombre, quien.apellido].filter(Boolean).join(' ') : null;
+  };
+  const historica = s.estado === E.ENTREGADA && !s.despachada_at;
+  if (historica) {
     // Fuente: lo registrado en el centro de costo (linea_insumos). La auditoría ENTREGA solo aporta el origen del costo.
     const listaId = await listaInsumoId(id);
     const lista = listaId ? await Lista_insumo.findById(listaId, { attributes: ['id', 'usuarioCreaId'] }) : null;
@@ -150,10 +144,14 @@ async function formatoEntrega(id, usuario) {
       producto_id: l.productoId, producto: nombres[l.productoId] || null, cantidad: Number(l.cantidad), precio: Number(l.precio),
       total: Number(l.total_linea), origen: origenDe[l.productoId] || ORIGEN.COSTO
     }));
-    const quien = lista && lista.usuarioCreaId ? await Usuario.findById(lista.usuarioCreaId, { attributes: ['nombre', 'apellido'] }) : null;
-    entregadoPor = quien ? [quien.nombre, quien.apellido].filter(Boolean).join(' ') : null;
+    entregadoPor = await nombreDe(lista && lista.usuarioCreaId);
   } else {
+    // Sin despachar: vista previa. Despachada: lo que salió, aunque después se confirme con diferencias.
     lineas = await lineasConPrecio(await Item.findAll({ where: { solicitud_id: id }, order: [['id', 'ASC']] }));
+    if (s.despachada_at) {
+      const solicitud = await Solicitud.findById(id, { attributes: ['id', 'despachada_por'] });
+      entregadoPor = await nombreDe(solicitud && solicitud.despachada_por);
+    }
   }
 
   const items = lineas.map((l) => ({
@@ -164,8 +162,9 @@ async function formatoEntrega(id, usuario) {
     empresa: EMPRESA,
     numero: s.id,
     estado: s.estado,
-    vista_previa: s.estado !== E.ENTREGADA,
-    fecha_entrega: s.entregada_at,
+    vista_previa: s.estado === E.LISTA_ENTREGA,
+    despacho: !!s.despachada_at,
+    fecha_entrega: s.despachada_at || s.entregada_at,
     centro_costo: s.centro_costo,
     solicitante: s.solicitante,
     entregado_por: entregadoPor,
@@ -177,4 +176,4 @@ async function formatoEntrega(id, usuario) {
   };
 }
 
-module.exports = { entregar, formatoEntrega, precioDe, ORIGEN };
+module.exports = { entregar, formatoEntrega, lineasConPrecio, precioDe, ORIGEN };
