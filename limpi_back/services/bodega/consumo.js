@@ -26,6 +26,13 @@ function repartir(total, cantidades) {
   });
 }
 
+async function exigirCentroAbierto(centroCostoId, transaction) {
+  const centro = await Centro.findById(centroCostoId, { attributes: ['id', 'estado'], transaction: transaction, lock: transaction.LOCK.SHARE });
+  if (!centro || Number(centro.estado) !== CENTRO_ABIERTO) {
+    throw new AppError('CENTRO_CERRADO', 'el centro de costo esta cerrado: no se puede cargar el consumo', 409, { centro_costo_id: centroCostoId });
+  }
+}
+
 /**
  * @param {{solicitud:{centro_costo_id:number}, lineas:{producto_id:number, cantidad:number, precio:number, total:number}[], usuarioId:number, transaction:object}} p
  * @returns {Promise<object|null>} la lista creada; null si no hay nada que cargar
@@ -33,10 +40,7 @@ function repartir(total, cantidades) {
 async function cargarCentro({ solicitud, lineas, usuarioId, transaction }) {
   const conCantidad = lineas.filter((l) => l.cantidad > 0);
   if (!conCantidad.length) return null;
-  const centro = await Centro.findById(solicitud.centro_costo_id, { attributes: ['id', 'estado'], transaction: transaction, lock: transaction.LOCK.SHARE });
-  if (!centro || Number(centro.estado) !== CENTRO_ABIERTO) {
-    throw new AppError('CENTRO_CERRADO', 'el centro de costo esta cerrado: no se puede cargar el consumo', 409, { centro_costo_id: solicitud.centro_costo_id });
-  }
+  await exigirCentroAbierto(solicitud.centro_costo_id, transaction);
   const lista = await Lista_insumo.create({
     fecha: new Date(), total: conCantidad.reduce((acc, l) => acc + l.total, 0), estado: LISTA_APROBADA,
     centroCostoId: solicitud.centro_costo_id, usuarioCreaId: usuarioId, usuarioApruebaId: usuarioId
@@ -47,4 +51,4 @@ async function cargarCentro({ solicitud, lineas, usuarioId, transaction }) {
   return lista;
 }
 
-module.exports = { repartir, cargarCentro };
+module.exports = { repartir, cargarCentro, exigirCentroAbierto };

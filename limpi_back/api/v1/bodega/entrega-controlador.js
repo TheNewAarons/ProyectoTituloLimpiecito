@@ -1,13 +1,17 @@
 /**
- * RF-BOD-13 — Capa HTTP de la confirmación de recepción. Valida la entrada y responde { ok, data, meta }.
- * La lógica vive en services/bodega/confirmacion.js.
+ * RF-BOD-13 — Capa HTTP de la confirmación de recepción y las incidencias. Valida la entrada y responde { ok, data, meta }.
+ * La lógica vive en services/bodega/{confirmacion,incidencias}.js.
  */
 
 const AppError = require('../../../libs/app-error');
 const { entero } = require('./recepcion-controlador');
+const { ESTADOS_INCIDENCIA, RESOLUCIONES } = require('../../../services/bodega/constantes');
 
 const MAX_ITEMS = 200;
 const MAX_MOTIVO = 255;
+const LIMIT_DEFECTO = 50;
+const LIMIT_MAX = 200;
+const PAGE_MAX = 10000;
 
 const invalido = (mensaje, details) => new AppError('VALIDATION_ERROR', mensaje, 400, details);
 
@@ -44,4 +48,26 @@ async function confirmarRecepcion(req, res) {
   return res.json({ ok: true, data: data, meta: {} });
 }
 
-module.exports = { confirmarRecepcion, validarConfirmacion };
+function validarResolucion(body) {
+  const b = body || {};
+  if (Object.keys(RESOLUCIONES).indexOf(b.resolucion) === -1) throw invalido('resolucion no valida', { campo: 'resolucion', permitidos: Object.keys(RESOLUCIONES) });
+  return { resolucion: b.resolucion, motivo: motivoOpcional(b.motivo, 'motivo') };
+}
+
+async function listarIncidencias(req, res) {
+  const q = req.query;
+  if (q.estado && Object.keys(ESTADOS_INCIDENCIA).indexOf(q.estado) === -1) throw invalido('estado no valido', { campo: 'estado', permitidos: Object.keys(ESTADOS_INCIDENCIA) });
+  const r = await require('../../../services/bodega/incidencias').listar({
+    estado: q.estado || null,
+    page: q.page === undefined ? 1 : entero(q.page, 'page', 1, PAGE_MAX),
+    limit: q.limit === undefined ? LIMIT_DEFECTO : entero(q.limit, 'limit', 1, LIMIT_MAX)
+  });
+  return res.json({ ok: true, data: r.data, meta: r.meta });
+}
+
+async function resolverIncidencia(req, res) {
+  const data = await require('../../../services/bodega/incidencias').resolver(entero(req.params.id, 'id', 1), validarResolucion(req.body), req.usuario, req.ip);
+  return res.json({ ok: true, data: data, meta: {} });
+}
+
+module.exports = { confirmarRecepcion, validarConfirmacion, listarIncidencias, resolverIncidencia, validarResolucion };
