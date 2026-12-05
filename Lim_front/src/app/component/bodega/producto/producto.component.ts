@@ -7,6 +7,7 @@ import { RecepcionBodegaService } from '../../../services/recepcion-bodega/recep
 //MODELOS
 import { Producto } from './../../../model/producto';
 import { Proveedor } from '../../../model/recepcion-bodega';
+import { filtrarProductos } from './filtrar-productos';
 
 declare const $: any;
 import swal from 'sweetalert2';
@@ -24,8 +25,8 @@ export class ProductoComponent implements OnInit {
   public respuesta; // respuesta de peticiones
   public usuario;
   public productoEdit;
-  public searchActivo;
-  public searchInactivo;
+  public busqueda = '';
+  public categoriaFiltro = ''; // '' = todas | INSUMO | EPP
 
   public page = 1;
   public pageSize = 12;
@@ -245,31 +246,14 @@ export class ProductoComponent implements OnInit {
     blocks: [3]
   };
 
-  //BUSCAR EN PRODUCTOS ACTIVOS
-  buscarActivo() {
-    this.loading = !this.loading;
-    this.productoService.buscarActivos(this.searchActivo).subscribe(
-      (response: any) => {
-        this.productos = response.productos;
-        this.loading = !this.loading;
-      },
-      (error) => {
-        console.log(error);
-      }
-    );
+  //BUSCADOR Y FILTRO (sobre las listas ya cargadas, aplican a ambas pestañas)
+  get activosFiltrados(): any[] {
+    return filtrarProductos(this.productos, this.busqueda, this.categoriaFiltro);
   }
-
-  //BUSCAR EN PRODUCTOS INACTIVOS
-  buscarInactivo() {
-    this.loading = !this.loading;
-    this.productoService.buscarInactivos(this.searchInactivo).subscribe(
-      (response: any) => {
-        this.productosInactivos = response.productosInactivos;
-        this.loading = !this.loading;
-      },
-      (error) => {
-        console.log(error);
-      }
-    );
+  get inactivosFiltrados(): any[] {
+    return filtrarProductos(this.productosInactivos, this.busqueda, this.categoriaFiltro);
+  }
+  volverAPrimeraPagina(): void {
+    this.page = this.page1 = 1;
   }
 }

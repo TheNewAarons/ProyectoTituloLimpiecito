@@ -54,13 +54,4 @@ export class ProductoService {
   borrarProducto(id) {
     return this.http.delete(this.url_backend + '/producto/borrar/' + id);
   }
-
-  //BUSCAR EN PRODUCTOS ACTIVOS
-  buscarActivos(busca) {
-    return this.http.get(this.url_backend + '/producto/busca-activo/' + busca);
-  }
-  //BUSCAR EN PRODUCTOS INACTIVOS
-  buscarInactivos(busca) {
-    return this.http.get(this.url_backend + '/producto/busca-inactivo/' + busca);
-  }
 }

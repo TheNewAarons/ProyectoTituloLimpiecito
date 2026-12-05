@@ -18,6 +18,31 @@
           </div>
           <app-loading *ngIf="loading" style="text-align: center;"></app-loading>
           <div *ngIf="!loading" class="card-body">
+            <!-- BUSCADOR Y FILTRO -->
+            <div class="row">
+              <div class="col-md-8">
+                <mat-form-field class="example-full-width">
+                  <input
+                    matInput
+                    type="text"
+                    name="busqueda"
+                    placeholder="Buscar por nombre, descripción, precio o cantidad"
+                    [(ngModel)]="busqueda"
+                    (ngModelChange)="volverAPrimeraPagina()"
+                  />
+                  <mat-icon matSuffix>search</mat-icon>
+                </mat-form-field>
+              </div>
+              <div class="col-md-4">
+                <mat-form-field class="example-full-width">
+                  <mat-select placeholder="Categoría" name="categoriaFiltro" [(ngModel)]="categoriaFiltro" (ngModelChange)="volverAPrimeraPagina()">
+                    <mat-option value="">Todas</mat-option>
+                    <mat-option value="INSUMO">Insumo</mat-option>
+                    <mat-option value="EPP">EPP</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+            </div>
             <!-- TABS PARA ACTIVO E INACTIVO-->
             <ul class="nav nav-pills nav-pills-info justify-content-center" role="tablist">
               <li class="nav-item">
@@ -36,17 +61,6 @@
             <div class="tab-content tab-space">
               <div class="tab-pane active" id="activo">
                 <!-- ACTIVOS-->
-                <div class="input-group no-border">
-                  <input
-                    type="text"
-                    name="searchActivo"
-                    class="form-control"
-                    [(ngModel)]="searchActivo"
-                    placeholder="Buscar..."
-                    (change)="buscarActivo()"
-                  />
-                </div>
-                <br />
                 <div class="table-responsive">
                   <!-- TABLE RESPONSIVE -->
                   <table class="table">
@@ -61,7 +75,7 @@
                       </tr>
                     </thead>
                     <tbody>
-                      <tr *ngFor="let producto of productos | slice: (page - 1) * pageSize:(page - 1) * pageSize + pageSize">
+                      <tr *ngFor="let producto of activosFiltrados | slice: (page - 1) * pageSize:(page - 1) * pageSize + pageSize">
                         <td>{{ producto.nombre }}</td>
                         <td>{{ producto.descripcion }}</td>
                         <td>{{ producto.categoria === 'EPP' ? 'EPP' : 'Insumo' }}</td>
@@ -95,12 +109,15 @@
                           </button>
                         </td>
                       </tr>
+                      <tr *ngIf="!activosFiltrados.length">
+                        <td colspan="6" class="text-center">Sin registros</td>
+                      </tr>
                     </tbody>
                   </table>
                   <ngb-pagination
                     [(page)]="page"
                     [pageSize]="pageSize"
-                    [collectionSize]="productos?.length"
+                    [collectionSize]="activosFiltrados.length"
                     [maxSize]="5"
                     [rotate]="true"
                     [boundaryLinks]="true"
@@ -112,17 +129,6 @@
               <!-- END ACTIVOS-->
               <div class="tab-pane" id="inactivo">
                 <!-- INACTIVOS -->
-                <div class="input-group no-border">
-                  <input
-                    type="text"
-                    name="searchInactivo"
-                    class="form-control"
-                    [(ngModel)]="searchInactivo"
-                    placeholder="Buscar..."
-                    (change)="buscarInactivo()"
-                  />
-                </div>
-                <br />
                 <div class="table-responsive">
                   <!-- TABLE RESPONSIVE-->
                   <table class="table">
@@ -137,7 +143,7 @@
                       </tr>
                     </thead>
                     <tbody>
-                      <tr *ngFor="let productoInactivo of productosInactivos | slice: (page1 - 1) * pageSize1:(page1 - 1) * pageSize1 + pageSize1">
+                      <tr *ngFor="let productoInactivo of inactivosFiltrados | slice: (page1 - 1) * pageSize1:(page1 - 1) * pageSize1 + pageSize1">
                         <td>{{ productoInactivo.nombre }}</td>
                         <td>{{ productoInactivo.descripcion }}</td>
                         <td>{{ productoInactivo.categoria === 'EPP' ? 'EPP' : 'Insumo' }}</td>
@@ -172,12 +178,15 @@
                           </button>
                         </td>
                       </tr>
+                      <tr *ngIf="!inactivosFiltrados.length">
+                        <td colspan="6" class="text-center">Sin registros</td>
+                      </tr>
                     </tbody>
                   </table>
                   <ngb-pagination
                     [(page)]="page1"
                     [pageSize]="pageSize1"
-                    [collectionSize]="productosInactivos?.length"
+                    [collectionSize]="inactivosFiltrados.length"
                     [maxSize]="5"
                     [rotate]="true"
                     [boundaryLinks]="true"
