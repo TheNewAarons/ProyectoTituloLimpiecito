@@ -93,6 +93,15 @@ router.post('/productos', ADMIN_Y_OPERACIONES, asyncHandler(productosCrud.crear)
 router.put('/productos/:id', ADMIN_Y_OPERACIONES, asyncHandler(productosCrud.editar));
 router.patch('/productos/:id/estado', ADMIN_Y_OPERACIONES, asyncHandler(productosCrud.cambiarEstado));
 router.delete('/productos/:id', ADMIN_Y_OPERACIONES, asyncHandler(productosCrud.borrar));
+// RF-BOD-10: artículos con tallas. Ver = cualquier usuario autenticado; modificar = Admin y Operaciones.
+const modelos = require('./producto-modelos-controlador');
+router.get('/producto-modelos', [autenticar], asyncHandler(modelos.listar));
+router.get('/producto-modelos/:id', [autenticar], asyncHandler(modelos.obtener));
+router.post('/producto-modelos', ADMIN_Y_OPERACIONES, asyncHandler(modelos.crear));
+router.post('/producto-modelos/agrupar', ADMIN_Y_OPERACIONES, asyncHandler(modelos.agrupar));
+router.patch('/producto-modelos/:id', ADMIN_Y_OPERACIONES, asyncHandler(modelos.editar));
+router.post('/producto-modelos/:id/tallas', ADMIN_Y_OPERACIONES, asyncHandler(modelos.agregarTalla));
+router.delete('/producto-modelos/:id/tallas/:productoId', ADMIN_Y_OPERACIONES, asyncHandler(modelos.quitarTalla));
 // Equivalentes v1 de /stock/obtener y /stock/crear.
 const stockRapido = require('./stock-rapido-controlador');
 router.get('/stock-rapido', ADMIN_Y_OPERACIONES, asyncHandler(stockRapido.listar));

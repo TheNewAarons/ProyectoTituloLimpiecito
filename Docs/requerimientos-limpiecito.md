@@ -39,7 +39,7 @@ Esfuerzo en T-shirt sizing: **S = 1 pt · M = 2 pts · L = 3 pts · XL = 5 pts**
 | RF-BOD-07 | Conteo físico de inventario con ajustes aprobados | Bodega | 🟠 Media-Alta | M | Feature nueva (retro. Sumativa 2) | — | BOD-06 | Implementado – PR #72 |
 | RF-BOD-08 | Varios proveedores por producto | Bodega | 🔴 Alta | M | Feature nueva (pedido del dueño, 2026-12) | — | BOD-03 | Implementado – en PR |
 | RF-BOD-09 | Ficha del producto, datos y comparación de precios | Bodega | 🟠 Media-Alta | L | Feature nueva (pedido del dueño, 2026-12) | — | BOD-08 | Sin empezar |
-| RF-BOD-10 | Stock por talla | Bodega | 🟠 Media-Alta | M | Feature nueva (pedido del dueño, 2026-12) | — | BOD-09 | Sin empezar |
+| RF-BOD-10 | Stock por talla | Bodega | 🟠 Media-Alta | M | Feature nueva (pedido del dueño, 2026-12) | — | BOD-08 | Implementado – sin PR |
 | RF-BOD-11 | Documentos y vencimientos del producto | Bodega | 🟡 Media | M | Feature nueva (pedido del dueño, 2026-12) | — | BOD-09 | Sin empezar |
 | RF-BOD-12 | Entregas de EPP por trabajador | Bodega | 🟠 Media-Alta | M | Feature nueva (pedido del dueño, 2026-12) | — | BOD-09 | Sin empezar |
 | QA-01 | Evidencias de pruebas del modelo de bodega (T1–T9) | Bodega | 🔴 Alta | M | Pruebas (retro. Sumativa 2) | — | BOD-06, 04b, 07 | PR #73 – T7 y corridas sobre copia de producción pendientes con TI |
@@ -527,7 +527,18 @@ Cada producto puede tener uno o más proveedores, con precio (CLP entero) y cód
 - [x] Quitar un proveedor es baja lógica y no promueve otro a preferido.
 - [x] Solo Administrador y Operaciones.
 
-RF-BOD-09 a RF-BOD-12: ver `Docs/superpowers/specs/2026-12-04-producto-entidad-design.md`.
+RF-BOD-09, RF-BOD-11 y RF-BOD-12: ver `Docs/superpowers/specs/2026-12-04-producto-entidad-design.md`.
+
+### RF-BOD-10 · Stock por talla o tamaño
+
+Un artículo (`producto_modelos`) agrupa tallas; cada talla es un producto con stock y precio propios, llamado `<artículo> - <talla>`. Diseño: `Docs/superpowers/specs/2026-12-04-RF-BOD-10-tallas-design.md`.
+
+**Criterios de aceptación:**
+- [x] Al crear se puede marcar "Tiene tallas o tamaños" e ingresar talla, stock y precio de cada una; todo o nada.
+- [x] El listado muestra una fila por artículo con cantidad de tallas, stock total y rango de precio; el buscador encuentra por artículo o talla.
+- [x] El detalle muestra las tallas y permite agregar, cambiar precio, desactivar y editar el artículo (renombra todas).
+- [x] Productos existentes se agrupan conservando id, stock e historial, y se pueden quitar del grupo.
+- [x] Crear, agrupar, editar y quitar: solo Administrador y Operaciones.
 
 ---
 

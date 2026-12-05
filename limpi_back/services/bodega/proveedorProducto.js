@@ -335,6 +335,7 @@ async function obtenerProveedorPorId(id) {
 
 module.exports = {
   asignarProveedor: asignarProveedor,
+  obtenerProveedorActivoOFallar: obtenerProveedorActivoOFallar,
   proveedoresDeProductos: proveedoresDeProductos,
   listarProveedoresDeProducto: listarProveedoresDeProducto,
   guardarProveedorDeProducto: guardarProveedorDeProducto,

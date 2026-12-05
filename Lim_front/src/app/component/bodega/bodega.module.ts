@@ -7,6 +7,8 @@ import { BodegaRoutes } from './bodega.routing';
 
 import { ProductoComponent } from './producto/producto.component';
 import { StockComponent } from './stock/stock.component';
+import { AgruparTallasComponent } from './agrupar-tallas/agrupar-tallas.component';
+import { ModeloDetalleComponent } from './modelo-detalle/modelo-detalle.component';
 
 import { MaterialModule } from '../../app.module';
 import { HistorialModule } from '../historial/historial.module'; // retroalimentación: Historial de productos
@@ -33,6 +35,6 @@ import { CrearStockComponent } from './crear-stock/crear-stock.component';
     NgOptionHighlightModule,
     LoadingModule
   ],
-  declarations: [ProductoComponent, StockComponent, CrearStockComponent]
+  declarations: [ProductoComponent, StockComponent, CrearStockComponent, ModeloDetalleComponent, AgruparTallasComponent]
 })
 export class BodegaModule {}

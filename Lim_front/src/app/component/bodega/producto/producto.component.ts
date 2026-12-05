@@ -7,7 +7,9 @@ import { RecepcionBodegaService } from '../../../services/recepcion-bodega/recep
 //MODELOS
 import { Producto } from './../../../model/producto';
 import { Proveedor } from '../../../model/recepcion-bodega';
-import { filtrarProductos } from './filtrar-productos';
+import { agruparProductos, filtrarFilas } from './agrupar-productos';
+import { FilaProducto, ProductoModelo, ProductoTalla } from '../../../model/producto-modelo';
+import { ProductoModeloService } from '../../../services/producto/producto-modelo.service';
 
 declare const $: any;
 import swal from 'sweetalert2';
@@ -39,9 +41,19 @@ export class ProductoComponent implements OnInit {
   public proveedorEditId: number = null;
   public proveedorEditOriginal: number = null; // para no llamar al PATCH si no cambió
 
+  // RF-BOD-10: filas del listado (un artículo con tallas ocupa una sola)
+  public modelos: ProductoModelo[] = [];
+  public filasActivas: FilaProducto[] = [];
+  public filasInactivas: FilaProducto[] = [];
+  public conTallas = false;
+  public filasTalla: { key: number, talla: string, stock: string, precio: string }[] = [{ key: 0, talla: '', stock: '0', precio: '' }];
+  public creandoModelo = false;
+  private siguienteFila = 1;
+
   constructor(
     private productoService: ProductoService, private loginService: LoginService,
-    private alertaService:AlertasService, private recepcionBodegaService: RecepcionBodegaService
+    private alertaService:AlertasService, private recepcionBodegaService: RecepcionBodegaService,
+    private productoModeloService: ProductoModeloService
   ) {}
 
   ngOnInit() {
@@ -49,6 +61,7 @@ export class ProductoComponent implements OnInit {
     this.obtenerProductos();
     this.obtenerProductosInactivos();
     this.obtenerProveedores();
+    this.obtenerModelos();
     this.producto = new Producto(1, '', '', 1, 1, '0', '0');
     this.productoEdit = new Producto(1, '', '', 1, 1, '0', '0');
   }
@@ -78,9 +91,75 @@ export class ProductoComponent implements OnInit {
   proveedorEditInactivo(): boolean {
     return !!this.proveedorEditOriginal && !this.proveedores.some((p) => p.id === this.proveedorEditOriginal);
   }
+  get puedeGestionarTallas(): boolean {
+    const rol: string = this.usuario && this.usuario.role ? this.usuario.role.nombre : '';
+    return rol === 'Administrador' || rol === 'Operaciones';
+  }
+  get productosAgrupables(): ProductoTalla[] {
+    return (this.productos || []).filter((p) => !p.modelo_id);
+  }
+  recargarTodo(): void {
+    this.obtenerModelos();
+    this.obtenerProductos(); // cada uno invierte `loading`: van en par
+    this.obtenerProductosInactivos();
+  }
+  //ARTICULOS CON TALLAS; si falla, cada talla se muestra como producto suelto
+  obtenerModelos(): void {
+    this.productoModeloService.listar().subscribe(
+      (r) => { this.modelos = r.data || []; this.armarFilas(); },
+      () => { this.modelos = []; this.armarFilas(); }
+    );
+  }
+  private armarFilas(): void {
+    this.filasActivas = agruparProductos(this.productos, this.modelos);
+    this.filasInactivas = agruparProductos(this.productosInactivos, this.modelos);
+  }
+  trackFila(i: number, fila: FilaProducto): string {
+    return (fila.modelo ? 'm' + fila.modelo.id : 'p' + fila.producto.id);
+  }
+  //FILAS DE TALLAS DEL FORMULARIO DE CREAR; la nueva copia el precio de la anterior
+  agregarFilaTalla(): void {
+    const ultima = this.filasTalla[this.filasTalla.length - 1];
+    this.filasTalla.push({ key: this.siguienteFila++, talla: '', stock: '0', precio: ultima ? ultima.precio : '' });
+  }
+  quitarFilaTalla(indice: number): void {
+    this.filasTalla.splice(indice, 1);
+  }
+  private crearConTallas(): void {
+    if (this.creandoModelo) { return; }
+    this.creandoModelo = true;
+    const numero = (v: string): number => Number(String(v).replace(/,/g, ''));
+    this.productoModeloService.crear({
+      nombre: this.producto.nombre,
+      descripcion: this.producto.descripcion,
+      categoria: this.producto.categoria,
+      proveedor_id: this.proveedorId || undefined,
+      tallas: this.filasTalla.map((f) => ({ talla: f.talla, stock: numero(f.stock), precio: numero(f.precio) }))
+    }).subscribe(
+      () => {
+        this.creandoModelo = false;
+        this.conTallas = false;
+        this.filasTalla = [{ key: this.siguienteFila++, talla: '', stock: '0', precio: '' }];
+        this.proveedorId = null;
+        this.producto = new Producto(1, '', '', 1, 1, '0', '0');
+        this.loading = !this.loading; // obtenerProductos lo vuelve a invertir
+        this.obtenerModelos();
+        this.obtenerProductos();
+        $('#createModal').modal('hide');
+        this.alertaService.alertaExitoMsj('Artículo creado con sus tallas');
+      },
+      (error) => {
+        this.creandoModelo = false;
+        const detalle = error.error && error.error.error ? error.error.error.message : 'Intente nuevamente.';
+        this.alertaService.alertaErrorMsj('No se pudo crear el artículo', detalle);
+      }
+    );
+  }
   //CREAR PRODUCTO
   crearProducto(valid) {
-    if (valid) {
+    if (valid && this.conTallas) {
+      if (this.filasTalla.length) { this.crearConTallas(); }
+    } else if (valid) {
       this.loading = !this.loading;
       this.producto.stock = this.producto.stock.replace(/,/g, '');
       this.producto.precio = this.producto.precio.replace(/,/g, '');
@@ -109,6 +188,7 @@ export class ProductoComponent implements OnInit {
     this.productoService.obtenerProductos().subscribe(
       (response: any) => {
         this.productos = response.productos;
+        this.armarFilas();
         this.loading = !this.loading;
       },
       (error) => {
@@ -121,6 +201,7 @@ export class ProductoComponent implements OnInit {
     this.productoService.obtenerProductosInactivos().subscribe(
       (response: any) => {
         this.productosInactivos = response.productosInactivos;
+        this.armarFilas();
         this.loading = !this.loading;
         //console.log(response);
       },
@@ -247,11 +328,11 @@ export class ProductoComponent implements OnInit {
   };
 
   //BUSCADOR Y FILTRO (sobre las listas ya cargadas, aplican a ambas pestañas)
-  get activosFiltrados(): any[] {
-    return filtrarProductos(this.productos, this.busqueda, this.categoriaFiltro);
+  get activosFiltrados(): FilaProducto[] {
+    return filtrarFilas(this.filasActivas, this.busqueda, this.categoriaFiltro);
   }
-  get inactivosFiltrados(): any[] {
-    return filtrarProductos(this.productosInactivos, this.busqueda, this.categoriaFiltro);
+  get inactivosFiltrados(): FilaProducto[] {
+    return filtrarFilas(this.filasInactivas, this.busqueda, this.categoriaFiltro);
   }
   volverAPrimeraPagina(): void {
     this.page = this.page1 = 1;
