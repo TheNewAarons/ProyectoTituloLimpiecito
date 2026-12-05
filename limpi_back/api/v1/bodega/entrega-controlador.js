@@ -1,5 +1,5 @@
 /**
- * RF-BOD-13 — Capa HTTP de la confirmación de recepción y las incidencias. Valida la entrada y responde { ok, data, meta }.
+ * RF-BOD-13 — Capa HTTP de la confirmación de recepción, las incidencias y la merma. Valida la entrada y responde { ok, data, meta }.
  * La lógica vive en services/bodega/{confirmacion,incidencias}.js.
  */
 
@@ -70,4 +70,9 @@ async function resolverIncidencia(req, res) {
   return res.json({ ok: true, data: data, meta: {} });
 }
 
-module.exports = { confirmarRecepcion, validarConfirmacion, listarIncidencias, resolverIncidencia, validarResolucion };
+async function mermasProducto(req, res) {
+  const data = await require('../../../services/bodega/mermas').porProducto(entero(req.params.id, 'id', 1));
+  return res.json({ ok: true, data: data, meta: {} });
+}
+
+module.exports = { mermasProducto, confirmarRecepcion, validarConfirmacion, listarIncidencias, resolverIncidencia, validarResolucion };

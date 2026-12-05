@@ -30,6 +30,7 @@ router.patch('/solicitudes/:id/aprobar', admin, asyncHandler(controlador.aprobar
 // RF-BOD-13: el supervisor dueño (o un admin en su nombre) confirma lo recibido.
 router.post('/solicitudes/:id/confirmar-recepcion', supervisorOAdmin, asyncHandler(require('./entrega-controlador').confirmarRecepcion));
 const entregaControlador = require('./entrega-controlador');
+router.get('/productos/:id/mermas', admin, asyncHandler(entregaControlador.mermasProducto));
 router.get('/incidencias', admin, asyncHandler(entregaControlador.listarIncidencias));
 router.post('/incidencias/:id/resolver', admin, asyncHandler(entregaControlador.resolverIncidencia));
 // Sin cambio de estado manual: PARCIAL/LISTA_ENTREGA los pone el cruce (RF-BOD-02), EN_TRANSITO la entrega y ENTREGADA la confirmación.
