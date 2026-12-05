@@ -217,8 +217,23 @@ export interface ProductoOc {
   id: number;
   nombre: string;
   stock: number;
-  proveedor_id: number;
+  proveedor_id: number; // preferido
   costo_unitario: number;
+  proveedores: ProveedorDeProducto[]; // RF-BOD-08: todos, incluido el preferido
+}
+
+export interface ProveedorDeProducto {
+  proveedor_id: number;
+  precio: number | null;
+}
+
+// RF-BOD-08: fila de GET /lista-compra
+export interface FilaListaCompra {
+  producto_id: number;
+  producto: string;
+  proveedor_id: number | null;
+  cantidad_a_comprar: number;
+  proveedores: { proveedor_id: number, nombre: string, activo: boolean, precio: number | null }[];
 }
 
 export interface LineaNuevaOc {
