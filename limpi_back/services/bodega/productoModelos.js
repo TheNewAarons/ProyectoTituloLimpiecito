@@ -12,6 +12,8 @@ const AppError = require('../../libs/app-error');
 const { auditar } = require('../auditoria');
 const { ESTADO, LARGO, entero, texto, categoria } = require('./productos');
 const { obtenerProveedorActivoOFallar } = require('./proveedorProducto');
+const kardex = require('./kardex');
+const { TIPOS_MOVIMIENTO } = require('./constantes');
 
 const MAX_TALLAS = 50;
 const ATRIBUTOS_MODELO = ['id', 'nombre', 'descripcion', 'categoria'];
@@ -205,7 +207,27 @@ async function agregarTalla(id, body, ctx) {
   });
 }
 
-/** Convierte productos existentes en tallas de un artículo nuevo: conservan id, stock e historial. */
+/** Reparto: el stock del producto original se distribuye entre las tallas; la suma debe ser exacta. */
+function verificarReparto(producto, quedan, nuevas) {
+  const actual = Number(producto.stock);
+  const repartido = nuevas.reduce(function (suma, x) { return suma + x.stock; }, quedan);
+  if (repartido !== actual) {
+    throw new AppError('STOCK_NO_CUADRA', 'las tallas suman ' + repartido + ' y el stock actual es ' + actual + '; deben ser iguales', 409, { stock: actual, repartido: repartido });
+  }
+}
+
+/** Mueve unidades por kardex (salida del original, entrada a la talla) al mismo costo. */
+async function traspasar(origen, destino, cantidad, ctx, t) {
+  if (!cantidad) return;
+  const comun = { transaction: t, tipo: TIPOS_MOVIMIENTO.AJUSTE, motivo: 'Reparto de stock por tallas', usuario: ctx.usuario };
+  const salida = await kardex.registrar(Object.assign({ producto: origen, cantidad: -cantidad }, comun));
+  await kardex.registrar(Object.assign({ producto: destino, cantidad: cantidad, costoUnitario: salida.costo_unitario }, comun));
+}
+
+/**
+ * Convierte productos existentes en tallas de un artículo nuevo: conservan id e historial.
+ * Con un solo producto admite reparto: productos[0].stock (lo que conserva) y `nuevas` tallas.
+ */
 async function agrupar(body, ctx) {
   const b = body || {};
   const nombre = texto('nombre', b.nombre, true);
@@ -213,12 +235,22 @@ async function agrupar(body, ctx) {
   validarCantidad('productos', b.productos);
   const items = b.productos.map(function (item) {
     const i = item || {};
-    return { producto_id: entero('producto_id', i.producto_id, 1), talla: texto('talla', i.talla, true) };
+    const limpio = { producto_id: entero('producto_id', i.producto_id, 1), talla: texto('talla', i.talla, true) };
+    if (i.stock !== undefined && i.stock !== null) limpio.stock = entero('stock', i.stock, 0);
+    return limpio;
   }).sort(function (x, y) { return x.producto_id - y.producto_id; });
   const ids = items.map(function (x) { return x.producto_id; });
   if (ids.some(function (id, i) { return ids.indexOf(id) !== i; })) throw campoInvalido('productos', 'hay productos repetidos');
-  verificarTallasDistintas(items);
-  const nombres = items.map(function (x) { return nombreTalla(nombre, x.talla); });
+  if (b.nuevas !== undefined) validarCantidad('nuevas', [null].concat(b.nuevas)); // el original cuenta como talla
+  const nuevas = (b.nuevas || []).map(datosTalla);
+  const reparto = nuevas.length > 0 || items.some(function (x) { return x.stock !== undefined; });
+  if (reparto && (items.length !== 1 || items[0].stock === undefined)) {
+    throw campoInvalido('productos', 'repartir stock requiere un solo producto con su stock');
+  }
+  const proveedorId = proveedorOpcional(b.proveedor_id);
+  const todas = items.concat(nuevas);
+  verificarTallasDistintas(todas);
+  const nombres = todas.map(function (x) { return nombreTalla(nombre, x.talla); });
 
   const id = await db.sequelize.transaction(async function (t) {
     const filas = [];
@@ -234,12 +266,18 @@ async function agrupar(body, ctx) {
     if (categorias.some(function (c) { return c !== categorias[0]; })) {
       throw new AppError('CATEGORIA_DISTINTA', 'los productos deben ser de la misma categoría', 409, {});
     }
+    if (reparto) verificarReparto(filas[0], items[0].stock, nuevas);
+    if (proveedorId && nuevas.length) await obtenerProveedorActivoOFallar(proveedorId, t);
     await verificarNombresLibres(nombres, t, ids);
     await verificarNombreModelo(nombre, t, ids);
     const modelo = await Producto_modelo.create({ nombre: nombre, descripcion: descripcion, categoria: categorias[0] }, { transaction: t });
     await auditarCreacion(ctx, t, 'producto_modelos', modelo);
     for (let i = 0; i < filas.length; i++) {
       await editarAuditado(filas[i], { modelo_id: modelo.id, talla: items[i].talla, nombre: nombres[i] }, 'productos', ctx, t);
+    }
+    for (const talla of nuevas) {
+      const producto = await crearProductoTalla(modelo, Object.assign({}, talla, { stock: 0 }), proveedorId, ctx, t);
+      await traspasar(filas[0], producto, talla.stock, ctx, t);
     }
     return modelo.id;
   });

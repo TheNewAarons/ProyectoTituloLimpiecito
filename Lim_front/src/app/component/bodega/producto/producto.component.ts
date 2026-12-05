@@ -7,7 +7,7 @@ import { RecepcionBodegaService } from '../../../services/recepcion-bodega/recep
 //MODELOS
 import { Producto } from './../../../model/producto';
 import { Proveedor } from '../../../model/recepcion-bodega';
-import { agruparProductos, filtrarFilas } from './agrupar-productos';
+import { agruparProductos, filtrarFilas, hayTallaRepetida, aEntero } from './agrupar-productos';
 import { FilaProducto, ProductoModelo, ProductoTalla } from '../../../model/producto-modelo';
 import { ProductoModeloService } from '../../../services/producto/producto-modelo.service';
 
@@ -52,6 +52,9 @@ export class ProductoComponent implements OnInit {
   // RF-BOD-10: ponerle talla a un producto suelto desde "Editar"
   public editConTalla = false;
   public editTalla = '';
+  public filasEdit: { key: number, talla: string, stock: string, precio: string }[] = []; // tallas además de la del producto
+  public editStock = '0'; // lo que conserva el producto original al repartir
+  public editStockTotal = 0; // stock que hay que repartir exacto
   public editando = false; // un segundo envío pisaría el nombre de la talla recién creada
 
   constructor(
@@ -128,6 +131,11 @@ export class ProductoComponent implements OnInit {
   }
   quitarFilaTalla(indice: number): void {
     this.filasTalla.splice(indice, 1);
+  }
+  agregarFilaEdit(): void {
+    const ultima = this.filasEdit[this.filasEdit.length - 1];
+    const precio = ultima ? ultima.precio : this.productoEdit.precio;
+    this.filasEdit.push({ key: this.siguienteFila++, talla: '', stock: '0', precio: precio });
   }
   private crearConTallas(): void {
     if (this.creandoModelo) { return; }
@@ -299,17 +307,35 @@ export class ProductoComponent implements OnInit {
     this.proveedorEditId = this.proveedorEditOriginal = producto_editar.proveedor_id || null;
     this.editConTalla = false;
     this.editTalla = '';
+    this.filasEdit = [];
+    this.editStock = String(producto_editar.stock);
+    this.editStockTotal = aEntero(this.editStock);
+  }
+  get repartido(): number {
+    return this.filasEdit.reduce((suma, f) => suma + aEntero(f.stock), aEntero(this.editStock));
   }
   //EDITAR PRODUCTO
   editarProducto(valid) {
     if (valid && !this.editando) {
+      // antes de guardar nada: una talla repetida dejaría el artículo a medias
+      if (this.editConTalla && hayTallaRepetida([this.editTalla].concat(this.filasEdit.map((f) => f.talla)))) {
+        this.alertaService.alertaErrorMsj('No se guardó', 'Hay tallas repetidas.');
+        return;
+      }
+      if (this.editConTalla && this.repartido !== this.editStockTotal) {
+        this.alertaService.alertaErrorMsj('No se guardó', 'Las tallas deben sumar exactamente ' + this.editStockTotal + '.');
+        return;
+      }
       this.editando = true;
       this.loading = !this.loading;
       this.productoEdit.stock = this.productoEdit.stock.replace(/,/g, '');
       this.productoEdit.precio = this.productoEdit.precio.replace(/,/g, '');
-      this.productoService.editarProducto(this.productoEdit, this.productoEdit.id).subscribe(
+      // al repartir, el stock lo mueve `agrupar`: aquí no viaja
+      const datos = this.editConTalla ? Object.assign({}, this.productoEdit, { stock: undefined }) : this.productoEdit;
+      this.productoService.editarProducto(datos, this.productoEdit.id).subscribe(
         (response: any) => {
-          if (response.filas > 0) {
+          // `filas` es [n] y n = 0 si nada cambió (p. ej. solo se agregan tallas); el rechazo llega sin `filas`
+          if (response.filas) {
             if (this.proveedores.length && this.proveedorEditId !== this.proveedorEditOriginal) {
               this.asignarProveedor(this.productoEdit.id, this.proveedorEditId, 'No se pudo cambiar el proveedor');
             }
@@ -321,7 +347,7 @@ export class ProductoComponent implements OnInit {
           } else {
             this.editando = false;
             this.loading = !this.loading;
-            this.alertaService.alertaExitoMsj('Por favor escriba otro nombre para el producto')
+            this.alertaService.alertaErrorMsj('No se guardó', response.mensaje || 'Intente nuevamente.')
           }
         },
         (error) => {
@@ -331,25 +357,31 @@ export class ProductoComponent implements OnInit {
       );
     }
   }
-  //EL PRODUCTO PASA A SER UNA TALLA DE UN ARTICULO CON SU NOMBRE (conserva id, stock e historial)
+  //EL PRODUCTO PASA A SER UNA TALLA DE UN ARTICULO CON SU NOMBRE (conserva id e historial); todo o nada
   private asignarTalla(): void {
+    const proveedor = this.proveedorEditInactivo() ? undefined : this.proveedorEditId || undefined;
     this.productoModeloService.agrupar({
       nombre: this.productoEdit.nombre,
       descripcion: this.productoEdit.descripcion,
-      productos: [{ producto_id: this.productoEdit.id, talla: this.editTalla }]
+      productos: [{ producto_id: this.productoEdit.id, talla: this.editTalla, stock: aEntero(this.editStock) }],
+      nuevas: this.filasEdit.length
+        ? this.filasEdit.map((f) => ({ talla: f.talla, stock: aEntero(f.stock), precio: aEntero(f.precio) }))
+        : undefined,
+      proveedor_id: proveedor
     }).subscribe(
       () => {
         this.editando = false;
         this.obtenerModelos();
         this.obtenerProductos();
         $('#editModal').modal('hide');
-        this.alertaService.alertaExitoMsj('Producto guardado con su talla');
+        this.alertaService.alertaExitoMsj('Producto guardado con sus tallas');
       },
       (error) => {
         this.editando = false; // el modal queda abierto para corregir
         this.obtenerProductos(); // los demás datos sí se guardaron
-        const detalle = error.error && error.error.error ? error.error.error.message : 'Intente nuevamente.';
-        this.alertaService.alertaErrorMsj('Datos guardados, pero no se asignó la talla', detalle);
+        const fallo = error.error && error.error.error;
+        if (fallo && fallo.code === 'STOCK_NO_CUADRA') { $('#editModal').modal('hide'); } // reabrir toma el stock nuevo
+        this.alertaService.alertaErrorMsj('Datos guardados, pero no se asignaron las tallas', fallo ? fallo.message : 'Intente nuevamente.');
       }
     );
   }

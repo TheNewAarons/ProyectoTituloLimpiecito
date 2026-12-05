@@ -1,4 +1,4 @@
-import { agruparProductos, filtrarFilas } from './agrupar-productos';
+import { agruparProductos, filtrarFilas, hayTallaRepetida } from './agrupar-productos';
 import { ProductoModelo, ProductoTalla } from '../../../model/producto-modelo';
 
 describe('agruparProductos', () => {
@@ -31,5 +31,12 @@ describe('agruparProductos', () => {
 
   it('el filtro de categoría excluye lo que no corresponde', () => {
     expect(filtrarFilas(agruparProductos(lista, modelos), '', 'EPP').map((f) => f.nombre)).toEqual(['Zapato']);
+  });
+});
+
+describe('hayTallaRepetida', () => {
+  it('ignora mayúsculas y espacios', () => {
+    expect(hayTallaRepetida(['M', ' m '])).toBe(true);
+    expect(hayTallaRepetida(['M', 'L'])).toBe(false);
   });
 });
