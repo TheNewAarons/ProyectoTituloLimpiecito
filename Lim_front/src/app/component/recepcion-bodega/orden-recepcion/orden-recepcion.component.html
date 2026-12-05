@@ -27,6 +27,7 @@
                 <strong>Estado:</strong> <span [class]="badge[orden.estado]">{{ etiqueta[orden.estado] }}</span>
               </p>
               <p class="text-warning" *ngIf="!orden.recibible && !esBorrador">Solo se puede recibir una orden Enviada o Recibida parcial.</p>
+              <app-pago-orden *ngIf="!esBorrador" [ordenId]="orden.id" [estadoOrden]="orden.estado"></app-pago-orden>
 
               <!-- RF-BOD-03: borrador editable (cantidades y quitar productos) antes de enviar -->
               <div *ngIf="esBorrador">

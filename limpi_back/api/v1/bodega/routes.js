@@ -91,6 +91,10 @@ router.get('/movimientos', admin, asyncHandler(recepcionBodega.listarMovimientos
 router.get('/productos/:id/kardex', admin, asyncHandler(recepcionBodega.kardexProducto));
 router.get('/ordenes-compra', admin, asyncHandler(recepcionBodega.listarOrdenes));
 router.get('/ordenes-compra/:id/recepcion', admin, asyncHandler(recepcionBodega.detalleRecepcion));
+// RF-BOD-03 (pago): pagar una orden crea un egreso en la caja del mes del pago; solo Administrador.
+const SOLO_ADMIN_CAJA = [autenticar, requerirRol.apply(null, ROL_ADMIN_NOMBRES)];
+router.get('/ordenes-compra/:id/pago', SOLO_ADMIN_CAJA, asyncHandler(require('./pago-orden-controlador').obtener));
+router.post('/ordenes-compra/:id/pago', SOLO_ADMIN_CAJA, asyncHandler(require('./pago-orden-controlador').pagar));
 
 // RF-BOD-05: dashboard de bodega y stock mínimo (Admin y Operaciones).
 const dashboardBodega = require('./dashboard-controlador');

@@ -11,6 +11,7 @@ import { LoadingModule } from 'src/app/loading/loading.module';
 import { RecepcionBodegaRoutes } from './recepcion-bodega.routing';
 import { ProductosProveedorModule } from './productos-proveedor/productos-proveedor';
 import { AgregarProductoBorradorModule } from './agregar-producto-borrador/agregar-producto-borrador.component';
+import { PagoOrdenModule } from './pago-orden/pago-orden.component';
 import { OrdenesCompraListaComponent } from './ordenes-compra-lista/ordenes-compra-lista.component';
 import { OrdenRecepcionComponent } from './orden-recepcion/orden-recepcion.component';
 import { MovimientosBodegaComponent } from './movimientos-bodega/movimientos-bodega.component';
@@ -35,6 +36,7 @@ import { GenerarOrdenesDialogoComponent } from './generar-ordenes/generar-ordene
     OrdenesHistorialModule, // RF-BOD-03 (pedido del dueño): historial y resumen de órdenes de compra
     ProductosProveedorModule, // retroalimentación: asignar productos a un proveedor
     AgregarProductoBorradorModule, // pedido de Aarón: agregar productos a un borrador
+    PagoOrdenModule, // RF-BOD-03: estado de pago de la orden (egreso en la caja al pagar)
     RouterModule.forChild(RecepcionBodegaRoutes),
     FormsModule,
     NgbModule,

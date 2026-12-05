@@ -28,6 +28,12 @@ const Orden_compra = db.sequelize.define(
             type: Sequelize.STRING(150),
             allowNull: true
         },
+        // RF-BOD-03 (pago): egreso PAGADO que paga la orden (NULL = por pagar). Migración 20261205231713, sin FK.
+        egreso_id:{
+            type: Sequelize.INTEGER,
+            allowNull: true,
+            defaultValue: null
+        },
         // FK a usuarios.id
         created_by:{
             type: Sequelize.INTEGER,
