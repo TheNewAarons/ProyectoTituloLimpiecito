@@ -21,7 +21,7 @@ const { CAJA_CERRADA, EGRESO_ANULADO } = require('../constantes');
 
 const CENTRO_CERRADO = 0;
 // AUT-043: primer mes en que la caja cuenta ingresos cobrados (la caja abierta al hacer el cambio).
-const PERIODO_CORTE_COBRADO = '2026-12';
+const { PERIODO_CORTE_COBRADO } = require('./corte-cobrado');
 
 /**
  * Convierte un monto DECIMAL/INTEGER (mysql2 puede devolver string) a entero CLP seguro.

@@ -16,6 +16,7 @@ const { buscarCajaPorPeriodo } = require('../caja/periodo');
 const { reintentarTransaccion } = require('../caja/cierre');
 const { CAJA_ABIERTA } = require('../constantes');
 const CentroCosto = require('../../modelos/sistema_base/Centro_costo');
+const { cuentaPorCobro } = require('../caja/corte-cobrado');
 const CENTRO_ABIERTO = 1;
 
 /**
@@ -80,7 +81,10 @@ function fechaDelCobro(fila) {
  */
 async function exigirCajaDelCobro(config, filaSinLock, t) {
   if (!config.cajaDelCobro || filaSinLock.estado_pago !== 'PAGADA') return;
-  await cajaAbiertaDeFechaPago(fechaDelCobro(filaSinLock), t);
+  const fechaCobro = fechaDelCobro(filaSinLock);
+  // Cobros anteriores al corte: la caja de ese mes no los cuenta (regla histórica), no se exige su caja.
+  if (!cuentaPorCobro(fechaCobro.slice(0, 7))) return;
+  await cajaAbiertaDeFechaPago(fechaCobro, t);
 }
 
 /** AUT-043: tras bloquear la fila, el cobro no debe haber cambiado respecto de la caja ya revisada. */
@@ -133,8 +137,9 @@ async function pagar(config, id, datos) {
       if (config.impactaCaja) {
         caja = await cajaAbiertaDeFechaPago(datos.fecha_pago, t);
       }
-      // AUT-043: el cobro cuenta en la caja del mes de fecha_pago: debe estar abierta.
-      if (config.cajaDelCobro) await cajaAbiertaDeFechaPago(datos.fecha_pago, t);
+      // AUT-043: el cobro cuenta en la caja del mes de fecha_pago: debe estar abierta (desde el corte;
+      // una fecha anterior no cambia ninguna caja, igual que antes de AUT-043).
+      if (config.cajaDelCobro && cuentaPorCobro(datos.fecha_pago.slice(0, 7))) await cajaAbiertaDeFechaPago(datos.fecha_pago, t);
       const fila = await config.modelo.findById(id, { transaction: t, lock: t.LOCK.UPDATE });
       if (!fila) {
         throw new AppError('REGISTRO_NO_EXISTE', 'no existe el registro ' + id + ' en ' + config.entidad, 404, { id: id });

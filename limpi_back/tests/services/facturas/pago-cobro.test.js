@@ -40,34 +40,51 @@ test('fechaDelCobro: fecha_pago o, si es legacy, el mes de fecha (hora de Santia
 });
 
 test('pagar exige la caja abierta del mes de fecha_pago', async () => {
-  cajaPorPeriodo({ '2026-11': 0 });
+  cajaPorPeriodo({ '2026-12': 0 });
   CcIngreso.findById.mockResolvedValue(instancia({ id: 5, estado_pago: 'PENDIENTE' }));
-  await expect(pagar(CONFIG, 5, { fecha_pago: '2026-11-20', usuario })).rejects.toMatchObject({ code: 'MES_CERRADO' });
+  await expect(pagar(CONFIG, 5, { fecha_pago: '2026-12-02', usuario })).rejects.toMatchObject({ code: 'MES_CERRADO' });
   expect(CcIngreso.findById).not.toHaveBeenCalled();
 });
 
 test('pagar con la caja abierta deja el ingreso PAGADA con su fecha', async () => {
-  cajaPorPeriodo({ '2026-11': 1 });
+  cajaPorPeriodo({ '2026-12': 1 });
+  const fila = instancia({ id: 5, estado_pago: 'PENDIENTE' });
+  CcIngreso.findById.mockResolvedValue(fila);
+  await pagar(CONFIG, 5, { fecha_pago: '2026-12-02', usuario });
+  expect(fila.update).toHaveBeenCalledWith({ estado_pago: 'PAGADA', fecha_pago: '2026-12-02' }, expect.anything());
+});
+
+test('pagar con fecha anterior al corte no exige caja (regla histórica)', async () => {
+  cajaPorPeriodo({ '2026-11': 0 });
   const fila = instancia({ id: 5, estado_pago: 'PENDIENTE' });
   CcIngreso.findById.mockResolvedValue(fila);
   await pagar(CONFIG, 5, { fecha_pago: '2026-11-20', usuario });
-  expect(fila.update).toHaveBeenCalledWith({ estado_pago: 'PAGADA', fecha_pago: '2026-11-20' }, expect.anything());
+  expect(buscarCajaPorPeriodo).not.toHaveBeenCalled();
+  expect(fila.estado_pago).toBe('PAGADA');
 });
 
 test('revertir un cobro de un mes cerrado: MES_CERRADO y no cambia nada', async () => {
-  cajaPorPeriodo({ '2026-11': 0 });
-  const fila = instancia({ id: 5, estado_pago: 'PAGADA', fecha_pago: '2026-11-20' });
+  cajaPorPeriodo({ '2026-12': 0 });
+  const fila = instancia({ id: 5, estado_pago: 'PAGADA', fecha_pago: '2026-12-02' });
   CcIngreso.findById.mockResolvedValue(fila);
   await expect(revertir(CONFIG, 5, { motivo: 'error', usuario })).rejects.toMatchObject({ code: 'MES_CERRADO' });
   expect(fila.update).not.toHaveBeenCalled();
 });
 
 test('anular un ingreso legacy PAGADA sin fecha_pago usa el mes de su fecha', async () => {
-  cajaPorPeriodo({ '2026-10': 0 });
-  const fila = instancia({ id: 5, estado_pago: 'PAGADA', fecha_pago: null, fecha: new Date('2026-10-15T15:00:00Z') });
+  cajaPorPeriodo({ '2026-12': 0 });
+  const fila = instancia({ id: 5, estado_pago: 'PAGADA', fecha_pago: null, fecha: new Date('2026-12-03T15:00:00Z') });
   CcIngreso.findById.mockResolvedValue(fila);
   await expect(anular(CONFIG, 5, { motivo: 'error', usuario })).rejects.toMatchObject({ code: 'MES_CERRADO' });
-  expect(buscarCajaPorPeriodo).toHaveBeenCalledWith('2026-10', expect.anything());
+  expect(buscarCajaPorPeriodo).toHaveBeenCalledWith('2026-12', expect.anything());
+});
+
+test('anular un ingreso legacy de antes del corte no exige su caja (solo el centro, como antes)', async () => {
+  const fila = instancia({ id: 5, estado_pago: 'PAGADA', fecha_pago: null, fecha: new Date('2026-10-15T15:00:00Z') });
+  CcIngreso.findById.mockResolvedValue(fila);
+  await anular(CONFIG, 5, { motivo: 'error', usuario });
+  expect(buscarCajaPorPeriodo).not.toHaveBeenCalled();
+  expect(fila.estado_pago).toBe('ANULADA');
 });
 
 test('anular un ingreso PENDIENTE no exige caja (nunca entró)', async () => {
@@ -82,6 +99,6 @@ test('si el cobro cambió entre la lectura y el bloqueo: CAJA_CAMBIO_CONCURRENTE
   cajaPorPeriodo({ '2026-12': 1 });
   CcIngreso.findById
     .mockResolvedValueOnce(instancia({ id: 5, estado_pago: 'PAGADA', fecha_pago: '2026-12-02' }))
-    .mockResolvedValueOnce(instancia({ id: 5, estado_pago: 'PAGADA', fecha_pago: '2026-11-30' }));
+    .mockResolvedValueOnce(instancia({ id: 5, estado_pago: 'PAGADA', fecha_pago: '2026-12-01' }));
   await expect(revertir(CONFIG, 5, { motivo: 'x', usuario })).rejects.toMatchObject({ code: 'CAJA_CAMBIO_CONCURRENTE' });
 });

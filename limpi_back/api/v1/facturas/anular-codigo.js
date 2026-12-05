@@ -18,6 +18,7 @@ const egresoLegacy = () => require('../../apartado_base/egreso/logica');
 const CcEgreso = require('../../../modelos/sistema_base/CcEgreso');
 const CentroCosto = require('../../../modelos/sistema_base/Centro_costo');
 const { buscarCajaPorPeriodo } = require('../../../services/caja/periodo');
+const { cuentaPorCobro } = require('../../../services/caja/corte-cobrado');
 
 // Misma configuración que controlador.js (CONFIG_INGRESOS / CONFIG_EGRESOS).
 // AUT-037: ingresos y egresos de centro de costo exigen el centro abierto; anular un ingreso descuenta precio_servicio.
@@ -62,8 +63,8 @@ async function verificarAnulable(tipo, fila) {
   // AUT-043: mismo chequeo que pago.anular para no gastar un código que fallará.
   if (TIPOS[tipo].config.cajaDelCobro && fila.estado_pago === 'PAGADA') {
     const periodo = pagoService.fechaDelCobro(fila).slice(0, 7);
-    const cajaCobro = await buscarCajaPorPeriodo(periodo);
-    if (cajaCobro && Number(cajaCobro.estado) !== CAJA_ABIERTA) {
+    const cajaCobro = cuentaPorCobro(periodo) ? await buscarCajaPorPeriodo(periodo) : { estado: CAJA_ABIERTA };
+    if (!cajaCobro || Number(cajaCobro.estado) !== CAJA_ABIERTA) {
       throw new AppError('CAJA_CERRADA', 'La caja de ' + periodo + ' está cerrada: reabra el mes para poder anular este ingreso.', 409, { periodo: periodo });
     }
   }
