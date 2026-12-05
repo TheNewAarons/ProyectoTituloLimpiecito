@@ -6,7 +6,9 @@ const request = require('supertest');
 jest.mock('../../database/database', () => ({
   sequelize: { transaction: jest.fn(async (fn) => fn({ LOCK: { UPDATE: 'UPDATE' } })), define: jest.fn(() => ({})) }
 }));
-jest.mock('../../middleware/auth-bodega', () => ({ esRolSupervisor: (n) => n === 'Supervisor' }));
+// auth-bodega va real (un mock ocultó que no exportaba esRolSupervisor); solo se simulan sus modelos.
+jest.mock('../../modelos/sistema_base/Trabajadore', () => ({}));
+jest.mock('../../modelos/sistema_intranet/acceso_laboral', () => ({}));
 jest.mock('../../services/auditoria', () => ({ auditar: jest.fn(async () => ({})) }));
 jest.mock('../../modelos/sistema_base/Role', () => ({ findById: jest.fn(async (id) => ({ nombre: id === 1 ? 'Administrador' : 'Supervisor' })) }));
 jest.mock('../../modelos/sistema_base/Usuario', () => ({ findById: jest.fn(async (id) => ({ id: id, roleId: id === 110 ? 3 : 1 })) }));
