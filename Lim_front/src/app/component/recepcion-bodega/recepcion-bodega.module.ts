@@ -23,6 +23,7 @@ import { OrdenCompraNuevaComponent } from './orden-compra-nueva/orden-compra-nue
 import { PaginacionModule } from '../paginacion/paginacion';
 import { HistorialModule } from '../historial/historial.module';
 import { RecepcionesHistorialDialogoComponent } from './recepciones-historial/recepciones-historial-dialogo.component';
+import { GenerarOrdenesDialogoComponent } from './generar-ordenes/generar-ordenes-dialogo.component';
 
 // RF-BOD-04: recepción de órdenes, movimientos y formato de entrega (módulo nuevo con carga diferida)
 @NgModule({
@@ -41,8 +42,8 @@ import { RecepcionesHistorialDialogoComponent } from './recepciones-historial/re
   declarations: [
     OrdenesCompraListaComponent, OrdenRecepcionComponent, MovimientosBodegaComponent, FormatoEntregaComponent, KardexProductoComponent,
     ConteosListaComponent, ConteoDetalleComponent, ProveedoresListaComponent, InformeCompraComponent, OrdenCompraNuevaComponent,
-    RecepcionesHistorialDialogoComponent
+    RecepcionesHistorialDialogoComponent, GenerarOrdenesDialogoComponent
   ],
-  entryComponents: [RecepcionesHistorialDialogoComponent]
+  entryComponents: [RecepcionesHistorialDialogoComponent, GenerarOrdenesDialogoComponent]
 })
 export class RecepcionBodegaModule {}

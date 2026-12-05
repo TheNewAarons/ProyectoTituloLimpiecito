@@ -37,6 +37,11 @@ Esfuerzo en T-shirt sizing: **S = 1 pt · M = 2 pts · L = 3 pts · XL = 5 pts**
 | RF-BOD-06 | Kardex valorizado (CPP móvil, saldos, reversas enlazadas) | Bodega | 🔴 Alta | L | Mejora (retro. Sumativa 2) | — | BOD-01..04 | Implementado – PR #70 (+ fixes en #73) |
 | RF-BOD-04b | Recepción parcial con documento y costo real | Bodega | 🔴 Alta | M | Mejora (retro. Sumativa 2) | — | BOD-06 | Implementado – PR #71 |
 | RF-BOD-07 | Conteo físico de inventario con ajustes aprobados | Bodega | 🟠 Media-Alta | M | Feature nueva (retro. Sumativa 2) | — | BOD-06 | Implementado – PR #72 |
+| RF-BOD-08 | Varios proveedores por producto | Bodega | 🔴 Alta | M | Feature nueva (pedido del dueño, 2026-12) | — | BOD-03 | Implementado – en PR |
+| RF-BOD-09 | Ficha del producto, datos y comparación de precios | Bodega | 🟠 Media-Alta | L | Feature nueva (pedido del dueño, 2026-12) | — | BOD-08 | Sin empezar |
+| RF-BOD-10 | Stock por talla | Bodega | 🟠 Media-Alta | M | Feature nueva (pedido del dueño, 2026-12) | — | BOD-09 | Sin empezar |
+| RF-BOD-11 | Documentos y vencimientos del producto | Bodega | 🟡 Media | M | Feature nueva (pedido del dueño, 2026-12) | — | BOD-09 | Sin empezar |
+| RF-BOD-12 | Entregas de EPP por trabajador | Bodega | 🟠 Media-Alta | M | Feature nueva (pedido del dueño, 2026-12) | — | BOD-09 | Sin empezar |
 | QA-01 | Evidencias de pruebas del modelo de bodega (T1–T9) | Bodega | 🔴 Alta | M | Pruebas (retro. Sumativa 2) | — | BOD-06, 04b, 07 | PR #73 – T7 y corridas sobre copia de producción pendientes con TI |
 | INF-01 | Validación de infraestructura con TI | Transversal | 🟠 Media | S | Documentación (retro. Sumativa 2) | — | — | PR #74 – pendiente reunión y firma de TI |
 | DOC-01 | Correcciones al informe (diccionario, DER, BPMN, UML, trazabilidad, valorización) | Transversal | 🟡 Baja | S | Documentación (retro. Sumativa 2) | — | QA-01 | `Docs/informe-bodega-sumativa2.md` – pendiente traspasar al informe |
@@ -508,6 +513,21 @@ Implementar la lógica en un servicio (`services/bodega/cruceStock.js`) con test
 - [ ] Los contadores coinciden con los datos reales.
 - [ ] Los productos bajo stock mínimo se destacan visualmente.
 - [ ] Usable en pantalla de celular (RNF-UX-01) y carga < 2 s.
+
+---
+
+### RF-BOD-08 · Varios proveedores por producto
+
+Cada producto puede tener uno o más proveedores, con precio (CLP entero) y código opcionales por proveedor. `productos.proveedor_id` es el **preferido**.
+
+**Criterios de aceptación:**
+- [x] Agregar un segundo proveedor no cambia el preferido.
+- [x] Al generar órdenes desde la lista de compra viene preseleccionado el preferido y se puede elegir otro.
+- [x] La línea de la orden usa el precio del proveedor elegido; sin precio, `costo_unitario`.
+- [x] Quitar un proveedor es baja lógica y no promueve otro a preferido.
+- [x] Solo Administrador y Operaciones.
+
+RF-BOD-09 a RF-BOD-12: ver `Docs/superpowers/specs/2026-12-04-producto-entidad-design.md`.
 
 ---
 

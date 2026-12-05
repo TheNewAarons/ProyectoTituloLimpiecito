@@ -10,6 +10,7 @@ const Op = Sequelize.Op;
 
 const db = require('../../database/database');
 const Producto = require('../../modelos/sistema_base/Producto');
+const { proveedoresDeProductos } = require('./proveedorProducto');
 const AppError = require('../../libs/app-error');
 const { auditar } = require('../auditoria');
 const { CATEGORIAS_PRODUCTO } = require('./constantes');
@@ -95,7 +96,9 @@ async function listar(q) {
     if (['0', '1'].indexOf(String(q.con_stock)) === -1) throw new AppError('CAMPO_INVALIDO', 'con_stock debe ser 0 o 1', 400, { con_stock: q.con_stock });
     if (String(q.con_stock) === '1') where.stock = { [Op.gt]: 0 };
   }
-  return Producto.findAll({ where: where, order: [['id', 'DESC']], raw: true });
+  const productos = await Producto.findAll({ where: where, order: [['id', 'DESC']], raw: true });
+  const proveedores = await proveedoresDeProductos(productos);
+  return productos.map(function (p) { return Object.assign({}, p, { proveedores: proveedores[p.id] }); });
 }
 
 /** POST — alta (activo); stock inicial opcional (>= 0, defecto 0), como el legacy. */

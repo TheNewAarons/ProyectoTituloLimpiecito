@@ -7,7 +7,7 @@ import { RespuestaBodega, SolicitudBodega } from '../../model/solicitud-bodega';
 import {
   OrdenResumen, OrdenRecepcion, ResultadoRecepcion, DocumentoRecepcion, FormatoEntrega, MovimientoBodega, KardexProducto,
   ConteoResumen, ConteoDetalle, ResultadoAprobacionConteo, Proveedor, DatosProveedor, ResultadoGenerarOrdenes,
-  ProductoOc, LineaNuevaOc
+  ProductoOc, LineaNuevaOc, FilaListaCompra
 } from '../../model/recepcion-bodega';
 
 // RECEPCIÓN, ENTREGA Y MOVIMIENTOS DE BODEGA (RF-BOD-04) — /api/v1/bodega, formato { ok, data, meta }
@@ -34,8 +34,27 @@ export class RecepcionBodegaService {
   }
 
   //GENERAR OC BORRADOR DESDE LA LISTA DE COMPRA (RF-BOD-03)
-  generarOrdenes(): Observable<RespuestaBodega<ResultadoGenerarOrdenes>> {
-    return this.http.post<RespuestaBodega<ResultadoGenerarOrdenes>>(this.url_bodega + '/ordenes-compra/desde-lista', {}, { headers: this.obtenerCabeceras() });
+  // asignaciones: { producto_id: proveedor_id } SOLO PARA LOS QUE NO VAN CON SU PREFERIDO (RF-BOD-08)
+  generarOrdenes(asignaciones: { [productoId: number]: number } = {}): Observable<RespuestaBodega<ResultadoGenerarOrdenes>> {
+    return this.http.post<RespuestaBodega<ResultadoGenerarOrdenes>>(this.url_bodega + '/ordenes-compra/desde-lista', { asignaciones: asignaciones },
+      { headers: this.obtenerCabeceras() });
+  }
+
+  // FALTANTES POR COMPRAR, CON LOS PROVEEDORES DE CADA PRODUCTO (RF-BOD-08)
+  listaCompra(): Observable<RespuestaBodega<FilaListaCompra[]>> {
+    return this.http.get<RespuestaBodega<FilaListaCompra[]>>(this.url_bodega + '/lista-compra', { headers: this.obtenerCabeceras() });
+  }
+
+  // AGREGA O EDITA UN PROVEEDOR DEL PRODUCTO (RF-BOD-08)
+  guardarProveedorProducto(productoId: number, proveedorId: number, datos: { precio?: number | null, preferido?: boolean }):
+    Observable<RespuestaBodega<{}>> {
+    return this.http.put<RespuestaBodega<{}>>(this.url_bodega + '/productos/' + productoId + '/proveedores/' + proveedorId, datos,
+      { headers: this.obtenerCabeceras() });
+  }
+
+  quitarProveedorProducto(productoId: number, proveedorId: number): Observable<RespuestaBodega<{}>> {
+    return this.http.delete<RespuestaBodega<{}>>(this.url_bodega + '/productos/' + productoId + '/proveedores/' + proveedorId,
+      { headers: this.obtenerCabeceras() });
   }
 
   //CREAR OC MANUAL EN BORRADOR, SIN DEPENDER DEL STOCK (RF-BOD-03)

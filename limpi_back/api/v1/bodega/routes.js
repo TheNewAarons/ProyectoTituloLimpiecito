@@ -60,6 +60,10 @@ router.post('/proveedores/:id/estado/codigo', ADMIN_Y_OPERACIONES, asyncHandler(
 router.post('/proveedores/:id/estado', ADMIN_Y_OPERACIONES, asyncHandler(proveedores.cambiarEstado));
 
 router.patch('/productos/:id/proveedor', ADMIN_Y_OPERACIONES, asyncHandler(productos.asignarProveedor));
+// RF-BOD-08: varios proveedores por producto.
+router.get('/productos/:id/proveedores', ADMIN_Y_OPERACIONES, asyncHandler(productos.listarProveedores));
+router.put('/productos/:id/proveedores/:proveedorId', ADMIN_Y_OPERACIONES, asyncHandler(productos.guardarProveedor));
+router.delete('/productos/:id/proveedores/:proveedorId', ADMIN_Y_OPERACIONES, asyncHandler(productos.quitarProveedor));
 
 router.post('/ordenes-compra', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.crear));
 router.get('/ordenes-compra/:id', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.obtener));
