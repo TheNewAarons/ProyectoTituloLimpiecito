@@ -65,6 +65,7 @@ import { ConfirmarModule } from './shared/confirmar/confirmar.directive';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { SesionHttpModule } from './services/sesion/token-sesion.interceptor';
 import { AvisoErroresHttpModule } from './services/sesion/aviso-errores.interceptor';
+import { DobleFirmaMontosHttpModule } from './services/sesion/doble-firma-montos.interceptor';
 
 //RECUPERAR PASSWORD
 import { RecuperarPasswordComponent } from './component/recuperar-password/recuperar-password.component';
@@ -134,6 +135,7 @@ export class MaterialModule {}
     HttpClientModule,
     SesionHttpModule, // RNF-SEC-02: la sesión viaja también en las llamadas de las pantallas antiguas (auditoría con usuario)
     AvisoErroresHttpModule, // retroalimentación: aviso flotante cuando una pantalla antigua falla en silencio
+    DobleFirmaMontosHttpModule, // RF-CAJA-01: montos sobre el tope (centro, cliente) piden el código de otro administrador (va después: ve el 409 primero)
     NgxCleaveDirectiveModule,
     NgbModule.forRoot()
   ],

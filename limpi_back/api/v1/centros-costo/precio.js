@@ -43,6 +43,16 @@ async function pedirCodigo(req, res) {
   const centro = await s.verificarPrecioEditable(id, precio);
   const Usuario = require('../../../modelos/sistema_base/Usuario');
   const usuario = await Usuario.findById(req.usuario.id, { attributes: ['id', 'nombre', 'correo'] });
+  // Doble firma: sobre el tope, el código va a los otros administradores (misma clave: confirmar no cambia).
+  const dobleFirma = require('../../../services/caja/doble-firma-precio');
+  if (dobleFirma.requiereDobleFirma(precio)) {
+    const aprobacion = await dobleFirma.emitirCodigoAprobacion(
+      { id: req.usuario.id, nombre: usuario && usuario.nombre },
+      { clave: clave(id, precio), descripcion: 'del centro de costo N° ' + centro.numero_cc + ' de ' + clp(centro.precio_servicio) + ' a ' + clp(precio) },
+      motivo
+    );
+    return res.json({ ok: true, data: aprobacion, meta: {} });
+  }
   const envio = await codigoCorreo.emitirCodigo(
     { id: req.usuario.id, nombre: usuario && usuario.nombre, correo: usuario && usuario.correo },
     {
