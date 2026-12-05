@@ -173,10 +173,13 @@
                   </mat-form-field>
                 </div>
                 <div class="col-md-4">
-                  <label class="col-md-12" style="text-align:center;"><b>GRATIFICACIÓN</b></label>
+                  <label class="col-md-12" style="text-align:center;"><b>GRATIFICACIÓN (%)</b></label>
                   <mat-form-field class="col-md-12" style="display:inline-block !important">
-                    <input matInput placeholder="Gratificación" name="gratificación" #gratificación="ngModel" [(ngModel)]="dato_liquidacione.gratificacion" 
-                    type="number" required>
+                    <input matInput placeholder="Gratificación (%)" name="gratificación" #gratificación="ngModel" [(ngModel)]="dato_liquidacione.gratificacion"
+                    type="number" required appRangoNumero [rangoMin]="0" [rangoMax]="25" #gratificacionPct="ngModel">
+                    <span matSuffix>%</span>
+                    <mat-hint>Porcentaje del sueldo (tope legal 25 %)</mat-hint>
+                    <mat-error *ngIf="gratificacionPct.errors?.rangoNumero">{{ gratificacionPct.errors.rangoNumero }} %</mat-error>
                   </mat-form-field>
                 </div>
                 <div class="col-md-4">

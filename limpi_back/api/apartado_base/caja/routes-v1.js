@@ -17,5 +17,7 @@ router.get('/historial', soloAdmin, asyncHandler(controlador.historial));
 router.get('/:periodo/resumen', soloAdmin, asyncHandler(controlador.resumen));
 router.post('/:periodo/cerrar', soloAdmin, asyncHandler(controlador.cerrar));
 router.post('/:periodo/reabrir', soloAdmin, asyncHandler(controlador.reabrir));
+// AUT-036: paso 1 de reabrir (motivo -> código al correo); /reabrir exige ese código.
+router.post('/:periodo/reabrir/codigo', soloAdmin, asyncHandler(controlador.pedirCodigoReapertura));
 
 module.exports = router;

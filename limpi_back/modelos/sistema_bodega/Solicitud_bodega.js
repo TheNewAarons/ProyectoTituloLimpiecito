@@ -59,6 +59,23 @@ module.exports = db.sequelize.define(
         anulada_at:{
             type: Sequelize.DATE,
             allowNull: true
+        },
+        // RF-BOD-13: despacho y confirmación (migración 20261205120000). despachada_at NULL = flujo histórico.
+        despachada_at:{
+            type: Sequelize.DATE,
+            allowNull: true
+        },
+        despachada_por:{
+            type: Sequelize.INTEGER,
+            allowNull: true
+        },
+        confirmada_por:{
+            type: Sequelize.INTEGER,
+            allowNull: true
+        },
+        confirmada_contexto:{
+            type: Sequelize.STRING(30),
+            allowNull: true
         }
     },
     {

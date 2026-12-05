@@ -10,12 +10,13 @@ const Op = Sequelize.Op;
 
 const db = require('../../database/database');
 const Producto = require('../../modelos/sistema_base/Producto');
+const { proveedoresDeProductos } = require('./proveedorProducto');
 const AppError = require('../../libs/app-error');
 const { auditar } = require('../auditoria');
 const { CATEGORIAS_PRODUCTO } = require('./constantes');
 
 const ESTADO = { inactivo: 0, activo: 1, borrado: 2 };
-const LARGO = { nombre: 255, descripcion: 255, busca: 100 };
+const LARGO = { nombre: 255, descripcion: 255, busca: 100, talla: 30 };
 
 function entero(campo, valor, min) {
   const n = Number(valor);
@@ -95,7 +96,9 @@ async function listar(q) {
     if (['0', '1'].indexOf(String(q.con_stock)) === -1) throw new AppError('CAMPO_INVALIDO', 'con_stock debe ser 0 o 1', 400, { con_stock: q.con_stock });
     if (String(q.con_stock) === '1') where.stock = { [Op.gt]: 0 };
   }
-  return Producto.findAll({ where: where, order: [['id', 'DESC']], raw: true });
+  const productos = await Producto.findAll({ where: where, order: [['id', 'DESC']], raw: true });
+  const proveedores = await proveedoresDeProductos(productos);
+  return productos.map(function (p) { return Object.assign({}, p, { proveedores: proveedores[p.id] }); });
 }
 
 /** POST — alta (activo); stock inicial opcional (>= 0, defecto 0), como el legacy. */
@@ -125,6 +128,10 @@ async function editar(id, body, ctx) {
   }
   return db.sequelize.transaction(async function (t) {
     const p = await bloquearVigente(id, t);
+    // RF-BOD-10: el nombre y la categoría de una talla vienen del artículo.
+    if (p.modelo_id && ['nombre', 'categoria'].some(function (k) { return datos[k] !== undefined && datos[k] !== p[k]; })) {
+      throw new AppError('NOMBRE_DE_TALLA', 'el nombre y la categoria de una talla se editan en el articulo', 409, { modelo_id: p.modelo_id });
+    }
     if (datos.nombre !== undefined) await verificarNombreLibre(datos.nombre, p.id, t);
     // Copia: en Sequelize v4 get({ plain: true }) comparte los dataValues que update() modifica.
     const antes = Object.assign({}, p.get({ plain: true }));
@@ -159,4 +166,4 @@ function borrar(id, ctx) {
   return fijarEstado(id, ESTADO.borrado, 'ANULAR', ctx);
 }
 
-module.exports = { ESTADO: ESTADO, listar: listar, crear: crear, editar: editar, cambiarEstado: cambiarEstado, borrar: borrar };
+module.exports = { ESTADO: ESTADO, LARGO: LARGO, entero: entero, texto: texto, categoria: categoria, listar: listar, crear: crear, editar: editar, cambiarEstado: cambiarEstado, borrar: borrar };

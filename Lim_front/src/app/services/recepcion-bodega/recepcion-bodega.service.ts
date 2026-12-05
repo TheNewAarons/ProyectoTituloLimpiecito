@@ -3,11 +3,11 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LoginService } from '../login/login.service';
-import { RespuestaBodega, SolicitudBodega } from '../../model/solicitud-bodega';
+import { RespuestaBodega, SolicitudBodega, LineaConfirmacion, ResolucionIncidencia } from '../../model/solicitud-bodega';
 import {
   OrdenResumen, OrdenRecepcion, ResultadoRecepcion, DocumentoRecepcion, FormatoEntrega, MovimientoBodega, KardexProducto,
   ConteoResumen, ConteoDetalle, ResultadoAprobacionConteo, Proveedor, DatosProveedor, ResultadoGenerarOrdenes,
-  ProductoOc, LineaNuevaOc
+  ProductoOc, LineaNuevaOc, FilaListaCompra, IncidenciaPendiente, MermaProducto
 } from '../../model/recepcion-bodega';
 
 // RECEPCIÓN, ENTREGA Y MOVIMIENTOS DE BODEGA (RF-BOD-04) — /api/v1/bodega, formato { ok, data, meta }
@@ -34,8 +34,27 @@ export class RecepcionBodegaService {
   }
 
   //GENERAR OC BORRADOR DESDE LA LISTA DE COMPRA (RF-BOD-03)
-  generarOrdenes(): Observable<RespuestaBodega<ResultadoGenerarOrdenes>> {
-    return this.http.post<RespuestaBodega<ResultadoGenerarOrdenes>>(this.url_bodega + '/ordenes-compra/desde-lista', {}, { headers: this.obtenerCabeceras() });
+  // asignaciones: { producto_id: proveedor_id } elegido en el diálogo; vacío = todos al preferido (RF-BOD-08)
+  generarOrdenes(asignaciones: { [productoId: number]: number } = {}): Observable<RespuestaBodega<ResultadoGenerarOrdenes>> {
+    return this.http.post<RespuestaBodega<ResultadoGenerarOrdenes>>(this.url_bodega + '/ordenes-compra/desde-lista', { asignaciones: asignaciones },
+      { headers: this.obtenerCabeceras() });
+  }
+
+  // FALTANTES POR COMPRAR, CON LOS PROVEEDORES DE CADA PRODUCTO (RF-BOD-08)
+  listaCompra(): Observable<RespuestaBodega<FilaListaCompra[]>> {
+    return this.http.get<RespuestaBodega<FilaListaCompra[]>>(this.url_bodega + '/lista-compra', { headers: this.obtenerCabeceras() });
+  }
+
+  // AGREGA O EDITA UN PROVEEDOR DEL PRODUCTO (RF-BOD-08)
+  guardarProveedorProducto(productoId: number, proveedorId: number, datos: { precio?: number | null, preferido?: boolean }):
+    Observable<RespuestaBodega<{}>> {
+    return this.http.put<RespuestaBodega<{}>>(this.url_bodega + '/productos/' + productoId + '/proveedores/' + proveedorId, datos,
+      { headers: this.obtenerCabeceras() });
+  }
+
+  quitarProveedorProducto(productoId: number, proveedorId: number): Observable<RespuestaBodega<{}>> {
+    return this.http.delete<RespuestaBodega<{}>>(this.url_bodega + '/productos/' + productoId + '/proveedores/' + proveedorId,
+      { headers: this.obtenerCabeceras() });
   }
 
   //CREAR OC MANUAL EN BORRADOR, SIN DEPENDER DEL STOCK (RF-BOD-03)
@@ -71,9 +90,30 @@ export class RecepcionBodegaService {
     return this.http.post<RespuestaBodega<ResultadoRecepcion>>(this.url_bodega + '/ordenes-compra/' + id + '/recepcion', body, { headers: this.obtenerCabeceras() });
   }
 
-  //ENTREGAR SOLICITUD (NO MUEVE STOCK; REGISTRA CONSUMO EN EL CENTRO DE COSTO)
+  //ENTREGAR SOLICITUD (NO MUEVE STOCK; QUEDA EN TRANSITO, SIN CARGO AL CENTRO DE COSTO)
   entregar(id: number): Observable<RespuestaBodega<SolicitudBodega>> {
     return this.http.post<RespuestaBodega<SolicitudBodega>>(this.url_bodega + '/solicitudes/' + id + '/entregar', {}, { headers: this.obtenerCabeceras() });
+  }
+
+  //CONFIRMAR RECEPCION (RF-BOD-13). items null = LLEGO TODO
+  confirmarRecepcion(id: number, items: LineaConfirmacion[] | null): Observable<RespuestaBodega<SolicitudBodega>> {
+    return this.http.post<RespuestaBodega<SolicitudBodega>>(this.url_bodega + '/solicitudes/' + id + '/confirmar-recepcion',
+      items ? { items: items } : {}, { headers: this.obtenerCabeceras() });
+  }
+
+  //INCIDENCIAS DE ENTREGA Y MERMA (RF-BOD-13)
+  incidencias(estado: string, limit: number): Observable<RespuestaBodega<IncidenciaPendiente[]>> {
+    const params = new HttpParams().set('estado', estado).set('limit', String(limit));
+    return this.http.get<RespuestaBodega<IncidenciaPendiente[]>>(this.url_bodega + '/incidencias', { headers: this.obtenerCabeceras(), params: params });
+  }
+
+  resolverIncidencia(id: number, resolucion: ResolucionIncidencia, motivo: string): Observable<RespuestaBodega<{}>> {
+    return this.http.post<RespuestaBodega<{}>>(this.url_bodega + '/incidencias/' + id + '/resolver', { resolucion: resolucion, motivo: motivo },
+      { headers: this.obtenerCabeceras() });
+  }
+
+  mermas(productoId: number): Observable<RespuestaBodega<MermaProducto[]>> {
+    return this.http.get<RespuestaBodega<MermaProducto[]>>(this.url_bodega + '/productos/' + productoId + '/mermas', { headers: this.obtenerCabeceras() });
   }
 
   //DATOS DEL FORMATO DE ENTREGA IMPRIMIBLE

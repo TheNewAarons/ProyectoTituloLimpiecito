@@ -99,7 +99,8 @@ const obtenerTodosCentroCostoCajaDB = async (id_caja) => {
   let respuesta = await Centro.findAll({
     include: [
       { model: Cliente, as: 'cliente' },
-      { model: Ccegreso },
+      // AUT-037: Caja y Dashboard suman estos egresos: los anulados no cuentan (required:false conserva centros sin egresos).
+      { model: Ccegreso, required: false, where: { [Op.or]: [{ estado_pago: null }, { estado_pago: { [Op.ne]: 'ANULADA' } }] } },
       { model: CentroTrabajador, include: [{ model: Trabajador }, { model: Liquidacion }] },
       { model: Lista_insumo, include: [{ model: Linea_insumo, include: [{ model: Producto }] }] }
     ],

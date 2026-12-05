@@ -31,6 +31,8 @@ declare const $: any;
 import swal from 'sweetalert2';
 import { AlertasService } from 'src/app/services/alertas/alertas.service';
 import { forkJoin } from 'rxjs';
+import { EgresoService } from '../../../services/egreso/egreso.service';
+import { anularConCodigo } from '../../gestion/anular-con-codigo';
 import { nuevaPaginacion } from '../../paginacion/paginacion';
 
 @Component({
@@ -68,6 +70,10 @@ export class VerCentroComponent implements OnInit {
   public producto = null;
   public detalles = [];
   public total = 0;
+  // AUT-045: corregir una lista En Espera (id de la lista que se edita y cantidades originales por producto)
+  public editandoListaId: number = null;
+  public cantidadesOriginales: { [productoId: number]: number } = {};
+  public trabajadorElegido = null; // AUT-045: buscador de Asociar Trabajador
 
   //VARIABLE PARA VER LISTA DE INSUMO EN MODAL
   public viewLista;
@@ -86,7 +92,8 @@ export class VerCentroComponent implements OnInit {
     private productoService: ProductoService, private route: Router,
     private _route: ActivatedRoute, private cajaService: CajaService,
     private loginService: LoginService , private alertaService:AlertasService,
-    private liquidacionService: LiquidacionService
+    private liquidacionService: LiquidacionService,
+    private egresoService: EgresoService // AUT-037: anular con código
   ) {}
 
   // Supervisor no ve montos del CC (spec: restricción de vistas del Supervisor)
@@ -203,7 +210,8 @@ export class VerCentroComponent implements OnInit {
   }
   //OBTENER INFORMACION DEL CENTRO DE COSTO
   // mensajeExito se muestra al terminar la recarga: cerrarAlerta() cerraba el aviso de éxito apenas aparecía
-  obtenerDatosCentroCosto(mensajeExito?: string): void {
+  // alTerminar corre después de la recarga (haya resultado o no), para un aviso que no debe cerrarse con ella.
+  obtenerDatosCentroCosto(mensajeExito?: string, alTerminar?: () => void): void {
     this.centroCostoService.obtenerCentroId(this.idCentro).subscribe(
       (response: any) => {
         if (mensajeExito) {
@@ -218,10 +226,12 @@ export class VerCentroComponent implements OnInit {
         this.egresos = this.centro.cc_egresos;
         this.ingresos = this.centro.cc_ingresos;
         this.obtenerTotalFicticio();
+        if (alTerminar) { alTerminar(); }
       },
       (error) => {
         this.alertaService.cerrarAlerta()
         console.log(error);
+        if (alTerminar) { alTerminar(); }
       }
     );
   }
@@ -255,6 +265,9 @@ export class VerCentroComponent implements OnInit {
     this.producto = null;
     this.detalles = [];
     this.total = 0;
+    this.editandoListaId = null;
+    this.cantidadesOriginales = {};
+    this.trabajadorElegido = null;
   }
   //CREAR ASOCIACION
   crearAsociacion(valid) {
@@ -287,23 +300,85 @@ export class VerCentroComponent implements OnInit {
     }
   }
   //AGREGAR LINEAS AL DETALLE
+  // AUT-045: lo disponible descuenta lo que ya está en la lista y, al editar, suma lo que la lista ya tenía reservado.
   agregarDetalle() {
-    if (this.producto.stock >= this.lineaInsumo.cantidad) {
-      this.lineaInsumo.nombre = this.producto.nombre;
-      this.lineaInsumo.precio = this.producto.precio;
-      this.lineaInsumo.total_linea = this.lineaInsumo.cantidad * this.lineaInsumo.precio;
-      this.lineaInsumo.productoId = this.producto.id;
-
-      this.detalles.push(this.lineaInsumo);
-      this.total += this.lineaInsumo.total_linea;
-
+    const cantidad = Number(this.lineaInsumo.cantidad);
+    const max = this.disponible(this.producto);
+    if (Number.isInteger(cantidad) && cantidad > 0 && cantidad <= max) {
+      const existente = this.detalles.find((d) => d.productoId === this.producto.id);
+      if (existente) {
+        // El mismo producto otra vez: se suma a su línea en vez de duplicarla.
+        existente.cantidad = Number(existente.cantidad) + cantidad;
+        existente.total_linea = existente.cantidad * existente.precio;
+        this.total += cantidad * existente.precio;
+      } else {
+        this.lineaInsumo.cantidad = cantidad;
+        this.lineaInsumo.nombre = this.producto.nombre;
+        this.lineaInsumo.precio = this.producto.precio;
+        this.lineaInsumo.total_linea = cantidad * this.lineaInsumo.precio;
+        this.lineaInsumo.productoId = this.producto.id;
+        this.detalles.push(this.lineaInsumo);
+        this.total += this.lineaInsumo.total_linea;
+      }
       this.producto = null;
       this.lineaInsumo = new LineaInsumo(1, null, null, null, '', null, null);
     } else {
-      let max = this.producto.stock;
-      this.alertaService.showNotification('Stock máximo es de ' + max);
-      this.lineaInsumo.cantidad = null;
+      this.alertaService.showNotification(max > 0 ? 'Puede agregar hasta ' + max + ' unidades de ' + this.producto.nombre : 'No queda stock disponible de ' + this.producto.nombre);
     }
+  }
+
+  // Unidades de un producto que aún se pueden agregar a la lista que se crea o edita.
+  disponible(producto): number {
+    if (!producto) { return 0; }
+    const enLista = this.detalles.filter((d) => d.productoId === producto.id).reduce((s, d) => s + Number(d.cantidad), 0);
+    return Math.max(Number(producto.stock || 0) + (this.cantidadesOriginales[producto.id] || 0) - enLista, 0);
+  }
+
+  // Tope de cantidad de una fila del diálogo: lo que ya tiene más lo que aún queda disponible.
+  maxCantidad(detalle): number {
+    const producto = (this.productos || []).find((p) => p.id === detalle.productoId);
+    if (!producto) { return Math.max(Number(detalle.cantidad), this.cantidadesOriginales[detalle.productoId] || 0); }
+    return Number(detalle.cantidad) + this.disponible(producto);
+  }
+
+  // Cambiar la cantidad directo en la fila (entero entre 1 y el tope); recalcula subtotal y total.
+  cambiarCantidad(detalle, input: HTMLInputElement) {
+    const valor = Math.floor(Number(input.value));
+    const max = this.maxCantidad(detalle);
+    detalle.cantidad = Math.min(Math.max(isNaN(valor) ? Number(detalle.cantidad) : valor, 1), max);
+    input.value = String(detalle.cantidad);
+    detalle.total_linea = Number(detalle.precio) * detalle.cantidad;
+    this.total = this.detalles.reduce((s, d) => s + Number(d.total_linea), 0);
+  }
+
+  // Abre el diálogo de la lista con sus productos para corregirla (solo listas En Espera).
+  editarLista(lista) {
+    this.limpiar();
+    this.editandoListaId = lista.id;
+    (lista.linea_insumos || []).forEach((l) => {
+      this.cantidadesOriginales[l.productoId] = (this.cantidadesOriginales[l.productoId] || 0) + Number(l.cantidad);
+      const nombre = l.producto ? l.producto.nombre : 'Producto ' + l.productoId;
+      this.detalles.push(new LineaInsumo(l.id, Number(l.cantidad), Number(l.precio), Number(l.total_linea), nombre, l.productoId, lista.id));
+      this.total += Number(l.total_linea);
+    });
+  }
+
+  private guardarEdicionLista() {
+    this.alertaService.loading();
+    const lineas = this.detalles.map((d) => ({ productoId: d.productoId, cantidad: Number(d.cantidad) }));
+    this.centroCostoService.editarLista(this.editandoListaId, lineas).subscribe(
+      () => {
+        this.limpiar();
+        this.obtenerDatosCentroCosto();
+        $('#createLista').modal('hide');
+        this.alertaService.showNotification('Lista corregida; el stock se ajustó con la diferencia');
+      },
+      (error: HttpErrorResponse) => {
+        this.alertaService.cerrarAlerta();
+        const mensaje = error.error && error.error.error && error.error.error.message;
+        swal.fire({ icon: 'error', title: 'No se pudo corregir la lista', text: mensaje || 'Intente nuevamente.' });
+      }
+    );
   }
   //ELIMINAR LINEAS AL DETALLE
   eliminarDetalle(linea) {
@@ -313,6 +388,7 @@ export class VerCentroComponent implements OnInit {
   }
   //CREAR LISTA
   crearLista(valid) {
+    if (this.editandoListaId) { this.guardarEdicionLista(); return; } // AUT-045
     if (valid) {
       this.alertaService.loading()
       this.listaInsumo.centroCostoId = this.centro.id;
@@ -404,56 +480,146 @@ export class VerCentroComponent implements OnInit {
     });
   }
   //ELIMINAR EGRESO
+  //AUT-037: YA NO SE BORRA FISICAMENTE: SE ANULA CON MOTIVO Y CODIGO POR CORREO (MISMO FLUJO QUE GESTION > EGRESOS)
   eliminarEgreso(idEgreso) {
-    swal.fire({
-      title: '¿Estas seguro?',
-      text: 'Vas a eliminar el Egreso asociado al Centro de costo.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: 'btn btn-success',
-      cancelButtonColor: 'btn btn-danger',
-      confirmButtonText: 'Si, Eliminar!',
-      cancelButtonText: 'Cancelar',
-    }).then((result) => {
-      if (result.value) {
-        this.alertaService.loading()
-        this.centroCostoService.eliminarEgreso(idEgreso).subscribe(
-          (response: any) => {
-            this.obtenerDatosCentroCosto('El Egreso ha sido eliminada.');
-          },
-          (error) => {
-            this.alertaService.cerrarAlerta()
-            console.log(error);
-          }
-        );
-      }
+    anularConCodigo({
+      tipo: 'egresos-cc', id: idEgreso, titulo: 'Anular egreso del centro de costo',
+      advertencia: 'La anulación no se puede deshacer y el monto dejará de contar en el centro.',
+      exito: 'Egreso anulado correctamente.',
+      servicio: this.egresoService, alertas: this.alertaService,
+      alTerminar: () => this.obtenerDatosCentroCosto()
     });
   }
   //ELIMINAR INGRESO
+  //AUT-037: SE ANULA CON CODIGO Y SE DESCUENTA DEL TOTAL DEL CENTRO (precio_servicio)
   eliminarIngreso(idIngreso) {
-    swal.fire({
-      title: '¿Estas seguro?',
-      text: 'Vas a eliminar el Ingreso asociado al Centro de costo.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: 'btn btn-success',
-      cancelButtonColor: 'btn btn-danger',
-      confirmButtonText: 'Si, Eliminar!',
-      cancelButtonText: 'Cancelar',
-    }).then((result) => {
-      if (result.value) {
-        this.alertaService.loading()
-        this.centroCostoService.eliminarIngreso(idIngreso).subscribe(
-          (response: any) => {
-            this.obtenerDatosCentroCosto('El Ingreso ha sido eliminada.');
-          },
-          (error) => {
-            this.alertaService.cerrarAlerta()
-            console.log(error);
-          }
-        );
-      }
+    anularConCodigo({
+      tipo: 'ingresos', id: idIngreso, titulo: 'Anular ingreso del centro de costo',
+      advertencia: 'La anulación no se puede deshacer y el monto se descontará del total del centro.',
+      exito: 'Ingreso anulado correctamente.',
+      servicio: this.egresoService, alertas: this.alertaService,
+      alTerminar: () => this.obtenerDatosCentroCosto()
     });
+  }
+  // AUT-043: la caja cuenta lo cobrado: el ingreso entra a la caja del mes de la fecha de pago (debe estar abierta).
+  marcarIngresoPagado(ingreso: any): void {
+    const hoy = formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
+    swal.fire({
+      title: 'Marcar como pagado',
+      html: '<p class="text-muted small">El monto entra a la caja del mes de la fecha de pago.</p>' +
+        '<label>Fecha de pago</label><input type="date" id="swal-fecha-pago-cc" class="swal2-input" value="' + hoy + '" max="' + hoy + '">',
+      showCancelButton: true,
+      buttonsStyling: false,
+      customClass: { confirmButton: 'btn btn-success', cancelButton: 'btn btn-danger' },
+      confirmButtonText: 'Marcar Pagado',
+      cancelButtonText: 'Cancelar',
+      showLoaderOnConfirm: true,
+      allowOutsideClick: () => !swal.isLoading(),
+      preConfirm: () => {
+        const campo = document.getElementById('swal-fecha-pago-cc') as HTMLInputElement;
+        if (!campo || !campo.value) { swal.showValidationMessage('La fecha de pago es obligatoria'); return false; }
+        return this.egresoService.cambiarEstadoIngreso(ingreso.id, 'pagar', { fecha_pago: campo.value }).toPromise()
+          .catch((e: HttpErrorResponse) => swal.showValidationMessage(this.mensajeError(e)));
+      }
+    }).then((r) => {
+      if (r.value) { this.obtenerDatosCentroCosto('Ingreso marcado como pagado.'); }
+    });
+  }
+  // AUT-043: cambiar el precio del contrato (Admin): precio + motivo -> código por correo -> confirmar.
+  // El backend ajusta la factura de contrato por cobrar por la diferencia; lo ya cobrado no se toca.
+  editarPrecio(): void {
+    const actual = Number(this.centro.precio_servicio) || 0;
+    const clp = (n: number) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CL');
+    const soloDigitos = (s: string) => Number(String(s || '').replace(/\D/g, ''));
+    swal.fire({
+      title: 'Cambiar precio del contrato',
+      html: '<p class="text-muted small mb-3">Precio actual: <strong>' + clp(actual) + '</strong>. La factura de contrato por cobrar ' +
+        'se ajusta por la diferencia; lo ya cobrado no se modifica. Te enviaremos un código a tu correo para confirmar.</p>' +
+        '<label class="d-block text-left mb-0">Precio nuevo</label>' +
+        '<input type="text" inputmode="numeric" id="swal-precio-cc" class="swal2-input mt-1" value="' + clp(actual) + '">' +
+        '<label class="d-block text-left mb-0">Motivo</label>' +
+        '<input type="text" maxlength="500" id="swal-motivo-precio-cc" class="swal2-input mt-1" placeholder="Ej: el cliente renegoció el contrato">',
+      showCancelButton: true,
+      buttonsStyling: false,
+      allowOutsideClick: false,
+      customClass: { confirmButton: 'btn btn-info', cancelButton: 'btn btn-default' },
+      confirmButtonText: 'Enviar código',
+      cancelButtonText: 'Cancelar',
+      showLoaderOnConfirm: true,
+      didOpen: () => {
+        // Separador de miles mientras se escribe ($1.250.000).
+        const campo = document.getElementById('swal-precio-cc') as HTMLInputElement;
+        campo.addEventListener('input', () => {
+          const n = soloDigitos(campo.value);
+          campo.value = n ? clp(n) : '';
+        });
+      },
+      preConfirm: () => {
+        const precio = soloDigitos((document.getElementById('swal-precio-cc') as HTMLInputElement).value);
+        const motivo = ((document.getElementById('swal-motivo-precio-cc') as HTMLInputElement).value || '').trim();
+        if (!(precio > 0)) { swal.showValidationMessage('Ingrese el precio nuevo'); return false; }
+        if (precio === actual) { swal.showValidationMessage('El precio nuevo es igual al actual'); return false; }
+        if (motivo.length < 5) { swal.showValidationMessage('Indique el motivo (mínimo 5 caracteres)'); return false; }
+        return this.centroCostoService.pedirCodigoPrecio(this.centro.id, precio, motivo).toPromise()
+          .then((r: any) => ({ precio: precio, correo: r.data.correo }))
+          .catch((e: HttpErrorResponse) => swal.showValidationMessage(this.mensajeError(e)));
+      }
+    }).then((r: any) => {
+      if (r.value && r.value.correo) { this.confirmarPrecioConCodigo(actual, r.value.precio, r.value.correo); }
+    });
+  }
+
+  private confirmarPrecioConCodigo(actual: number, precio: number, correo: string): void {
+    const clp = (n: number) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CL');
+    swal.fire({
+      title: 'Código de confirmación',
+      text: 'Cambiar el precio de ' + clp(actual) + ' a ' + clp(precio) + '. Enviamos un código de 6 dígitos a ' + correo + ' (vence en 10 minutos).',
+      input: 'text',
+      inputPlaceholder: '000000',
+      inputAttributes: { maxlength: '6', inputmode: 'numeric', autocomplete: 'one-time-code' },
+      showCancelButton: true,
+      buttonsStyling: false,
+      allowOutsideClick: () => !swal.isLoading(),
+      customClass: { confirmButton: 'btn btn-success', cancelButton: 'btn btn-default' },
+      confirmButtonText: 'Confirmar cambio',
+      cancelButtonText: 'Cancelar',
+      showLoaderOnConfirm: true,
+      inputValidator: (valor: string) => /^\d{6}$/.test((valor || '').trim()) ? null : 'Ingresa los 6 dígitos del código',
+      preConfirm: (valor: string) => this.centroCostoService.confirmarPrecio(this.centro.id, precio, valor.trim()).toPromise()
+        .catch((e: HttpErrorResponse) => swal.showValidationMessage(this.mensajeError(e)))
+    }).then((r: any) => {
+      if (!r.value || !r.value.data) { return; }
+      swal.fire({
+        icon: 'success',
+        title: 'Precio actualizado',
+        html: this.resumenCambioPrecio(r.value.data),
+        buttonsStyling: false,
+        customClass: { confirmButton: 'btn btn-success' },
+        confirmButtonText: 'Entendido'
+      }).then(() => this.obtenerDatosCentroCosto());
+    });
+  }
+
+  // Texto claro de lo que pasó con las facturas (lo arma con montos, sin datos del usuario: no hay HTML externo).
+  private resumenCambioPrecio(d: any): string {
+    const clp = (n: number) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CL');
+    const a = d.ajuste || {};
+    const delta = d.precio - d.precio_anterior;
+    const lineas = ['<p>Valor del servicio: <strong>' + clp(d.precio_anterior) + '</strong> → <strong>' + clp(d.precio) + '</strong></p>'];
+    if (a.tipo === 'FACTURA_AJUSTADA' && delta > 0) {
+      lineas.push('<p>La factura de contrato por cobrar subió ' + clp(delta) + ' y ahora es de <strong>' + clp(a.monto) + '</strong>.</p>');
+    } else if (a.tipo === 'FACTURA_AJUSTADA') {
+      const descontado = -delta - (a.sin_descontar || 0);
+      lineas.push('<p>Se descontaron <strong>' + clp(descontado) + '</strong> de las facturas por cobrar' +
+        ((a.ingresoIds || []).length > 1 ? ' (la que quedó en $0 se anuló)' : '') + '.</p>');
+    } else if (a.tipo === 'FACTURA_CREADA') {
+      lineas.push('<p>La factura de contrato ya estaba pagada: se creó un <strong>Ajuste de contrato</strong> por cobrar de <strong>' + clp(a.monto) + '</strong>.</p>');
+    }
+    if (a.sin_descontar > 0) {
+      lineas.push('<p class="text-warning"><strong>' + clp(a.sin_descontar) + '</strong> ya estaban cobrados: la devolución o nota de crédito al cliente se gestiona aparte.</p>');
+    }
+    lineas.push('<p class="text-muted small mb-0">La caja suma estas facturas cuando se marcan como pagadas.</p>');
+    return lineas.join('');
   }
   //ELIMINAR ASOCIACION
   eliminarAsociacion(idAsociacion) {
@@ -542,6 +708,12 @@ export class VerCentroComponent implements OnInit {
           this.centro.fecha_cierre = formatDate(new Date(), 'yyyy-MM-dd HH:mm:ss', 'en-US');
           this.centroCostoService.cerrarCentro(this.centro, this.centro.id).subscribe((response: any) => {
             this.obtenerDatosCentroCosto('El Centro de Costo Ha Sido Cerrado.');
+          }, (error) => {
+            // El centro sigue abierto: deshacer el cambio local y mostrar el motivo.
+            this.centro.estado = 1;
+            this.centro.fecha_cierre = null;
+            const detalle = error.error && error.error.error ? error.error.error.message : 'Intenta nuevamente.';
+            this.obtenerDatosCentroCosto(undefined, () => this.alertaService.alertaErrorMsj('No se puede cerrar el Centro de Costo', detalle));
           });
         } else {
           this.alertaService.cerrarAlerta()
@@ -592,6 +764,7 @@ export class VerCentroComponent implements OnInit {
     });
     let totalEgresos = 0;
     this.egresos.forEach((elemen) => {
+      if (elemen.estado_pago === 'ANULADA') { return; } // AUT-037: un egreso anulado no es costo del centro
       totalEgresos += elemen.monto;
     });
     this.centro.total_costos = totalLiquidacion + totalEgresos;
@@ -628,6 +801,7 @@ export class VerCentroComponent implements OnInit {
     });
     this.totalEgresos = 0;
     this.egresos.forEach((elemen) => {
+      if (elemen.estado_pago === 'ANULADA') { return; } // AUT-037
       this.totalEgresos += elemen.monto;
     });
     this.total_costosMoment = this.totalLiquidacion + this.totalEgresos;

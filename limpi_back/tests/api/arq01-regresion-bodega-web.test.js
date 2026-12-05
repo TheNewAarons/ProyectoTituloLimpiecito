@@ -51,6 +51,7 @@ jest.mock('../../modelos/sistema_base/Producto', () => ({
 jest.mock('../../services/bodega/kardex', () => ({
   registrar: jest.fn(async (o) => { mockDatos.increments.push({ id: o.producto.id, by: o.cantidad }); mockDatos.productos.find((x) => x.id === o.producto.id).stock += o.cantidad; return {}; })
 }));
+jest.mock('../../modelos/sistema_bodega/Producto_proveedor', () => ({ findAll: jest.fn(async () => []) }));
 jest.mock('../../modelos/sistema_base/Stock_rapido', () => ({
   belongsTo: jest.fn(),
   findAll: jest.fn(async () => mockDatos.stock.slice().sort((a, b) => b.id - a.id).map((s) => Object.assign({}, s))),
@@ -111,7 +112,8 @@ describe('productos: listados (mismos mockDatos, mismo resultado)', () => {
       const a = await request(app()).get(legacy);
       const b = await v1('get', nueva);
       expect(b.status).toBe(200);
-      expect(b.body.data).toEqual(a.body[clave]);
+      // RF-BOD-08: v1 agrega `proveedores` a cada producto; el resto es idéntico al legacy.
+      expect(b.body.data).toEqual(a.body[clave].map((p) => Object.assign({}, p, { proveedores: [] })));
       expect(b.body.data.length).toBeGreaterThan(0);
     });
   });
@@ -230,6 +232,17 @@ describe('contacto', () => {
     expect(n.html).not.toContain('<script>');
     expect(n.html).toContain('Ana &lt;b&gt;Pérez&lt;/b&gt;');
     expect(n.replyTo).toBe('ana@correo.cl');
+  });
+
+  it('solicitud de la web: tipo como título y datos en filas', async () => {
+    process.env.SMTP_HOST = 'smtp.test'; process.env.SMTP_USER = 'u'; process.env.SMTP_PASS = 'p';
+    const mensaje = 'Tipo: Reunión con gerencia\nFecha preferida: 05/12/2026 (Mañana)\n\nMotivo: <i>x</i>';
+    await request(app()).post('/api/v1/public/contacto').send(Object.assign({}, form, { mensaje }));
+    const html = mockCorreos[0].html;
+    expect(html).toContain('<title>Reunión con gerencia</title>');
+    expect(html).toContain('>Fecha preferida</td>');
+    expect(html).toContain('Motivo: &lt;i&gt;x&lt;/i&gt;<br>');
+    expect(html).not.toContain('Tipo: ');
   });
 
   it('v1 valida campos y no envía nada si faltan', async () => {

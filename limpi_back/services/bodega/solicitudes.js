@@ -24,7 +24,8 @@ const { ESTADOS_SOLICITUD: E, ETIQUETA_ESTADO, PRODUCTO_ACTIVO, CENTRO_ABIERTO }
 
 const CONTEXTO_SUPERVISOR = 'acceso_trabajadores';
 const CONTEXTO_USUARIO = 'usuarios';
-const ESTADOS_FINALES = [E.ENTREGADA, E.ANULADA];
+// RF-BOD-13: en tránsito ya salió de bodega; lo que no llegue se resuelve como incidencia.
+const ESTADOS_FINALES = [E.EN_TRANSITO, E.ENTREGADA, E.ANULADA];
 
 const esSupervisor = (u) => u.contexto === CONTEXTO_SUPERVISOR;
 const columnaDueno = (u) => (esSupervisor(u) ? 'trabajador_id' : 'usuario_id');
@@ -125,6 +126,11 @@ async function serializar(solicitudes, usuario, conItems) {
   const usuarios = porId(await Usuario.findAll({ where: { id: { [Op.in]: unicos(planas.map((s) => s.usuario_id)) } }, attributes: ['id', 'nombre', 'apellido'] }));
   const nombre = (p) => (p ? [p.nombre, p.apellido].filter(Boolean).join(' ') : null);
   const verCruce = !esSupervisor(usuario);
+  // RF-BOD-13: incidencias de las despachadas, sin costos (también las ve el supervisor). Carga diferida del modelo.
+  const despachadas = conItems ? planas.filter((s) => s.despachada_at).map((s) => s.id) : [];
+  const incidencias = despachadas.length
+    ? await require('../../modelos/sistema_bodega/Entrega_incidencia').findAll({ where: { solicitud_id: { [Op.in]: despachadas } }, order: [['id', 'ASC']] })
+    : [];
 
   return planas.map((s) => {
     const propios = items.filter((i) => i.solicitud_id === s.id);
@@ -139,6 +145,7 @@ async function serializar(solicitudes, usuario, conItems) {
       observacion: s.observacion,
       created_at: s.created_at,
       updated_at: s.updated_at,
+      despachada_at: s.despachada_at,
       entregada_at: s.entregada_at,
       anulada_at: s.anulada_at,
       total_items: propios.length
@@ -148,8 +155,15 @@ async function serializar(solicitudes, usuario, conItems) {
         const p = productos[i.producto_id];
         const fila = { id: i.id, producto_id: i.producto_id, producto: p ? p.nombre : null, categoria: p ? p.categoria : null, cantidad_pedida: i.cantidad_pedida };
         if (verCruce) { fila.cantidad_asignada = i.cantidad_asignada; fila.cantidad_faltante = i.cantidad_faltante; }
+        if (s.despachada_at) fila.cantidad_enviada = Number(i.cantidad_asignada);
         return fila;
       });
+      if (s.despachada_at) {
+        salida.incidencias = incidencias.filter((x) => x.solicitud_id === s.id).map((x) => ({
+          id: x.id, item_id: x.solicitud_item_id, producto_id: x.producto_id, producto: productos[x.producto_id] ? productos[x.producto_id].nombre : null,
+          tipo: x.tipo, cantidad: x.cantidad, motivo: x.motivo, estado: x.estado, resolucion: x.resolucion || null, resolucion_motivo: x.resolucion_motivo || null
+        }));
+      }
     }
     return salida;
   });
@@ -201,7 +215,7 @@ async function anular(id, motivo, usuario, ip) {
     if (!permitido) {
       throw new AppError('ESTADO_NO_PERMITE_ANULAR', 'la solicitud no se puede anular en estado ' + s.estado, 409, { estado: s.estado });
     }
-    const antes = s.get({ plain: true });
+    const antes = s.get({ plain: true, clone: true });
 
     // RF-BOD-02 (D-062/D-063): repone lo asignado antes de marcar ANULADA (mismo orden de locks:
     // solicitud -> productos id ASC).
@@ -239,6 +253,7 @@ async function aprobar(id, usuario, ip) {
 }
 
 module.exports = {
+  bloquear,
   listarProductosSolicitables,
   listarCentrosPermitidos,
   crear,

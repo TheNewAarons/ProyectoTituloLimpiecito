@@ -7,7 +7,7 @@ const { autenticar, requerirRol } = require('../../../middleware/auth')
 const PUEDEN_CERRAR = ['Administrador', 'RRHH', 'Operaciones']
 
 router.post('/crear',controlador.crearCentroCosto)
-router.put('/editar/:id',controlador.editarCentroCosto)
+router.put('/editar/:id', autenticar, requerirRol.apply(null, PUEDEN_CERRAR), controlador.editarCentroCosto)
 router.put('/cerrar/:id', autenticar, requerirRol.apply(null, PUEDEN_CERRAR), controlador.cerrarCentroCosto)
 router.get('/obtener/:id',controlador.obtenerCentroCostoId)
 router.get('/activo/:id',controlador.obtenerTodosCentrosActivosCaja)

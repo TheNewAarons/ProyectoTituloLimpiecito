@@ -12,16 +12,17 @@ const db = require('../../database/database');
 const AppError = require('../../libs/app-error');
 const { auditar } = require('../auditoria');
 const Solicitud = require('../../modelos/sistema_bodega/Solicitud_bodega');
+const Incidencia = require('../../modelos/sistema_bodega/Entrega_incidencia');
 const Producto = require('../../modelos/sistema_base/Producto');
 const Centro = require('../../modelos/sistema_base/Centro_costo');
 const Orden_compra = require('../../modelos/sistema_bodega/Orden_compra');
 const Proveedor = require('../../modelos/sistema_bodega/Proveedor');
 const cruceStock = require('./cruceStock');
 const ordenesConsulta = require('./ordenesConsulta');
-const { ESTADOS_SOLICITUD: E, ETIQUETA_ESTADO, PRODUCTO_ACTIVO } = require('./constantes');
+const { ESTADOS_SOLICITUD: E, ESTADOS_INCIDENCIA, ETIQUETA_ESTADO, PRODUCTO_ACTIVO } = require('./constantes');
 
 const TOPE = { SOLICITUDES: 5, LISTA_COMPRA: 10, STOCK: 500, ORDENES: 10 };
-const ESTADOS_ACTIVOS = [E.PENDIENTE, E.PARCIAL, E.LISTA_ENTREGA];
+const ESTADOS_ACTIVOS = [E.PENDIENTE, E.PARCIAL, E.LISTA_ENTREGA, E.EN_TRANSITO];
 const ESTADOS_TRANSITO = ['ENVIADA', 'RECIBIDA_PARCIAL'];
 // Misma regla en SQL (contador) y en JS (lista): mínimo definido y stock en o bajo el mínimo.
 const SQL_BAJO_MINIMO = 'stock_minimo > 0 AND COALESCE(stock, 0) <= stock_minimo';
@@ -44,8 +45,10 @@ async function bloqueSolicitudes() {
     ? (await Centro.findAll({ where: { id: { [Op.in]: antiguas.map((s) => s.centro_costo_id) } }, attributes: ['id', 'numero_cc'] }))
       .reduce((m, c) => { m[c.id] = c.numero_cc; return m; }, {})
     : {};
+  const incidenciasPendientes = await Incidencia.count({ where: { estado: ESTADOS_INCIDENCIA.PENDIENTE } });
   return {
     por_estado: porEstado,
+    incidencias_pendientes: incidenciasPendientes,
     total_activas: ESTADOS_ACTIVOS.reduce((a, e) => a + porEstado[e], 0),
     mas_antiguas: antiguas.map((s) => ({
       id: s.id, estado: s.estado, etiqueta_estado: ETIQUETA_ESTADO[s.estado], numero_cc: centros[s.centro_costo_id] || null, created_at: s.created_at
@@ -56,6 +59,8 @@ async function bloqueSolicitudes() {
 async function bloqueListaCompra() {
   // listaCompra calcula la lista completa (no hay COUNT posible: es un neto por producto); el total sale de ahí.
   const filas = await cruceStock.listaCompra({});
+  // Sin preferido pero con un alternativo activo sí se puede pedir: se elige al generar las órdenes.
+  const conAlternativas = (f) => f.proveedor_id === null && (f.proveedores || []).some((p) => p.activo);
   const top = filas.slice().sort((a, b) => b.cantidad_a_comprar - a.cantidad_a_comprar).slice(0, TOPE.LISTA_COMPRA);
   // Spec §7: la lista de compra va "con cantidad y proveedor": nombre solo para las filas mostradas.
   const idsProveedor = Array.from(new Set(top.map((f) => f.proveedor_id).filter((id) => id !== null && id !== undefined)));
@@ -65,10 +70,11 @@ async function bloqueListaCompra() {
   return {
     total_productos: filas.length,
     total_unidades: filas.reduce((a, f) => a + f.cantidad_a_comprar, 0),
-    sin_proveedor: filas.filter((f) => f.proveedor_id === null).length,
+    sin_proveedor: filas.filter((f) => f.proveedor_id === null && !conAlternativas(f)).length,
     productos: top.map((f) => ({
       producto_id: f.producto_id, producto: f.producto, cantidad_a_comprar: f.cantidad_a_comprar,
-      proveedor_id: f.proveedor_id, proveedor: f.proveedor_id === null ? null : (proveedores[f.proveedor_id] || null)
+      proveedor_id: f.proveedor_id, proveedor: f.proveedor_id === null ? null : (proveedores[f.proveedor_id] || null),
+      con_alternativas: conAlternativas(f)
     }))
   };
 }

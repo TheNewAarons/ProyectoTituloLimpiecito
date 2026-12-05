@@ -109,6 +109,7 @@ export interface FormatoEntrega {
   numero: number;
   estado: string;
   vista_previa: boolean;
+  despacho?: boolean; // RF-BOD-13: lo que salió de bodega (aún sin cargo, o confirmado con diferencias)
   fecha_entrega: string;
   centro_costo: { id: number, numero_cc: number, cliente: string };
   solicitante: { tipo: string, id: number, nombre: string };
@@ -217,12 +218,51 @@ export interface ProductoOc {
   id: number;
   nombre: string;
   stock: number;
-  proveedor_id: number;
+  proveedor_id: number; // preferido
   costo_unitario: number;
+  proveedores: ProveedorDeProducto[]; // RF-BOD-08: todos, incluido el preferido
+}
+
+export interface ProveedorDeProducto {
+  proveedor_id: number;
+  precio: number | null;
+}
+
+// RF-BOD-08: fila de GET /lista-compra
+export interface FilaListaCompra {
+  producto_id: number;
+  producto: string;
+  proveedor_id: number | null;
+  cantidad_a_comprar: number;
+  proveedores: { proveedor_id: number, nombre: string, activo: boolean, precio: number | null }[];
 }
 
 export interface LineaNuevaOc {
   producto_id: number;
   cantidad: number;
   costo_unitario: number;
+}
+
+// RF-BOD-13: incidencia de entrega vista por administración (GET /incidencias)
+export interface IncidenciaPendiente {
+  id: number;
+  solicitud_id: number;
+  numero_cc: number;
+  producto: string;
+  tipo: 'DANADO' | 'NO_LLEGO';
+  cantidad: number;
+  motivo: string;
+  created_at: string;
+}
+
+// RF-BOD-13: historial de merma de un producto (GET /productos/:id/mermas)
+export interface MermaProducto {
+  fecha: string;
+  origen: 'PROVEEDOR' | 'ENTREGA';
+  cantidad: number;
+  motivo: string;
+  registrado_por: string;
+  costo: number;
+  referencia_id: number;
+  por_resolver: boolean;
 }

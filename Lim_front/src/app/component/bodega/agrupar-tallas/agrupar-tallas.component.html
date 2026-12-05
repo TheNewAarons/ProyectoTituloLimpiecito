@@ -1,0 +1,53 @@
+<div class="modal fade" id="agruparModal" tabindex="-1" role="dialog" data-backdrop="static" aria-hidden="true">
+  <div class="modal-dialog modal-notice">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Agrupar como tallas</h5>
+        <button mat-button type="button" class="close" data-dismiss="modal" aria-hidden="true">
+          <i class="material-icons">close</i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <mat-form-field class="example-full-width">
+          <input matInput placeholder="Nombre del artículo (ej. Zapato de seguridad)" name="nombreArticulo" [(ngModel)]="nombre" type="text" />
+        </mat-form-field>
+        <mat-form-field class="example-full-width">
+          <input matInput placeholder="Buscar producto" name="busquedaAgrupar" [(ngModel)]="busqueda" type="text" />
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th>Talla</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of filtrados | slice: 0:20">
+                <td>
+                  <mat-checkbox name="elegir{{ p.id }}" [checked]="estaElegido(p.id)" (change)="marcar(p.id, $event.checked)">{{ p.nombre }}</mat-checkbox>
+                </td>
+                <td>{{ p.categoria === 'EPP' ? 'EPP' : 'Insumo' }}</td>
+                <td>
+                  <mat-form-field *ngIf="estaElegido(p.id)">
+                    <input matInput placeholder="Talla" name="agrupar{{ p.id }}" [(ngModel)]="seleccion[p.id]" maxlength="30" type="text" />
+                  </mat-form-field>
+                </td>
+              </tr>
+              <tr *ngIf="!filtrados.length">
+                <td colspan="3" class="text-center">Sin registros</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p *ngIf="filtrados.length > 20" class="text-muted">Se muestran 20 de {{ filtrados.length }}. Use el buscador.</p>
+        <p *ngIf="elegidos.length">Seleccionados: <span *ngFor="let p of elegidos" class="badge badge-info">{{ p.nombre }}: {{ seleccion[p.id] || '?' }}</span></p>
+        <div class="modal-footer justify-content-center">
+          <button mat-raised-button type="button" class="btn btn-info btn-round" [disabled]="!puedeAgrupar" (click)="confirmar()">Agrupar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

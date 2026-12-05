@@ -15,6 +15,21 @@ const { auditar } = require('../auditoria');
 const { buscarCajaPorPeriodo } = require('../caja/periodo');
 const { reintentarTransaccion } = require('../caja/cierre');
 const { CAJA_ABIERTA } = require('../constantes');
+const CentroCosto = require('../../modelos/sistema_base/Centro_costo');
+const { cuentaPorCobro } = require('../caja/corte-cobrado');
+const CENTRO_ABIERTO = 1;
+
+/**
+ * AUT-037: anular un ingreso/egreso de un centro de costo exige el centro ABIERTO (cerrado, sus montos ya
+ * están en la caja). Bloquea el centro después de la fila (mismo orden que el borrado legacy).
+ */
+async function exigirCentroAbierto(centroCostoId, t) {
+  const centro = await CentroCosto.findById(centroCostoId, { transaction: t, lock: t.LOCK.UPDATE });
+  if (!centro || Number(centro.estado) !== CENTRO_ABIERTO) {
+    throw new AppError('CENTRO_CERRADO', 'El centro de costo ' + (centro ? 'N° ' + centro.numero_cc + ' ' : '') +
+      'está cerrado: reábralo para anular este registro.', 409, { centroCostoId: centroCostoId });
+  }
+}
 
 const READ_COMMITTED = Sequelize.Transaction.ISOLATION_LEVELS.READ_COMMITTED;
 
@@ -47,6 +62,37 @@ async function cajaAbiertaDeFechaPago(fechaPago, t) {
     throw new AppError('MES_CERRADO', 'la caja de ' + periodo + ' esta cerrada, reabrir primero', 409, { periodo: periodo });
   }
   return caja;
+}
+
+/**
+ * AUT-043: fecha que decide en qué caja cuenta un ingreso cobrado: `fecha_pago`; las filas legacy PAGADA
+ * sin fecha_pago cuentan en el mes de su `fecha` (igual que services/caja/saldo.js).
+ * @param {object} fila
+ * @returns {string} 'YYYY-MM-DD' (solo importa el mes)
+ */
+function fechaDelCobro(fila) {
+  if (fila.fecha_pago) return String(fila.fecha_pago).slice(0, 10);
+  return fecha.periodoSantiago(fila.fecha) + '-01';
+}
+
+/**
+ * AUT-043: si `config.cajaDelCobro`, deshacer un cobro (anular o revertir un ingreso PAGADA) exige la caja
+ * del mes del cobro ABIERTA; el lock de la caja va antes que el de la fila (orden global cajas -> filas).
+ */
+async function exigirCajaDelCobro(config, filaSinLock, t) {
+  if (!config.cajaDelCobro || filaSinLock.estado_pago !== 'PAGADA') return;
+  const fechaCobro = fechaDelCobro(filaSinLock);
+  // Cobros anteriores al corte: la caja de ese mes no los cuenta (regla histórica), no se exige su caja.
+  if (!cuentaPorCobro(fechaCobro.slice(0, 7))) return;
+  await cajaAbiertaDeFechaPago(fechaCobro, t);
+}
+
+/** AUT-043: tras bloquear la fila, el cobro no debe haber cambiado respecto de la caja ya revisada. */
+function verificarCobroSinCambios(config, filaSinLock, fila) {
+  if (!config.cajaDelCobro) return;
+  if (fila.estado_pago !== filaSinLock.estado_pago || String(fila.fecha_pago) !== String(filaSinLock.fecha_pago)) {
+    throw new AppError('CAJA_CAMBIO_CONCURRENTE', 'el pago del registro cambio durante la operacion, reintentar', 409, { id: fila.id });
+  }
 }
 
 /**
@@ -91,6 +137,9 @@ async function pagar(config, id, datos) {
       if (config.impactaCaja) {
         caja = await cajaAbiertaDeFechaPago(datos.fecha_pago, t);
       }
+      // AUT-043: el cobro cuenta en la caja del mes de fecha_pago: debe estar abierta (desde el corte;
+      // una fecha anterior no cambia ninguna caja, igual que antes de AUT-043).
+      if (config.cajaDelCobro && cuentaPorCobro(datos.fecha_pago.slice(0, 7))) await cajaAbiertaDeFechaPago(datos.fecha_pago, t);
       const fila = await config.modelo.findById(id, { transaction: t, lock: t.LOCK.UPDATE });
       if (!fila) {
         throw new AppError('REGISTRO_NO_EXISTE', 'no existe el registro ' + id + ' en ' + config.entidad, 404, { id: id });
@@ -101,7 +150,7 @@ async function pagar(config, id, datos) {
           estado_pago: fila.estado_pago
         });
       }
-      const antes = fila.get({ plain: true });
+      const antes = fila.get({ plain: true, clone: true });
       const cambios = { estado_pago: 'PAGADA', fecha_pago: datos.fecha_pago };
       if (config.impactaCaja) cambios.cajaId = caja.id;
       await fila.update(cambios, { transaction: t });
@@ -146,6 +195,7 @@ async function anular(config, id, datos) {
       if (config.impactaCaja && filaSinLock.estado_pago === 'PAGADA') {
         cajaIdBloqueada = await bloquearCajaRealDelEgreso(filaSinLock, id, t);
       }
+      await exigirCajaDelCobro(config, filaSinLock, t); // AUT-043
       const fila = await config.modelo.findById(id, { transaction: t, lock: t.LOCK.UPDATE });
       if (!fila) {
         throw new AppError('REGISTRO_NO_EXISTE', 'no existe el registro ' + id + ' en ' + config.entidad, 404, { id: id });
@@ -153,11 +203,17 @@ async function anular(config, id, datos) {
       if (fila.estado_pago === 'ANULADA') {
         throw new AppError('ESTADO_PAGO_INVALIDO', 'el registro ' + id + ' ya esta ANULADA', 409, { id: id });
       }
+      verificarCobroSinCambios(config, filaSinLock, fila); // AUT-043
       if (cajaIdBloqueada !== null && fila.cajaId !== cajaIdBloqueada) {
         throw new AppError('CAJA_CAMBIO_CONCURRENTE', 'la caja del registro cambio durante la operacion, reintentar', 409, { id: id });
       }
-      const antes = fila.get({ plain: true });
+      if (config.centroAbierto) await exigirCentroAbierto(fila.centroCostoId, t);
+      const antes = fila.get({ plain: true, clone: true });
       await fila.update({ estado_pago: 'ANULADA' }, { transaction: t });
+      // AUT-037: la caja cuenta los ingresos vía centro_costos.precio_servicio (crear lo incrementa): anular lo descuenta.
+      if (config.descontarPrecioCentro) {
+        await CentroCosto.decrement('precio_servicio', { by: antes.monto, where: { id: antes.centroCostoId }, transaction: t });
+      }
       await auditar({
         transaction: t,
         usuario: datos.usuario,
@@ -202,6 +258,7 @@ async function revertir(config, id, datos) {
       if (config.impactaCaja) {
         cajaIdBloqueada = await bloquearCajaRealDelEgreso(filaSinLock, id, t);
       }
+      await exigirCajaDelCobro(config, filaSinLock, t); // AUT-043
       const fila = await config.modelo.findById(id, { transaction: t, lock: t.LOCK.UPDATE });
       if (!fila) {
         throw new AppError('REGISTRO_NO_EXISTE', 'no existe el registro ' + id + ' en ' + config.entidad, 404, { id: id });
@@ -212,10 +269,11 @@ async function revertir(config, id, datos) {
           estado_pago: fila.estado_pago
         });
       }
+      verificarCobroSinCambios(config, filaSinLock, fila); // AUT-043
       if (cajaIdBloqueada !== null && fila.cajaId !== cajaIdBloqueada) {
         throw new AppError('CAJA_CAMBIO_CONCURRENTE', 'la caja del registro cambio durante la operacion, reintentar', 409, { id: id });
       }
-      const antes = fila.get({ plain: true });
+      const antes = fila.get({ plain: true, clone: true });
       await fila.update({ estado_pago: 'PENDIENTE', fecha_pago: null }, { transaction: t });
       await auditar({
         transaction: t,
@@ -238,3 +296,5 @@ module.exports = {
   anular: anular,
   revertir: revertir
 };
+module.exports.exigirCentroAbierto = exigirCentroAbierto;
+module.exports.fechaDelCobro = fechaDelCobro;

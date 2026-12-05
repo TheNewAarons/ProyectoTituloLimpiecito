@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contacto | Limpiecito</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="formulario.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html" aria-label="Limpiecito, inicio"><img class="original-logo" src="limpiecito/logo-original.png" alt="Limpiecito, Aseo y Mantención"></a>
+  <nav aria-label="Navegación principal"><a href="index.html#catalogo">Catálogo</a><a href="index.html#anuncios">Anuncios</a><a href="index.html#documentos">Documentos</a></nav>
+  <a class="header-cta" href="index.html" aria-label="Volver al sitio"><span aria-hidden="true">←</span> Volver al sitio</a>
+</header>
+<section class="reserva-hero">
+  <p class="eyebrow"><span></span> CONTACTO</p>
+  <h1 id="titulo">Conversemos.</h1>
+  <p id="bajada">Elige qué necesitas y te respondemos por correo.</p>
+</section>
+
+<main class="reserva"><div class="panel">
+  <section id="elegir"><h2>¿Qué necesitas?</h2><div class="grilla">
+    <a class="opcion" href="reservas-web.html"><b>Reservar un servicio</b><small>Elige del catálogo, con día y horario.</small></a>
+    <a class="opcion" href="contacto.html?tipo=visita"><b>Cotizar o visita técnica</b><small>Trabajos industriales, portuarios o a medida.</small></a>
+    <a class="opcion" href="contacto.html?tipo=reunion"><b>Reunión con gerencia</b><small>Propón una fecha y la confirmamos.</small></a>
+  </div></section>
+
+  <form id="form" class="oculto">
+    <a class="volver" href="contacto.html">← Cambiar opción</a>
+    <div id="error" class="aviso error oculto" role="alert"></div>
+    <div class="fila">
+      <div><label for="nombre">Nombre completo *</label><input id="nombre" maxlength="100" autocomplete="name" pattern=".*\S.*" required></div>
+      <div><label for="empresa">Empresa (opcional)</label><input id="empresa" maxlength="100" autocomplete="organization"></div>
+      <div><label for="email">Correo electrónico *</label><input id="email" type="email" maxlength="150" autocomplete="email" required></div>
+      <div><label for="celular" id="l-celular">Celular</label><input id="celular" type="tel" maxlength="20" pattern="[0-9+ \-]{8,20}" title="Entre 8 y 20 caracteres: números, espacios, + o -" autocomplete="tel"></div>
+      <div data-tipo="visita"><label for="direccion">Dirección o lugar del trabajo *</label><input id="direccion" maxlength="200" autocomplete="street-address" pattern=".*\S.*" required></div>
+      <div data-tipo="reunion"><label for="fecha">Fecha preferida *</label><input id="fecha" type="date" required></div>
+      <div data-tipo="reunion"><label for="jornada">Horario preferido *</label><select id="jornada"><option>Mañana</option><option>Tarde</option></select></div>
+    </div>
+    <label for="detalle" id="l-detalle">Detalle *</label>
+    <textarea id="detalle" maxlength="1500" required></textarea>
+    <div class="acciones"><span></span><button class="btn btn-primario" type="submit" id="enviar">Enviar solicitud</button></div>
+  </form>
+
+  <section id="listo" class="oculto" role="status"><div class="ok"><h2>Solicitud recibida.</h2><p>Te confirmaremos por correo.</p>
+    <a class="text-link" href="index.html">Volver al sitio</a></div></section>
+</div></main>
+<footer><a class="footer-brand" href="index.html#inicio" aria-label="Limpiecito, volver al inicio"><img class="original-logo " src="limpiecito/logo-original.png" alt="Limpiecito, Aseo y Mantención"/></a><p>Servicios de aseo industrial, portuario e institucional en Arica.</p><div><a href="index.html#servicios">Servicios</a><a href="index.html#nosotros">Empresa</a><a href="contacto.html">Contacto</a></div><small>© 2026 Limpiecito · Arica, Chile</small></footer>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const API = 'http://localhost:3000/web-limpiecito';
+  const TIPOS = {
+    visita: { asunto: 'Cotización o visita técnica', titulo: 'Cotiza tu servicio.', bajada: 'Cuéntanos qué necesitas y coordinamos una visita técnica.', detalle: '¿Qué trabajo necesitas? *' },
+    reunion: { asunto: 'Reunión con gerencia', titulo: 'Agenda una reunión.', bajada: 'Propón fecha y horario. La reunión queda confirmada cuando te respondamos.', detalle: 'Motivo de la reunión *' }
+  };
+  const tipo = new URLSearchParams(location.search).get('tipo');
+  if (!Object.prototype.hasOwnProperty.call(TIPOS, tipo)) return; // sin tipo válido queda la pantalla de opciones
+  const t = TIPOS[tipo];
+
+  $('titulo').textContent = t.titulo;
+  $('bajada').textContent = t.bajada;
+  $('l-detalle').textContent = t.detalle;
+  $('celular').required = tipo === 'reunion';
+  $('l-celular').textContent = tipo === 'reunion' ? 'Celular *' : 'Celular (opcional)';
+  document.querySelectorAll('[data-tipo]').forEach((d) => {
+    if (d.dataset.tipo !== tipo) { d.classList.add('oculto'); d.querySelector('input, select').disabled = true; }
+  });
+  const manana = new Date(); manana.setDate(manana.getDate() + 1);
+  $('fecha').min = new Date(manana.getTime() - manana.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $('elegir').classList.add('oculto');
+  $('form').classList.remove('oculto');
+
+  const v = (id) => $(id).value.trim();
+  // El servicio de contacto solo recibe nombre, correo, celular y mensaje: el resto va como líneas del mensaje.
+  function armarMensaje() {
+    const cabecera = ['Tipo: ' + t.asunto];
+    if (v('empresa')) cabecera.push('Empresa: ' + v('empresa'));
+    if (tipo === 'visita') cabecera.push('Dirección: ' + v('direccion'));
+    else cabecera.push('Fecha preferida: ' + v('fecha').split('-').reverse().join('/') + ' (' + v('jornada') + ')');
+    return cabecera.join('\n') + '\n\n' + v('detalle');
+  }
+  const MENSAJES = { 400: 'Revisa los campos del formulario.', 429: 'Se enviaron demasiadas solicitudes. Intenta en unos minutos.' };
+  const FALLO = 'No pudimos enviar tu solicitud. Intenta nuevamente más tarde.';
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('error').classList.add('oculto');
+    $('enviar').disabled = true;
+    try {
+      const r = await fetch(API + '/api/v1/public/contacto', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre: v('nombre'), email: v('email'), celular: v('celular'), mensaje: armarMensaje() })
+      });
+      if (!r.ok) throw new Error(MENSAJES[r.status] || FALLO);
+      $('form').classList.add('oculto');
+      $('listo').classList.remove('oculto');
+    } catch (err) {
+      // TypeError = sin red; lo escrito se conserva para reintentar.
+      $('error').textContent = err instanceof TypeError ? FALLO : err.message;
+      $('error').classList.remove('oculto');
+      $('error').scrollIntoView({ block: 'center' });
+    } finally {
+      $('enviar').disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

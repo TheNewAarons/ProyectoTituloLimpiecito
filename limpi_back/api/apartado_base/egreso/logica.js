@@ -49,7 +49,7 @@ const eliminarEgresoDB = async(id, contexto) => {
                 throw new AppError('CAJA_CERRADA', 'no se puede anular un egreso de una caja cerrada', 409, { periodo: caja.periodo })
             }
         }
-        const antes = egreso.get({ plain: true })
+        const antes = egreso.get({ plain: true, clone: true })
         await egreso.update({ estado: EGRESO_ANULADO }, { transaction: t })
         await auditar({
             transaction: t,
@@ -72,7 +72,7 @@ const obtenerTodosEgresosDB = async() => {
           { model: Caja },
           { model: Usuario }
         ],
-        where: { [Op.or]: [{ estado: null }, { estado: { [Op.ne]: EGRESO_ANULADO } }] },
+        // AUT-038: incluye los anulados (estado -1) para que la pantalla los muestre como "Anulada"; el saldo de caja los excluye por su cuenta (services/caja/saldo.js).
         // más recientes primero: sin orden, un egreso nuevo quedaba en la última página
         order: [['id', 'DESC']]
       })

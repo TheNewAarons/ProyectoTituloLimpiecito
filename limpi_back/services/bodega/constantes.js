@@ -5,6 +5,8 @@ const ESTADOS_SOLICITUD = {
   PENDIENTE: 'PENDIENTE',
   PARCIAL: 'PARCIAL',
   LISTA_ENTREGA: 'LISTA_ENTREGA',
+  // RF-BOD-13: despachada, esperando que el supervisor confirme la recepción
+  EN_TRANSITO: 'EN_TRANSITO',
   ENTREGADA: 'ENTREGADA',
   ANULADA: 'ANULADA'
 };
@@ -20,18 +22,33 @@ const TIPOS_MOVIMIENTO = {
   ENTRADA_MANUAL: 'ENTRADA_MANUAL'
 };
 
+// RF-BOD-13: entrega_incidencias.
+const TIPOS_INCIDENCIA = { DANADO: 'DANADO', NO_LLEGO: 'NO_LLEGO' };
+const ESTADOS_INCIDENCIA = { PENDIENTE: 'PENDIENTE', RESUELTA: 'RESUELTA', RECHAZADA: 'RECHAZADA' };
+const RESOLUCIONES = {
+  REPONER: 'REPONER',
+  SIN_REPOSICION: 'SIN_REPOSICION',
+  ENVIAR_DE_BODEGA: 'ENVIAR_DE_BODEGA',
+  DEVOLVER_A_STOCK: 'DEVOLVER_A_STOCK',
+  RECHAZAR: 'RECHAZAR'
+};
+
 // productos.categoria (VARCHAR validado aquí); separa las secciones de la solicitud.
 const CATEGORIAS_PRODUCTO = ['INSUMO', 'EPP'];
 
 module.exports = {
   ESTADOS_SOLICITUD,
   TIPOS_MOVIMIENTO,
+  TIPOS_INCIDENCIA,
+  ESTADOS_INCIDENCIA,
+  RESOLUCIONES,
   CATEGORIAS_PRODUCTO,
   // Etiqueta para la UI (Jira SCRUM-8: Pendiente / En proceso / Entregada).
   ETIQUETA_ESTADO: {
     PENDIENTE: 'Por aprobar',
     PARCIAL: 'En proceso',
     LISTA_ENTREGA: 'En proceso',
+    EN_TRANSITO: 'En tránsito',
     ENTREGADA: 'Entregada',
     ANULADA: 'Anulada'
   },

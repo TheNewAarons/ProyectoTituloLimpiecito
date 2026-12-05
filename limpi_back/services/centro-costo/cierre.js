@@ -3,12 +3,14 @@
  * Misma escritura que el legacy (`Centro.update(datos, { where: { id } })`), pero dentro de una transacción con
  * bloqueo de la fila y `auditar(CIERRE)` con los valores antes/después: si la auditoría falla, no se cierra.
  */
+const Op = require('sequelize').Op;
 const db = require('../../database/database');
 const Centro = require('../../modelos/sistema_base/Centro_costo');
 const { auditar } = require('../auditoria');
 const Caja = require('../../modelos/sistema_base/Caja');
 const AppError = require('../../libs/app-error');
 const { CAJA_ABIERTA } = require('../constantes');
+const { ESTADOS_SOLICITUD, ESTADOS_INCIDENCIA } = require('../bodega/constantes');
 
 // Lo que cambia al cerrar y sirve para responder "quién cerró y con qué valores".
 // cajaId y numero_cc: el payload legacy también los escribe; si cambian (el centro pasa a otro mes de caja), queda registrado.
@@ -19,6 +21,24 @@ const recorte = (fila) => {
   CAMPOS.forEach((k) => { if (plano[k] !== undefined) r[k] = plano[k]; });
   return r;
 };
+
+// RF-BOD-13: con entregas sin confirmar o incidencias sin resolver todavía faltan cargos por llegar al centro.
+async function exigirSinEntregasPendientes(id, transaction) {
+  // Require diferido: solo el cierre necesita estos modelos de bodega.
+  const Solicitud = require('../../modelos/sistema_bodega/Solicitud_bodega');
+  const Incidencia = require('../../modelos/sistema_bodega/Entrega_incidencia');
+  const solicitudes = await Solicitud.findAll({ where: { centro_costo_id: id }, attributes: ['id', 'estado'], transaction: transaction });
+  if (!solicitudes.length) return;
+  const enTransito = solicitudes.filter((s) => s.estado === ESTADOS_SOLICITUD.EN_TRANSITO).length;
+  const incidencias = await Incidencia.count({
+    where: { solicitud_id: { [Op.in]: solicitudes.map((s) => s.id) }, estado: ESTADOS_INCIDENCIA.PENDIENTE }, transaction: transaction
+  });
+  if (enTransito || incidencias) {
+    throw new AppError('CENTRO_CON_ENTREGAS_PENDIENTES',
+      'No se puede cerrar: hay ' + enTransito + ' entrega(s) sin confirmar y ' + incidencias + ' incidencia(s) sin resolver en bodega',
+      409, { en_transito: enTransito, incidencias: incidencias });
+  }
+}
 
 /**
  * @param {number|string} id
@@ -31,6 +51,7 @@ async function cerrarCentroCostoAuditado(id, datos, actor) {
   return db.sequelize.transaction(async (t) => {
     const centro = await Centro.findById(id, { transaction: t, lock: t.LOCK.UPDATE });
     if (!centro) return [0];
+    if (Number(datos.estado) === 0) await exigirSinEntregasPendientes(id, t);
     const antes = recorte(centro);
     const filas = await Centro.update(datos, { where: { id: id }, transaction: t });
     await auditar({
@@ -95,4 +116,4 @@ async function reabrirCentroCosto(id, opciones) {
   });
 }
 
-module.exports = { cerrarCentroCostoAuditado, reabrirCentroCosto, verificarReabrible };
+module.exports = { cerrarCentroCostoAuditado, exigirSinEntregasPendientes, reabrirCentroCosto, verificarReabrible };

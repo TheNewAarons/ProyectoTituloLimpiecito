@@ -10,6 +10,7 @@ import { LoginService } from '../../../services/login/login.service';
 import { OrdenResumen, FILTROS_ORDEN, ETIQUETA_ORDEN, BADGE_ORDEN } from '../../../model/recepcion-bodega';
 import { ResultadoGenerarOrdenes } from '../../../model/recepcion-bodega';
 import { RecepcionesHistorialDialogoComponent } from '../recepciones-historial/recepciones-historial-dialogo.component';
+import { GenerarOrdenesDialogoComponent } from '../generar-ordenes/generar-ordenes-dialogo.component';
 import { mostrarErrorBodega } from '../../solicitudes-bodega/solicitudes-bodega.errores';
 
 // RF-BOD-04: órdenes de compra para confirmar recepción (por defecto, las que están por recibir)
@@ -78,10 +79,28 @@ export class OrdenesCompraListaComponent implements OnInit {
   }
 
   // RF-BOD-03: crea una OC BORRADOR por proveedor con los faltantes de la lista de compra
+  // RF-BOD-08: si algún faltante tiene un proveedor alternativo, primero se pregunta a quién pedirlo
   generar(): void {
     this.enviando = true;
+    this.recepcionService.listaCompra().subscribe(
+      (r) => {
+        const hayAlternativas = r.data.some((f) => f.proveedores.some((p) => p.activo && p.proveedor_id !== f.proveedor_id));
+        if (!hayAlternativas) { this.crearOrdenes({}); return; }
+        this.dialog.open(GenerarOrdenesDialogoComponent, { width: '800px', maxWidth: '95vw', data: r.data }).afterClosed()
+          .subscribe((asignaciones) => {
+            if (asignaciones) { this.crearOrdenes(asignaciones); } else { this.enviando = false; }
+          });
+      },
+      (error: HttpErrorResponse) => {
+        this.enviando = false;
+        mostrarErrorBodega(error, this.alertas, this.loginService);
+      }
+    );
+  }
+
+  private crearOrdenes(asignaciones: { [productoId: number]: number }): void {
     this.alertas.loading();
-    this.recepcionService.generarOrdenes().subscribe(
+    this.recepcionService.generarOrdenes(asignaciones).subscribe(
       (r) => {
         this.enviando = false;
         const d = r.data;

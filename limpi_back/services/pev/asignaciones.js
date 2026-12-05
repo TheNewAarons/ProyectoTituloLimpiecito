@@ -103,7 +103,7 @@ async function resolverTareaPuente(actividad, area, turnoId, usuario, ip, t, tar
   if (tareaPropuesta) {
     // (a) tarea_id explícito: misma área y actividadId NULL o igual (ya validado antes de lockear).
     if (tareaPropuesta.actividadId === null || tareaPropuesta.actividadId === undefined) {
-      const antes = tareaPropuesta.get({ plain: true });
+      const antes = tareaPropuesta.get({ plain: true, clone: true });
       await tareaPropuesta.update({ actividadId: actividad.id }, { transaction: t });
       await auditar({
         transaction: t, usuario: usuario, entidad: 'tareas', entidad_id: tareaPropuesta.id, accion: 'EDITAR',
@@ -128,7 +128,7 @@ async function resolverTareaPuente(actividad, area, turnoId, usuario, ip, t, tar
     if (existente) {
       tareaId = existente.id;
     } else if (legacy) {
-      const antes = legacy.get({ plain: true });
+      const antes = legacy.get({ plain: true, clone: true });
       await legacy.update({ actividadId: actividad.id }, { transaction: t });
       await auditar({
         transaction: t, usuario: usuario, entidad: 'tareas', entidad_id: legacy.id, accion: 'EDITAR',
@@ -406,7 +406,7 @@ async function cerrar(id, datos, contexto) {
         throw new AppError('CAMPO_INVALIDO', 'fecha_hasta debe ser YYYY-MM-DD y mayor o igual a fecha_desde', 400, { campo: 'fecha_hasta' });
       }
 
-      const antes = asignacion.get({ plain: true });
+      const antes = asignacion.get({ plain: true, clone: true });
       await asignacion.update(
         { estado: 'CERRADA', activa_flag: null, fecha_hasta: fechaHasta, motivo: d.motivo || null, cerrada_by: usuario.id, cerrada_at: new Date() },
         { transaction: t }
@@ -468,7 +468,7 @@ async function anular(id, datos, contexto) {
         throw new AppError('ASIGNACION_CON_HISTORIAL', 'la asignación ya tiene líneas de historial y no se puede anular', 409, { id: id });
       }
 
-      const antes = asignacion.get({ plain: true });
+      const antes = asignacion.get({ plain: true, clone: true });
       await asignacion.update(
         { estado: 'ANULADA', activa_flag: null, motivo: motivo, cerrada_by: usuario.id, cerrada_at: new Date() },
         { transaction: t }

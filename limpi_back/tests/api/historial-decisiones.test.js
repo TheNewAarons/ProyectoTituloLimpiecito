@@ -27,6 +27,8 @@ jest.mock('../../modelos/sistema_base/CcIngreso', () => ({ findAll: jest.fn() })
 jest.mock('../../modelos/sistema_base/Lista_insumo', () => ({ findAll: jest.fn() }));
 jest.mock('../../modelos/sistema_base/Centro_costo_trabajadore', () => ({ findAll: jest.fn() }));
 jest.mock('../../modelos/sistema_base/Egreso', () => ({ findAll: jest.fn() }));
+jest.mock('../../modelos/sistema_bodega/Solicitud_bodega', () => ({ findAll: jest.fn(async () => []) }));
+jest.mock('../../modelos/sistema_bodega/Entrega_incidencia', () => ({ count: jest.fn(async () => 0) }));
 jest.mock('../../api/apartado_base/centro_costo/logica', () => ({ obtenerCentroCostoIdDB: jest.fn(), editarCentroCostoDB: jest.fn() }));
 jest.mock('../../services/auditoria', () => {
   const real = jest.requireActual('../../services/auditoria');

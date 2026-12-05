@@ -32,14 +32,14 @@ export class EntregaSolicitudComponent {
   }
 
   get tieneFormato(): boolean {
-    return !!this.solicitud && (this.solicitud.estado === 'LISTA_ENTREGA' || this.solicitud.estado === 'ENTREGADA');
+    return !!this.solicitud && ['LISTA_ENTREGA', 'EN_TRANSITO', 'ENTREGADA'].indexOf(this.solicitud.estado) !== -1;
   }
 
-  //ENTREGAR: CONFIRMA, REGISTRA EL CONSUMO EN EL CENTRO DE COSTO Y ABRE EL FORMATO
+  //ENTREGAR: DESPACHA (EN TRANSITO) Y ABRE EL FORMATO; EL CARGO OCURRE AL CONFIRMAR LA RECEPCION
   entregar() {
     swal.fire({
       title: '¿Entregar la solicitud?',
-      text: 'Se registrará el consumo en el centro de costo y la solicitud quedará Entregada. El stock no se vuelve a descontar.',
+      text: 'La solicitud quedará En tránsito hasta que el supervisor confirme la recepción.',
       icon: 'question',
       showCancelButton: true,
       buttonsStyling: false,
@@ -55,7 +55,7 @@ export class EntregaSolicitudComponent {
         (r) => {
           this.enviando = false;
           this.entregada.emit(r.data);
-          this.alertas.showNotification('Solicitud entregada');
+          this.alertas.showNotification('Solicitud despachada');
           this.verFormato();
         },
         (error: HttpErrorResponse) => {

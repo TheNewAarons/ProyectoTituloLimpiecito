@@ -141,6 +141,21 @@
           </div>
         </div>
       </div>
+      <!-- RF-BOD-03 (pedido del dueño): historial de órdenes de compra; la misma pantalla que se abre desde Bodega > Órdenes De Compra -->
+      <div class="col-12 col-md-6" *ngIf="esAdmin">
+        <div class="card">
+          <div class="card-header card-header-info card-header-icon">
+            <div class="card-icon"><i class="material-icons">local_shipping</i></div>
+            <h4 class="card-title">Órdenes de compra</h4>
+          </div>
+          <div class="card-body">
+            <p>Historial de compras por mes y proveedor: total comprado, gasto por proveedor, órdenes por recibir y reporte en PDF.</p>
+          </div>
+          <div class="card-footer justify-content-end">
+            <a mat-raised-button routerLink="/bodega/ordenes-compra/historial" [queryParams]="{ origen: 'analytics' }" class="btn btn-info btn-sm">Ver</a>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>

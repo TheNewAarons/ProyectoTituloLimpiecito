@@ -92,6 +92,22 @@ export class CentroCostoService {
     // AUT-003: eliminar una lista exige sesión.
     return this.http.delete(this.url_backend+"/detalle/eliminar-lista/"+idLista, { headers: new HttpHeaders({ 'x-access-token': this.loginService.getToken() || '' }) });
   }
+  //AUT-045: CORREGIR UNA LISTA EN ESPERA (LISTA COMPLETA COMO DEBE QUEDAR; EL STOCK SE AJUSTA POR DIFERENCIA)
+  editarLista(idLista: number, lineas: { productoId: number, cantidad: number }[]): Observable<object> {
+    return this.http.patch(this.url_backend + '/api/v1/centros-costo/listas-insumo/' + idLista, { lineas: lineas },
+      { headers: new HttpHeaders({ 'x-access-token': this.loginService.getToken() || '' }) });
+  }
+
+  // AUT-043: cambiar el precio del contrato en dos pasos (código por correo); el backend ajusta la factura por cobrar.
+  pedirCodigoPrecio(idCentro: number, precio: number, motivo: string): Observable<any> {
+    return this.http.post(this.url_backend + '/api/v1/centros-costo/' + idCentro + '/precio/codigo', { precio: precio, motivo: motivo },
+      { headers: new HttpHeaders({ 'x-access-token': this.loginService.getToken() || '' }) });
+  }
+
+  confirmarPrecio(idCentro: number, precio: number, codigo: string): Observable<any> {
+    return this.http.post(this.url_backend + '/api/v1/centros-costo/' + idCentro + '/precio', { precio: precio, codigo: codigo },
+      { headers: new HttpHeaders({ 'x-access-token': this.loginService.getToken() || '' }) });
+  }
 
 
   //CREAR EGRESOS DEL CC

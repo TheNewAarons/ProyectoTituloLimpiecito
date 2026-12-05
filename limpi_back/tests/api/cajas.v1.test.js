@@ -20,6 +20,16 @@ jest.mock('../../services/caja', () => ({
   cerrarMes: jest.fn(),
   reabrirMes: jest.fn()
 }));
+// AUT-036: reabrir pide código por correo (el envío y la validación se prueban en codigo-reapertura.test.js).
+jest.mock('../../services/centro-costo/codigo-reapertura', () => ({
+  emitirCodigo: jest.fn(),
+  consumirCodigo: jest.fn()
+}));
+jest.mock('../../modelos/sistema_base/Caja', () => ({ findOne: jest.fn() }));
+jest.mock('../../modelos/sistema_base/Usuario', () => ({ findById: jest.fn() }));
+const codigoCorreo = require('../../services/centro-costo/codigo-reapertura');
+const Caja = require('../../modelos/sistema_base/Caja');
+const Usuario = require('../../modelos/sistema_base/Usuario');
 
 const jwt = require('jsonwebtoken');
 const Role = require('../../modelos/sistema_base/Role');
@@ -158,25 +168,71 @@ describe('API /api/v1/cajas', () => {
     });
   });
 
-  describe('POST /:periodo/reabrir', () => {
-    it('sin motivo responde 400 MOTIVO_REQUERIDO sin llamar al servicio', async () => {
-      const res = await request(app).post('/api/v1/cajas/2026-10/reabrir').set('x-access-token', TOKEN_ADMIN).send({});
+  describe('POST /:periodo/reabrir/codigo (paso 1, AUT-036)', () => {
+    it('sin motivo responde 400 MOTIVO_REQUERIDO sin enviar código', async () => {
+      const res = await request(app).post('/api/v1/cajas/2026-10/reabrir/codigo').set('x-access-token', TOKEN_ADMIN).send({});
       expect(res.status).toBe(400);
       expect(res.body).toMatchObject({ ok: false, error: { code: 'MOTIVO_REQUERIDO' } });
+      expect(codigoCorreo.emitirCodigo).not.toHaveBeenCalled();
+    });
+
+    it('caja abierta responde 409 MES_NO_CERRADO sin enviar código', async () => {
+      Caja.findOne.mockResolvedValue({ id: 1, periodo: '2026-10', estado: 1 });
+      const res = await request(app).post('/api/v1/cajas/2026-10/reabrir/codigo').set('x-access-token', TOKEN_ADMIN)
+        .send({ motivo: 'correccion manual del cierre' });
+      expect(res.status).toBe(409);
+      expect(res.body).toMatchObject({ ok: false, error: { code: 'MES_NO_CERRADO' } });
+      expect(codigoCorreo.emitirCodigo).not.toHaveBeenCalled();
+    });
+
+    it('caja inexistente responde 404 CAJA_NO_EXISTE', async () => {
+      Caja.findOne.mockResolvedValue(null);
+      const res = await request(app).post('/api/v1/cajas/2026-10/reabrir/codigo').set('x-access-token', TOKEN_ADMIN)
+        .send({ motivo: 'correccion manual del cierre' });
+      expect(res.status).toBe(404);
+      expect(codigoCorreo.emitirCodigo).not.toHaveBeenCalled();
+    });
+
+    it('caja cerrada envía el código al correo del usuario de la BD, ligado al periodo, sin reabrir', async () => {
+      Caja.findOne.mockResolvedValue({ id: 1, periodo: '2026-10', estado: 0 });
+      Usuario.findById.mockResolvedValue({ id: 1, nombre: 'Admin User', correo: 'admin@x.cl' });
+      codigoCorreo.emitirCodigo.mockResolvedValue({ correo: 'a***@x.cl', vigencia_segundos: 600 });
+      const res = await request(app).post('/api/v1/cajas/2026-10/reabrir/codigo').set('x-access-token', TOKEN_ADMIN)
+        .send({ motivo: 'correccion manual del cierre' });
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual({ correo: 'a***@x.cl', vigencia_segundos: 600 });
+      expect(codigoCorreo.emitirCodigo).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 1, correo: 'admin@x.cl' }),
+        expect.objectContaining({ clave: 'caja-reabrir:2026-10' }),
+        'correccion manual del cierre'
+      );
+      expect(cajaService.reabrirMes).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('POST /:periodo/reabrir (paso 2: exige el código)', () => {
+    it('solo con motivo (la ruta antigua) no reabre: el código falta y responde 400', async () => {
+      codigoCorreo.consumirCodigo.mockImplementation(() => { throw new AppError('CODIGO_EXPIRADO', 'el código venció o no existe', 400); });
+      const res = await request(app).post('/api/v1/cajas/2026-10/reabrir').set('x-access-token', TOKEN_ADMIN)
+        .send({ motivo: 'correccion manual del cierre' });
+      expect(res.status).toBe(400);
+      expect(res.body).toMatchObject({ ok: false, error: { code: 'CODIGO_EXPIRADO' } });
       expect(cajaService.reabrirMes).not.toHaveBeenCalled();
     });
 
-    it('motivo valido responde 200 con la caja reabierta', async () => {
+    it('código válido reabre con el motivo del correo y responde 200 con la caja reabierta', async () => {
+      codigoCorreo.consumirCodigo.mockReturnValue('correccion manual del cierre');
       cajaService.reabrirMes.mockResolvedValue({ caja: { get: () => ({ id: 1, periodo: '2026-10', estado: 1 }) } });
       const res = await request(app)
         .post('/api/v1/cajas/2026-10/reabrir')
         .set('x-access-token', TOKEN_ADMIN)
-        .send({ motivo: 'correccion manual del cierre' });
+        .send({ codigo: '123456' });
       expect(res.status).toBe(200);
       expect(res.body.data.caja.estado).toBe('ABIERTA');
+      expect(codigoCorreo.consumirCodigo).toHaveBeenCalledWith(1, 'caja-reabrir:2026-10', '123456');
       expect(cajaService.reabrirMes).toHaveBeenCalledWith(
         '2026-10',
-        expect.objectContaining({ motivo: 'correccion manual del cierre' })
+        expect.objectContaining({ motivo: 'correccion manual del cierre [confirmado con código por correo]' })
       );
     });
   });

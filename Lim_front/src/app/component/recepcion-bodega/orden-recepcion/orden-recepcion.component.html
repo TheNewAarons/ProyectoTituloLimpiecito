@@ -16,6 +16,8 @@
               <span class="btn-label"><i class="material-icons">dashboard</i></span>
               Inicio Bodega
             </button>
+            <!-- RF-BOD-03 (pedido del dueño): PDF de esta orden con el diseño Limpiecito -->
+            <app-pdf-orden-compra [ordenId]="orden?.id"></app-pdf-orden-compra>
           </div>
           <div class="card-body">
             <div class="text-center" *ngIf="loading"><app-loading></app-loading></div>
@@ -64,6 +66,8 @@
                   </table>
                 </div>
                 <small class="text-warning" *ngIf="hayCambios()">Tienes cambios sin guardar. Guárdalos antes de enviar.</small>
+                <!-- Pedido de Aarón: agregar productos al borrador (el backend suma si ya está) -->
+                <app-agregar-producto-borrador class="d-block mt-3" [ordenId]="orden.id" [hayCambios]="hayCambios()" (agregado)="cargar()"></app-agregar-producto-borrador>
               </div>
 
               <div class="row" *ngIf="orden.recibible">

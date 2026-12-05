@@ -11,7 +11,8 @@ export interface ProductoStock {
 
 export interface DashboardBodega {
   solicitudes: {
-    por_estado: { PENDIENTE: number, PARCIAL: number, LISTA_ENTREGA: number };
+    por_estado: { PENDIENTE: number, PARCIAL: number, LISTA_ENTREGA: number, EN_TRANSITO: number };
+    incidencias_pendientes: number;
     total_activas: number;
     mas_antiguas: { id: number, estado: string, etiqueta_estado: string, numero_cc: number, created_at: string }[];
   };
@@ -19,7 +20,7 @@ export interface DashboardBodega {
     total_productos: number;
     total_unidades: number;
     sin_proveedor: number;
-    productos: { producto_id: number, producto: string, cantidad_a_comprar: number, proveedor_id: number, proveedor: string }[];
+    productos: { producto_id: number, producto: string, cantidad_a_comprar: number, proveedor_id: number, proveedor: string, con_alternativas: boolean }[];
   };
   stock: {
     total_activos: number;

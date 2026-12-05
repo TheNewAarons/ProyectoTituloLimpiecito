@@ -15,6 +15,7 @@ jest.mock('../../../services/auditoria', () => ({ auditar: jest.fn(async () => (
 jest.mock('../../../services/bodega/cruceStock', () => ({ listaCompra: jest.fn() }));
 jest.mock('../../../services/bodega/ordenesConsulta', () => ({ listar: jest.fn() }));
 jest.mock('../../../modelos/sistema_bodega/Solicitud_bodega', () => ({ findAll: jest.fn() }));
+jest.mock('../../../modelos/sistema_bodega/Entrega_incidencia', () => ({ count: jest.fn(async () => 4) }));
 jest.mock('../../../modelos/sistema_base/Producto', () => ({ count: jest.fn(), findAll: jest.fn(), findById: jest.fn() }));
 jest.mock('../../../modelos/sistema_base/Centro_costo', () => ({ findAll: jest.fn(async () => [{ id: 3, numero_cc: 1 }]) }));
 jest.mock('../../../modelos/sistema_bodega/Orden_compra', () => ({ findAll: jest.fn() }));
@@ -32,7 +33,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   // Solicitudes: el GROUP BY dice 40 pendientes, aunque la lista recortada traiga 2.
   Solicitud.findAll.mockImplementation(async (o) => (o.group
-    ? [{ estado: 'PENDIENTE', n: '40' }, { estado: 'LISTA_ENTREGA', n: '7' }]
+    ? [{ estado: 'PENDIENTE', n: '40' }, { estado: 'LISTA_ENTREGA', n: '7' }, { estado: 'EN_TRANSITO', n: '2' }]
     : [{ id: 1, estado: 'PENDIENTE', centro_costo_id: 3, created_at: new Date('2026-11-01') }, { id: 2, estado: 'PARCIAL', centro_costo_id: 3, created_at: new Date('2026-11-02') }]));
   // Stock: COUNT dice 900 activos y 12 bajo mínimo; la lista trae 3.
   Producto.count.mockImplementation(async (o) => (o.where && Object.getOwnPropertySymbols(o.where).length ? 12 : 900));
@@ -49,8 +50,9 @@ beforeEach(() => {
 describe('GET /dashboard', () => {
   it('los contadores salen de COUNT/GROUP BY, no del largo de las listas recortadas', async () => {
     const { data } = await dashboard.obtener();
-    expect(data.solicitudes.por_estado).toEqual({ PENDIENTE: 40, PARCIAL: 0, LISTA_ENTREGA: 7 });
-    expect(data.solicitudes.total_activas).toBe(47);
+    expect(data.solicitudes.por_estado).toEqual({ PENDIENTE: 40, PARCIAL: 0, LISTA_ENTREGA: 7, EN_TRANSITO: 2 });
+    expect(data.solicitudes.total_activas).toBe(49);
+    expect(data.solicitudes.incidencias_pendientes).toBe(4);
     expect(data.solicitudes.mas_antiguas).toHaveLength(2);
     expect(data.stock).toMatchObject({ total_activos: 900, total_bajo_minimo: 12, truncado: true });
     expect(data.stock.productos).toHaveLength(3);
@@ -88,6 +90,14 @@ describe('GET /dashboard', () => {
     expect(data.lista_compra.productos[0].cantidad_a_comprar).toBe(13);
   });
 
+  it('con alternativos activos pero sin preferido no cuenta como "sin proveedor"', async () => {
+    const fila = (id, proveedores) => ({ producto_id: id, producto: 'P' + id, cantidad_a_comprar: 1, proveedor_id: null, proveedores: proveedores });
+    cruceStock.listaCompra.mockResolvedValue([fila(1, [{ proveedor_id: 9, activo: true }]), fila(2, [{ proveedor_id: 8, activo: false }]), fila(3, [])]);
+    const { data } = await dashboard.obtener();
+    expect(data.lista_compra.sin_proveedor).toBe(2);
+    expect(data.lista_compra.productos.map((p) => p.con_alternativas)).toEqual([true, false, false]);
+  });
+
   it('lista de compra con nombre de proveedor (spec: "con cantidad y proveedor"); sin proveedor queda null', async () => {
     cruceStock.listaCompra.mockResolvedValue([
       { producto_id: 1, producto: 'Cloro', cantidad_a_comprar: 5, proveedor_id: 9 },
@@ -95,8 +105,8 @@ describe('GET /dashboard', () => {
     ]);
     const { data } = await dashboard.obtener();
     expect(data.lista_compra.productos).toEqual([
-      { producto_id: 1, producto: 'Cloro', cantidad_a_comprar: 5, proveedor_id: 9, proveedor: 'Distribuidora Norte' },
-      { producto_id: 2, producto: 'Guantes', cantidad_a_comprar: 3, proveedor_id: null, proveedor: null }
+      { producto_id: 1, producto: 'Cloro', cantidad_a_comprar: 5, proveedor_id: 9, proveedor: 'Distribuidora Norte', con_alternativas: false },
+      { producto_id: 2, producto: 'Guantes', cantidad_a_comprar: 3, proveedor_id: null, proveedor: null, con_alternativas: false }
     ]);
   });
 

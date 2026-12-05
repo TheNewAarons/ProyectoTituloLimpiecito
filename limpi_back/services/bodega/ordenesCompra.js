@@ -8,6 +8,7 @@ const Orden_compra = require('../../modelos/sistema_bodega/Orden_compra');
 const Orden_compra_item = require('../../modelos/sistema_bodega/Orden_compra_item');
 const Proveedor = require('../../modelos/sistema_bodega/Proveedor');
 const Producto = require('../../modelos/sistema_base/Producto');
+const { proveedoresDeProductos } = require('./proveedorProducto');
 const AppError = require('../../libs/app-error');
 const { auditar } = require('../auditoria');
 const { enviarCorreoOrdenCompra } = require('./correoOrdenCompra');
@@ -66,7 +67,7 @@ async function actualizar(id, cambios, contexto) {
     if (orden.estado !== 'BORRADOR') {
       throw new AppError('ORDEN_NO_EDITABLE', 'solo se puede editar una orden en BORRADOR', 409, { estado: orden.estado });
     }
-    const antes = { estado: orden.estado, items: orden.items.map(function (i) { return i.get({ plain: true }); }) };
+    const antes = { estado: orden.estado, items: orden.items.map(function (i) { return i.get({ plain: true, clone: true }); }) };
 
     for (const item of orden.items) {
       const ajuste = ajustes.filter(function (a) { return Number(a.id) === item.id; })[0];
@@ -129,7 +130,7 @@ async function registrarIntentoFallido(id, contexto, errorOriginal) {
 }
 
 /**
- * Valida que cada item apunte a un producto con el mismo proveedor de la orden (spec regla 3).
+ * Valida que el proveedor de la orden sea uno de los proveedores del producto (spec regla 3, RF-BOD-08).
  * @param {object[]} items instancias Orden_compra_item (con `producto_id`)
  * @param {number} proveedorId id del proveedor de la orden
  * @param {object} [transaction]
@@ -142,10 +143,13 @@ async function validarProductosConProveedor(items, proveedorId, transaction, loc
   if (lock) opciones.lock = lock;
   const productos = await Producto.findAll(opciones);
   const productosPorId = productos.reduce(function (m, p) { m[p.id] = p; return m; }, {});
+  const proveedores = await proveedoresDeProductos(productos, { transaction: transaction, lock: lock });
   const sinProveedor = [];
   items.forEach(function (item) {
     const producto = productosPorId[item.producto_id];
-    if (!producto || producto.proveedor_id !== proveedorId) {
+    const valido = !!producto && (producto.proveedor_id === proveedorId ||
+      proveedores[producto.id].some(function (r) { return r.proveedor_id === proveedorId; }));
+    if (!valido) {
       sinProveedor.push({ id: item.producto_id, nombre: producto ? producto.nombre : null });
     }
   });
@@ -215,7 +219,7 @@ async function enviar(id, contexto) {
       throw errorValidacion;
     }
 
-    const antes = ordenFresca.get({ plain: true });
+    const antes = ordenFresca.get({ plain: true, clone: true });
     await ordenFresca.update(
       { estado: 'ENVIADA', enviada_at: new Date(), enviada_a_email: emailDestino },
       { transaction: t }
@@ -310,3 +314,6 @@ module.exports = {
   actualizar: actualizar,
   enviar: enviar
 };
+// Pedido de Aarón: agregar productos a un borrador reutiliza la misma validación proveedor-producto.
+module.exports.validarProductosConProveedor = validarProductosConProveedor;
+module.exports.obtenerConDetalle = obtenerConDetalle;

@@ -53,6 +53,14 @@ describe('armarTop', () => {
   });
 });
 
+it('RF-BOD-13: lo no entregado se descuenta del consumo; sin el campo cuenta todo lo asignado', () => {
+  const con = [linea({ cantidad_no_entregada: 2 })];
+  expect(s.armarTop(con, R, 10)[0].cantidad_entregada).toBe(3);
+  expect(s.armarConsumo(con, R, 'mes', null).filter((f) => f.periodo === '2026-10')[0].cantidad).toBe(3);
+  expect(s.armarConsumo(con, R, 'centro_costo', null)[0].cantidad).toBe(3);
+  expect(s.armarTop([linea()], R, 10)[0].cantidad_entregada).toBe(5);
+});
+
 describe('armarConsumo', () => {
   const lineas = [
     linea({ solicitud_id: 1, trabajador_id: 7, t_nombre: 'Ana', t_apellido: 'Pérez', centro_costo_id: 3, numero_cc: 'CC-3', cliente: 'Hospital' }),

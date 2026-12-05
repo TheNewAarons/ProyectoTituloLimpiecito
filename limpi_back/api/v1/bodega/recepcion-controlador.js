@@ -143,4 +143,4 @@ async function detalleRecepcion(req, res) {
   return res.json({ ok: true, data: data, meta: {} });
 }
 
-module.exports = { recibir, entregar, formatoEntrega, listarMovimientos, kardexProducto, listarOrdenes, detalleRecepcion, validarRecepcion, validarDocumento };
+module.exports = { recibir, entregar, formatoEntrega, listarMovimientos, kardexProducto, listarOrdenes, detalleRecepcion, validarRecepcion, validarDocumento, entero };

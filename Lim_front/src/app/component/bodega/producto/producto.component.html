@@ -15,9 +15,40 @@
               </span>
               Crear
             </button>
+            <button *ngIf="puedeGestionarTallas" mat-raised-button type="button" class="btn btn-warning btn-sm" data-toggle="modal" data-target="#agruparModal">
+              <span class="btn-label">
+                <i class="material-icons">straighten</i>
+              </span>
+              Agrupar como tallas
+            </button>
           </div>
           <app-loading *ngIf="loading" style="text-align: center;"></app-loading>
           <div *ngIf="!loading" class="card-body">
+            <!-- BUSCADOR Y FILTRO -->
+            <div class="row">
+              <div class="col-md-8">
+                <mat-form-field class="example-full-width">
+                  <input
+                    matInput
+                    type="text"
+                    name="busqueda"
+                    placeholder="Buscar por nombre, descripción, precio o cantidad"
+                    [(ngModel)]="busqueda"
+                    (ngModelChange)="volverAPrimeraPagina()"
+                  />
+                  <mat-icon matSuffix>search</mat-icon>
+                </mat-form-field>
+              </div>
+              <div class="col-md-4">
+                <mat-form-field class="example-full-width">
+                  <mat-select placeholder="Categoría" name="categoriaFiltro" [(ngModel)]="categoriaFiltro" (ngModelChange)="volverAPrimeraPagina()">
+                    <mat-option value="">Todas</mat-option>
+                    <mat-option value="INSUMO">Insumo</mat-option>
+                    <mat-option value="EPP">EPP</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+            </div>
             <!-- TABS PARA ACTIVO E INACTIVO-->
             <ul class="nav nav-pills nav-pills-info justify-content-center" role="tablist">
               <li class="nav-item">
@@ -36,17 +67,6 @@
             <div class="tab-content tab-space">
               <div class="tab-pane active" id="activo">
                 <!-- ACTIVOS-->
-                <div class="input-group no-border">
-                  <input
-                    type="text"
-                    name="searchActivo"
-                    class="form-control"
-                    [(ngModel)]="searchActivo"
-                    placeholder="Buscar..."
-                    (change)="buscarActivo()"
-                  />
-                </div>
-                <br />
                 <div class="table-responsive">
                   <!-- TABLE RESPONSIVE -->
                   <table class="table">
@@ -61,46 +81,56 @@
                       </tr>
                     </thead>
                     <tbody>
-                      <tr *ngFor="let producto of productos | slice: (page - 1) * pageSize:(page - 1) * pageSize + pageSize">
-                        <td>{{ producto.nombre }}</td>
-                        <td>{{ producto.descripcion }}</td>
-                        <td>{{ producto.categoria === 'EPP' ? 'EPP' : 'Insumo' }}</td>
+                      <tr *ngFor="let fila of activosFiltrados | slice: (page - 1) * pageSize:(page - 1) * pageSize + pageSize; trackBy: trackFila">
                         <td>
-                          {{ producto.precio | currency: 'USD':'symbol':'1.0' }}
+                          {{ fila.nombre }}
+                          <span *ngIf="fila.modelo" class="badge badge-info">{{ fila.tallas.length }} {{ fila.tallas.length === 1 ? 'talla' : 'tallas' }}</span>
                         </td>
-                        <td>{{ producto.stock | number: '1.0' }}</td>
+                        <td>{{ fila.descripcion }}</td>
+                        <td>{{ fila.categoria === 'EPP' ? 'EPP' : 'Insumo' }}</td>
+                        <td>
+                          {{ fila.precioMin | currency: 'USD':'symbol':'1.0' }}
+                          <ng-container *ngIf="fila.precioMax !== fila.precioMin">– {{ fila.precioMax | currency: 'USD':'symbol':'1.0' }}</ng-container>
+                        </td>
+                        <td>{{ fila.stock | number: '1.0' }}</td>
                         <td class="td-actions text-right">
-                          <app-historial [compacto]="true" entidad="productos" [entidadId]="producto.id" [titulo]="'Producto ' + producto.nombre"></app-historial>
-                          <button
-                            *ngIf="usuario.role.nombre != 'APOYO_LVL_1'"
-                            mat-raised-button
-                            type="button"
-                            title="Editar Producto"
-                            class="btn btn-success btn-round"
-                            data-toggle="modal"
-                            data-target="#editModal"
-                            (click)="asignarEditar(producto)"
-                          >
-                            <i class="material-icons">edit</i>
-                          </button>
-                          <button
-                            *ngIf="usuario.role.nombre != 'APOYO_LVL_1'"
-                            mat-raised-button
-                            type="button"
-                            title="Desactivar Producto (no se elimina)"
-                            class="btn btn-danger btn-round"
-                            (click)="eliminarProducto(producto.id)"
-                          >
-                            <i class="material-icons">toggle_off</i>
-                          </button>
+                          <a *ngIf="fila.modelo" mat-raised-button title="Ver tallas" aria-label="Ver tallas" class="btn btn-info btn-round" [routerLink]="['/bodega/producto/modelo', fila.modelo.id]"><i class="material-icons">remove_red_eye</i></a>
+                          <ng-container *ngIf="!fila.modelo">
+                            <app-historial [compacto]="true" entidad="productos" [entidadId]="fila.producto.id" [titulo]="'Producto ' + fila.producto.nombre"></app-historial>
+                            <button
+                              *ngIf="usuario.role.nombre != 'APOYO_LVL_1'"
+                              mat-raised-button
+                              type="button"
+                              title="Editar Producto"
+                              class="btn btn-success btn-round"
+                              data-toggle="modal"
+                              data-target="#editModal"
+                              (click)="asignarEditar(fila.producto)"
+                            >
+                              <i class="material-icons">edit</i>
+                            </button>
+                            <button
+                              *ngIf="usuario.role.nombre != 'APOYO_LVL_1'"
+                              mat-raised-button
+                              type="button"
+                              title="Desactivar Producto (no se elimina)"
+                              class="btn btn-danger btn-round"
+                              (click)="eliminarProducto(fila.producto.id)"
+                            >
+                              <i class="material-icons">toggle_off</i>
+                            </button>
+                          </ng-container>
                         </td>
+                      </tr>
+                      <tr *ngIf="!activosFiltrados.length">
+                        <td colspan="6" class="text-center">Sin registros</td>
                       </tr>
                     </tbody>
                   </table>
                   <ngb-pagination
                     [(page)]="page"
                     [pageSize]="pageSize"
-                    [collectionSize]="productos?.length"
+                    [collectionSize]="activosFiltrados.length"
                     [maxSize]="5"
                     [rotate]="true"
                     [boundaryLinks]="true"
@@ -112,17 +142,6 @@
               <!-- END ACTIVOS-->
               <div class="tab-pane" id="inactivo">
                 <!-- INACTIVOS -->
-                <div class="input-group no-border">
-                  <input
-                    type="text"
-                    name="searchInactivo"
-                    class="form-control"
-                    [(ngModel)]="searchInactivo"
-                    placeholder="Buscar..."
-                    (change)="buscarInactivo()"
-                  />
-                </div>
-                <br />
                 <div class="table-responsive">
                   <!-- TABLE RESPONSIVE-->
                   <table class="table">
@@ -137,47 +156,57 @@
                       </tr>
                     </thead>
                     <tbody>
-                      <tr *ngFor="let productoInactivo of productosInactivos | slice: (page1 - 1) * pageSize1:(page1 - 1) * pageSize1 + pageSize1">
-                        <td>{{ productoInactivo.nombre }}</td>
-                        <td>{{ productoInactivo.descripcion }}</td>
-                        <td>{{ productoInactivo.categoria === 'EPP' ? 'EPP' : 'Insumo' }}</td>
+                      <tr *ngFor="let fila of inactivosFiltrados | slice: (page1 - 1) * pageSize1:(page1 - 1) * pageSize1 + pageSize1; trackBy: trackFila">
                         <td>
-                          {{ productoInactivo.precio | currency: 'USD':'symbol':'1.0' }}
+                          {{ fila.nombre }}
+                          <span *ngIf="fila.modelo" class="badge badge-info">{{ fila.tallas.length }} {{ fila.tallas.length === 1 ? 'talla' : 'tallas' }}</span>
                         </td>
-                        <td>{{ productoInactivo.stock | number: '1.0' }}</td>
+                        <td>{{ fila.descripcion }}</td>
+                        <td>{{ fila.categoria === 'EPP' ? 'EPP' : 'Insumo' }}</td>
+                        <td>
+                          {{ fila.precioMin | currency: 'USD':'symbol':'1.0' }}
+                          <ng-container *ngIf="fila.precioMax !== fila.precioMin">– {{ fila.precioMax | currency: 'USD':'symbol':'1.0' }}</ng-container>
+                        </td>
+                        <td>{{ fila.stock | number: '1.0' }}</td>
                         <td class="td-actions text-right">
-                          <app-historial [compacto]="true" entidad="productos" [entidadId]="productoInactivo.id" [titulo]="'Producto ' + productoInactivo.nombre"></app-historial>
-                          <!--<button mat-raised-button type="button" class="btn btn-info btn-round">
-                              <i class="material-icons">person</i>
-                          </button>-->
-                          <button
-                            *ngIf="usuario.role.nombre != 'APOYO_LVL_1'"
-                            mat-raised-button
-                            type="button"
-                            title="Activar Producto"
-                            class="btn btn-primary btn-round"
-                            (click)="activarProducto(productoInactivo.id)"
-                          >
-                            <i class="material-icons">done</i>
-                          </button>
-                          <button
-                            *ngIf="usuario.role.nombre != 'APOYO_LVL_1'"
-                            mat-raised-button
-                            type="button"
-                            title="Borrar Producto"
-                            class="btn btn-danger btn-round"
-                            (click)="borrarProducto(productoInactivo.id)"
-                          >
-                            <i class="material-icons">delete</i>
-                          </button>
+                          <a *ngIf="fila.modelo" mat-raised-button title="Ver tallas" aria-label="Ver tallas" class="btn btn-info btn-round" [routerLink]="['/bodega/producto/modelo', fila.modelo.id]"><i class="material-icons">remove_red_eye</i></a>
+                          <ng-container *ngIf="!fila.modelo">
+                            <app-historial [compacto]="true" entidad="productos" [entidadId]="fila.producto.id" [titulo]="'Producto ' + fila.producto.nombre"></app-historial>
+                            <!--<button mat-raised-button type="button" class="btn btn-info btn-round">
+                                <i class="material-icons">person</i>
+                            </button>-->
+                            <button
+                              *ngIf="usuario.role.nombre != 'APOYO_LVL_1'"
+                              mat-raised-button
+                              type="button"
+                              title="Activar Producto"
+                              class="btn btn-primary btn-round"
+                              (click)="activarProducto(fila.producto.id)"
+                            >
+                              <i class="material-icons">done</i>
+                            </button>
+                            <button
+                              *ngIf="usuario.role.nombre != 'APOYO_LVL_1'"
+                              mat-raised-button
+                              type="button"
+                              title="Borrar Producto"
+                              class="btn btn-danger btn-round"
+                              (click)="borrarProducto(fila.producto.id)"
+                            >
+                              <i class="material-icons">delete</i>
+                            </button>
+                          </ng-container>
                         </td>
+                      </tr>
+                      <tr *ngIf="!inactivosFiltrados.length">
+                        <td colspan="6" class="text-center">Sin registros</td>
                       </tr>
                     </tbody>
                   </table>
                   <ngb-pagination
                     [(page)]="page1"
                     [pageSize]="pageSize1"
-                    [collectionSize]="productosInactivos?.length"
+                    [collectionSize]="inactivosFiltrados.length"
                     [maxSize]="5"
                     [rotate]="true"
                     [boundaryLinks]="true"
@@ -229,38 +258,89 @@
               <mat-option *ngFor="let p of proveedores" [value]="p.id">{{ p.nombre }}</mat-option>
             </mat-select>
           </mat-form-field>
-          <mat-form-field class="example-full-width">
-            <input
-              matInput
-              placeholder="Stock"
-              [cleave]="cleaveOptions"
-              name="stock"
-              #stock="ngModel"
-              [(ngModel)]="producto.stock"
-              type="string"
-              required
-            />
-            <small [hidden]="stock.valid || (stock.pristine && !f1.submitted)" class="text-danger">
-              Stock es requerido.
-            </small>
-          </mat-form-field>
-          <mat-form-field class="example-full-width">
-            <input
-              matInput
-              placeholder="precio"
-              [cleave]="cleaveOptions"
-              name="precio"
-              #precio="ngModel"
-              [(ngModel)]="producto.precio"
-              type="string"
-              required
-            />
-            <small [hidden]="precio.valid || (precio.pristine && !f1.submitted)" class="text-danger">
-              Precio es requerido.
-            </small>
-          </mat-form-field>
+          <mat-checkbox *ngIf="puedeGestionarTallas" name="conTallas" [(ngModel)]="conTallas">Tiene tallas o tamaños</mat-checkbox>
+          <ng-container *ngIf="!conTallas">
+            <mat-form-field class="example-full-width">
+              <input
+                matInput
+                placeholder="Stock"
+                [cleave]="cleaveOptions"
+                name="stock"
+                #stock="ngModel"
+                [(ngModel)]="producto.stock"
+                type="string"
+                required
+              />
+              <small [hidden]="stock.valid || (stock.pristine && !f1.submitted)" class="text-danger">
+                Stock es requerido.
+              </small>
+            </mat-form-field>
+            <mat-form-field class="example-full-width">
+              <input
+                matInput
+                placeholder="precio"
+                [cleave]="cleaveOptions"
+                name="precio"
+                #precio="ngModel"
+                [(ngModel)]="producto.precio"
+                type="string"
+                required
+              />
+              <small [hidden]="precio.valid || (precio.pristine && !f1.submitted)" class="text-danger">
+                Precio es requerido.
+              </small>
+            </mat-form-field>
+          </ng-container>
+          <ng-container *ngIf="conTallas">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Talla</th>
+                    <th>Stock</th>
+                    <th>Precio</th>
+                    <th class="text-right">Quitar</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let t of filasTalla; let i = index">
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Talla" name="talla{{ t.key }}" [(ngModel)]="t.talla" maxlength="30" required type="text" />
+                      </mat-form-field>
+                    </td>
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Stock" [cleave]="cleaveOptions" name="tallaStock{{ t.key }}" [(ngModel)]="t.stock" required />
+                      </mat-form-field>
+                    </td>
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Precio" [cleave]="cleaveOptions" name="tallaPrecio{{ t.key }}" [(ngModel)]="t.precio" required />
+                      </mat-form-field>
+                    </td>
+                    <td class="td-actions text-right">
+                      <button
+                        mat-raised-button
+                        type="button"
+                        title="Quitar talla"
+                        class="btn btn-danger btn-round"
+                        [disabled]="filasTalla.length === 1"
+                        (click)="quitarFilaTalla(i)"
+                      >
+                        <i class="material-icons">close</i>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <button mat-raised-button type="button" class="btn btn-success btn-sm" [disabled]="filasTalla.length >= 50" (click)="agregarFilaTalla()">
+              Agregar talla
+            </button>
+          </ng-container>
           <div class="modal-footer justify-content-center">
-            <button mat-raised-button type="submit" class="btn btn-info btn-round">
+            <button mat-raised-button type="submit" class="btn btn-info btn-round" [disabled]="creandoModelo">
               Crear
             </button>
           </div>
@@ -312,38 +392,104 @@
               <mat-option *ngFor="let p of proveedores" [value]="p.id">{{ p.nombre }}</mat-option>
             </mat-select>
           </mat-form-field>
-          <mat-form-field class="example-full-width">
-            <input
-              matInput
-              placeholder="Stock"
-              [cleave]="cleaveOptions"
-              name="stock1"
-              #stock1="ngModel"
-              [(ngModel)]="productoEdit.stock"
-              type="string"
-              required
-            />
-            <small [hidden]="stock1.valid || (stock1.pristine && !f2.submitted)" class="text-danger">
-              Stock es requerido.
-            </small>
-          </mat-form-field>
-          <mat-form-field class="example-full-width">
-            <input
-              matInput
-              placeholder="Precio"
-              [cleave]="cleaveOptions"
-              name="precio1"
-              #precio1="ngModel"
-              [(ngModel)]="productoEdit.precio"
-              type="string"
-              required
-            />
-            <small [hidden]="precio1.valid || (precio1.pristine && !f2.submitted)" class="text-danger">
-              Precio es requerido.
-            </small>
-          </mat-form-field>
+          <mat-checkbox *ngIf="puedeGestionarTallas && !productoEdit.modelo_id" name="editConTalla" [(ngModel)]="editConTalla">Tiene tallas o tamaños</mat-checkbox>
+          <ng-container *ngIf="!editConTalla">
+            <mat-form-field class="example-full-width">
+              <input
+                matInput
+                placeholder="Stock"
+                [cleave]="cleaveOptions"
+                name="stock1"
+                #stock1="ngModel"
+                [(ngModel)]="productoEdit.stock"
+                type="string"
+                required
+              />
+              <small [hidden]="stock1.valid || (stock1.pristine && !f2.submitted)" class="text-danger">
+                Stock es requerido.
+              </small>
+            </mat-form-field>
+            <mat-form-field class="example-full-width">
+              <input
+                matInput
+                placeholder="Precio"
+                [cleave]="cleaveOptions"
+                name="precio1"
+                #precio1="ngModel"
+                [(ngModel)]="productoEdit.precio"
+                type="string"
+                required
+              />
+              <small [hidden]="precio1.valid || (precio1.pristine && !f2.submitted)" class="text-danger">
+                Precio es requerido.
+              </small>
+            </mat-form-field>
+          </ng-container>
+          <ng-container *ngIf="editConTalla">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Talla</th>
+                    <th>Stock</th>
+                    <th>Precio</th>
+                    <th class="text-right">Quitar</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- La primera fila es el producto que se edita: no se puede quitar -->
+                  <tr>
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Talla" name="editTalla" [(ngModel)]="editTalla" maxlength="30" required type="text" />
+                      </mat-form-field>
+                    </td>
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Stock" [cleave]="cleaveOptions" name="editTallaStock" [(ngModel)]="editStock" required />
+                      </mat-form-field>
+                    </td>
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Precio" [cleave]="cleaveOptions" name="editTallaPrecio" [(ngModel)]="productoEdit.precio" required />
+                      </mat-form-field>
+                    </td>
+                    <td></td>
+                  </tr>
+                  <tr *ngFor="let t of filasEdit; let i = index">
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Talla" name="editTalla{{ t.key }}" [(ngModel)]="t.talla" maxlength="30" required type="text" />
+                      </mat-form-field>
+                    </td>
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Stock" [cleave]="cleaveOptions" name="editTallaStock{{ t.key }}" [(ngModel)]="t.stock" required />
+                      </mat-form-field>
+                    </td>
+                    <td>
+                      <mat-form-field class="example-full-width">
+                        <input matInput placeholder="Precio" [cleave]="cleaveOptions" name="editTallaPrecio{{ t.key }}" [(ngModel)]="t.precio" required />
+                      </mat-form-field>
+                    </td>
+                    <td class="td-actions text-right">
+                      <button mat-raised-button type="button" title="Quitar talla" class="btn btn-danger btn-round" (click)="filasEdit.splice(i, 1)">
+                        <i class="material-icons">close</i>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p [ngClass]="repartido === editStockTotal ? 'text-success' : 'text-danger'" aria-live="polite">
+              Repartido {{ repartido }} de {{ editStockTotal }} en stock.
+            </p>
+            <button mat-raised-button type="button" class="btn btn-success btn-sm" [disabled]="filasEdit.length >= 49" (click)="agregarFilaEdit()">
+              Agregar talla
+            </button>
+          </ng-container>
           <div class="modal-footer justify-content-center">
-            <button mat-raised-button type="submit" class="btn btn-info btn-round">
+            <button mat-raised-button type="submit" class="btn btn-info btn-round" [disabled]="editando">
               Editar
             </button>
           </div>
@@ -353,3 +499,5 @@
   </div>
 </div>
 <!-- end EDIT MODAL-->
+
+<app-agrupar-tallas *ngIf="puedeGestionarTallas" [productos]="productosAgrupables" (agrupado)="recargarTodo()"></app-agrupar-tallas>

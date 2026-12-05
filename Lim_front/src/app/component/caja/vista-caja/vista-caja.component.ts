@@ -221,7 +221,7 @@ export class VistaCajaComponent implements OnInit {
         confirmButton: 'btn btn-danger',
         cancelButton: 'btn btn-default'
       },
-      confirmButtonText: 'Si, Reabrir!',
+      confirmButtonText: 'Enviar código',
       cancelButtonText: 'Cancelar',
       inputValidator: (valor: string) => {
         const longitud = valor ? valor.trim().length : 0;
@@ -232,15 +232,51 @@ export class VistaCajaComponent implements OnInit {
       }
     }).then(result => {
       if (result.value) {
+        //AUT-036: EL MOTIVO VA AL CORREO JUNTO CON UN CODIGO DE 6 DIGITOS; SIN EL CODIGO NO SE REABRE
+        const periodo = this.periodo;
         this.alertaService.loading();
-        this.cajaService.reabrirMes(this.periodo, result.value).subscribe(
-          () => {
+        this.cajaService.pedirCodigoReapertura(periodo, result.value.trim()).subscribe(
+          respuesta => {
             this.alertaService.cerrarAlerta();
-            this.alertaService.alertaExitoMsj('Mes reabierto correctamente.');
-            this.obtenerResumenPeriodo();
+            this.confirmarReaperturaConCodigo(periodo, respuesta.data.correo);
           },
           error => this.mostrarErrorBackend(error)
         );
+      }
+    });
+  }
+
+  //PIDE EL CODIGO ENVIADO AL CORREO; SI ES INCORRECTO MUESTRA EL ERROR SIN CERRAR EL DIALOGO
+  private confirmarReaperturaConCodigo(periodo: string, correo: string): void {
+    swal.fire({
+      title: 'Código de confirmación',
+      text: 'Enviamos un código de 6 dígitos a ' + correo + '. Vence en 10 minutos.',
+      input: 'text',
+      inputPlaceholder: '000000',
+      inputAttributes: { maxlength: '6', inputmode: 'numeric', autocomplete: 'one-time-code' },
+      showCancelButton: true,
+      buttonsStyling: false,
+      customClass: {
+        confirmButton: 'btn btn-danger',
+        cancelButton: 'btn btn-default'
+      },
+      confirmButtonText: 'Reabrir',
+      cancelButtonText: 'Cancelar',
+      showLoaderOnConfirm: true,
+      allowOutsideClick: () => !swal.isLoading(),
+      inputValidator: (valor: string) => /^\d{6}$/.test((valor || '').trim()) ? null : 'Ingresa los 6 dígitos del código',
+      preConfirm: (valor: string) =>
+        this.cajaService.reabrirMesConCodigo(periodo, valor.trim()).toPromise().catch((error: HttpErrorResponse) => {
+          const mensaje = (error && error.error && error.error.error && error.error.error.message)
+            ? error.error.error.message
+            : 'Ha ocurrido un problema al procesar la solicitud.';
+          // showValidationMessage interpreta HTML: el mensaje del servidor se escapa.
+          swal.showValidationMessage(mensaje.replace(/[&<>"']/g, (c: string) => '&#' + c.charCodeAt(0) + ';'));
+        })
+    }).then(result => {
+      if (result.value) {
+        this.alertaService.alertaExitoMsj('Mes reabierto correctamente.');
+        this.obtenerResumenPeriodo();
       }
     });
   }

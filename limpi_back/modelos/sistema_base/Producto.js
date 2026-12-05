@@ -50,6 +50,15 @@ const Producto = db.sequelize.define(
         costo_unitario:{
             type: Sequelize.DECIMAL(14, 0),
             allowNull: true
+        },
+        // RF-BOD-10 (migración 20261204140000): NULL = producto sin tallas
+        modelo_id:{
+            type: Sequelize.INTEGER,
+            allowNull: true
+        },
+        talla:{
+            type: Sequelize.STRING(30),
+            allowNull: true
         }
     },
     {

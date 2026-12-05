@@ -22,6 +22,7 @@ const Orden_compra = require('../../modelos/sistema_bodega/Orden_compra');
 const Orden_compra_item = require('../../modelos/sistema_bodega/Orden_compra_item');
 const { ESTADOS_SOLICITUD: E, TIPOS_MOVIMIENTO: M } = require('./constantes');
 const kardex = require('./kardex');
+const { proveedoresDeProductos } = require('./proveedorProducto');
 
 const ESTADOS_ORDEN_PENDIENTE = ['ENVIADA', 'RECIBIDA_PARCIAL'];
 
@@ -72,7 +73,7 @@ async function cruzar(solicitud, items, productosLock, usuario, t, ip) {
   }
 
   const nuevoEstado = hayFaltante ? E.PARCIAL : E.LISTA_ENTREGA;
-  const antes = solicitud.get({ plain: true });
+  const antes = solicitud.get({ plain: true, clone: true });
   await solicitud.update({ estado: nuevoEstado }, { transaction: t });
   await auditar({
     transaction: t, usuario: { id: usuario.id, contexto: usuario.contexto }, entidad: 'solicitudes_bodega',
@@ -210,7 +211,8 @@ async function sumarEnBorrador(transaction) {
 /**
  * GET /lista-compra — D-061: faltante(PARCIAL) - pendiente(ENVIADA/RECIBIDA_PARCIAL) de entrega,
  * solo > 0; `stock_actual`/`en_borrador` son informativos y no restan.
- * @param {{agrupar?: (string|null)}} filtros agrupar='proveedor' devuelve grupos por proveedor_id (null aparte)
+ * @param {{agrupar?: (string|null), asignaciones?: Object<number, number>}} filtros agrupar='proveedor' devuelve
+ *   grupos por proveedor_id (null aparte); asignaciones = {producto_id: proveedor_id} reemplaza al preferido
  * @param {object} [transaction] transacción del llamador (generarDesdeLista); sin ella, lectura suelta
  * @returns {Promise<object[]>} filas planas, o grupos `{proveedor_id, proveedor, productos}` si agrupar='proveedor'
  */
@@ -224,26 +226,46 @@ async function listaCompra(filtros, transaction) {
   if (!productoIds.length) return [];
 
   const productos = porId(await Producto.findAll({ where: { id: { [Op.in]: productoIds } }, attributes: ['id', 'nombre', 'stock', 'proveedor_id', 'costo_unitario'], transaction: transaction }));
+  // RF-BOD-08: proveedores de cada producto y, si viene, el elegido en vez del preferido.
+  const relaciones = await proveedoresDeProductos(Object.values(productos), { transaction: transaction });
+  const idsProveedor = unicos([].concat(...Object.values(relaciones)).map((r) => r.proveedor_id));
+  const proveedores = idsProveedor.length
+    ? porId(await Proveedor.findAll({ where: { id: { [Op.in]: idsProveedor } }, attributes: ['id', 'nombre', 'activo'], transaction: transaction }))
+    : {};
+  const asignaciones = (filtros && filtros.asignaciones) || {};
+  const sinRelacion = [];
   const filas = [];
   productoIds.forEach((id) => {
     const neto = faltante[id] - (pendiente[id] || 0);
     if (neto <= 0) return;
     const producto = productos[id];
+    const opciones = relaciones[id] || [];
+    const elegido = asignaciones[id];
+    const proveedorId = elegido || (producto ? producto.proveedor_id : null);
+    const relacion = opciones.find((r) => r.proveedor_id === proveedorId);
+    if (elegido && !relacion) sinRelacion.push({ id: id, nombre: producto ? producto.nombre : null });
+    const costoCatalogo = producto ? producto.costo_unitario : null;
     filas.push({
       producto_id: id,
       producto: producto ? producto.nombre : null,
-      proveedor_id: producto ? producto.proveedor_id : null,
-      costo_unitario: producto ? producto.costo_unitario : null,
+      proveedor_id: proveedorId,
+      costo_unitario: relacion && relacion.precio !== null ? relacion.precio : costoCatalogo,
+      proveedores: opciones.map((r) => {
+        const p = proveedores[r.proveedor_id];
+        return { proveedor_id: r.proveedor_id, nombre: p ? p.nombre : null, activo: !!p && Number(p.activo) === 1, precio: r.precio };
+      }),
       cantidad_a_comprar: neto,
       stock_actual: producto ? disponible(producto) : 0,
       en_borrador: enBorrador[id] || 0
     });
   });
+  if (sinRelacion.length) {
+    const nombres = sinRelacion.map((p) => p.nombre || 'Producto #' + p.id).join(', ');
+    throw new AppError('PRODUCTO_SIN_PROVEEDOR', 'hay productos que ya no tienen el proveedor elegido: ' + nombres, 409, { productos: sinRelacion });
+  }
 
   if (!filtros || filtros.agrupar !== 'proveedor') return filas;
 
-  const proveedorIds = unicos(filas.map((f) => f.proveedor_id)).filter((v) => v !== null);
-  const proveedores = porId(await Proveedor.findAll({ where: { id: { [Op.in]: proveedorIds } }, attributes: ['id', 'nombre', 'activo'], transaction: transaction }));
   const grupos = {};
   filas.forEach((f) => {
     const clave = f.proveedor_id === null ? 'sin_proveedor' : String(f.proveedor_id);
@@ -266,12 +288,13 @@ async function listaCompra(filtros, transaction) {
  * agrupada (D-060). Omite proveedores que ya tienen un BORRADOR (reportado, sin modificarlo) y
  * excluye productos sin proveedor o con proveedor inactivo (reportados). Mutex: FOR UPDATE sobre
  * `proveedores` id ASC.
- * @param {{usuario: {id:number, contexto:string}, ip?: string}} contexto
+ * @param {{usuario: {id:number, contexto:string}, ip?: string, asignaciones?: Object<number, number>}} contexto
  * @returns {Promise<{creadas: object[], omitidas: object[], sin_proveedor: object[]}>}
  */
 async function generarDesdeLista(contexto) {
   const usuario = contexto.usuario;
   const ip = contexto.ip;
+  const filtros = { agrupar: 'proveedor', asignaciones: contexto.asignaciones };
   return reintentarTransaccion(function () {
     return db.sequelize.transaction({ isolationLevel: READ_COMMITTED }, async function (t) {
       const reporte = { creadas: [], omitidas: [], sin_proveedor: [] };
@@ -279,7 +302,7 @@ async function generarDesdeLista(contexto) {
       // Lectura previa (sin lock) solo para saber qué bloquear. Orden de locks fijo para evitar
       // deadlock con proveedorProducto.asignarProveedor (X sobre productos, luego lee proveedores):
       // productos (id ASC) SIEMPRE antes de proveedores (id ASC) también aquí.
-      const candidatos = await listaCompra({ agrupar: 'proveedor' }, t);
+      const candidatos = await listaCompra(filtros, t);
       const productoIdsCandidatos = unicos(candidatos.reduce((acc, g) => acc.concat(g.productos.map((p) => p.producto_id)), [])).sort((a, b) => a - b);
       if (productoIdsCandidatos.length) {
         await Producto.findAll({ where: { id: { [Op.in]: productoIdsCandidatos } }, order: [['id', 'ASC']], lock: t.LOCK.UPDATE, transaction: t });
@@ -291,7 +314,7 @@ async function generarDesdeLista(contexto) {
 
       // Recalculo DESPUES de ambos locks (D-062/reviewer): con READ_COMMITTED, el count de BORRADOR
       // de abajo ve lo que otra transaccion ya confirmo mientras esta esperaba el lock.
-      const grupos = await listaCompra({ agrupar: 'proveedor' }, t);
+      const grupos = await listaCompra(filtros, t);
 
       const sinProveedor = grupos.filter((g) => g.proveedor_id === null);
       if (sinProveedor.length) reporte.sin_proveedor = sinProveedor[0].productos;
@@ -321,7 +344,7 @@ async function generarDesdeLista(contexto) {
         }, { transaction: t });
         for (const p of grupo.productos) {
           await Orden_compra_item.create({
-            orden_id: orden.id, producto_id: p.producto_id, cantidad: p.cantidad_a_comprar, costo_unitario: p.costo_unitario || null
+            orden_id: orden.id, producto_id: p.producto_id, cantidad: p.cantidad_a_comprar, costo_unitario: p.costo_unitario === undefined ? null : p.costo_unitario
           }, { transaction: t });
         }
         await auditar({

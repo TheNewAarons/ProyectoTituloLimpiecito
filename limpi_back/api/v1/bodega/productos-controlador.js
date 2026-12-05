@@ -42,6 +42,50 @@ const asignarProveedor = async (req, res) => {
   return res.json({ ok: true, data: producto, meta: {} });
 };
 
+/**
+ * @param {string} idTexto
+ * @returns {number}
+ */
+function parsearProveedorId(idTexto) {
+  const id = Number(idTexto);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError('PROVEEDOR_ID_INVALIDO', 'id de proveedor invalido', 400, { id: idTexto });
+  }
+  return id;
+}
+
+/** GET /api/v1/bodega/productos/:id/proveedores */
+const listarProveedores = async (req, res) => {
+  const data = await proveedorProductoService.listarProveedoresDeProducto(parsearId(req.params.id));
+  return res.json({ ok: true, data: data, meta: {} });
+};
+
+/** PUT /api/v1/bodega/productos/:id/proveedores/:proveedorId { precio?, codigo_proveedor?, preferido? } */
+const guardarProveedor = async (req, res) => {
+  const body = req.body || {};
+  const datos = {};
+  ['precio', 'codigo_proveedor', 'preferido'].forEach(function (campo) {
+    if (body[campo] !== undefined) datos[campo] = body[campo];
+  });
+  const producto = await proveedorProductoService.guardarProveedorDeProducto(
+    parsearId(req.params.id), parsearProveedorId(req.params.proveedorId), datos,
+    { usuario: usuarioDesdeRequest(req), ip: req.ip }
+  );
+  return res.json({ ok: true, data: producto, meta: {} });
+};
+
+/** DELETE /api/v1/bodega/productos/:id/proveedores/:proveedorId (baja lógica) */
+const quitarProveedor = async (req, res) => {
+  const producto = await proveedorProductoService.quitarProveedorDeProducto(
+    parsearId(req.params.id), parsearProveedorId(req.params.proveedorId),
+    { usuario: usuarioDesdeRequest(req), ip: req.ip }
+  );
+  return res.json({ ok: true, data: producto, meta: {} });
+};
+
 module.exports = {
-  asignarProveedor: asignarProveedor
+  asignarProveedor: asignarProveedor,
+  listarProveedores: listarProveedores,
+  guardarProveedor: guardarProveedor,
+  quitarProveedor: quitarProveedor
 };

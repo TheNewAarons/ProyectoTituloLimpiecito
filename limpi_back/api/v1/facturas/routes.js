@@ -33,5 +33,9 @@ router.post('/ingresos/:id/anular/codigo', soloAdmin, asyncHandler(anularCodigo.
 router.post('/ingresos/:id/anular', soloAdmin, asyncHandler(anularCodigo.anular('ingresos')));
 router.post('/egresos/:id/anular/codigo', soloAdmin, asyncHandler(anularCodigo.pedirCodigo('egresos')));
 router.post('/egresos/:id/anular', soloAdmin, asyncHandler(anularCodigo.anular('egresos')));
+// AUT-037: egresos de centro de costo (cc_egresos), antes borrados físicamente desde Ver centro.
+router.get('/egresos-cc/:id/anulable', soloAdmin, asyncHandler(anularCodigo.verificar('egresos-cc')));
+router.post('/egresos-cc/:id/anular/codigo', soloAdmin, asyncHandler(anularCodigo.pedirCodigo('egresos-cc')));
+router.post('/egresos-cc/:id/anular', soloAdmin, asyncHandler(anularCodigo.anular('egresos-cc')));
 
 module.exports = router;

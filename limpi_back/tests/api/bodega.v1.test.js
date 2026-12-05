@@ -32,7 +32,10 @@ jest.mock('../../services/bodega/solicitudes', () => ({
 jest.mock('../../services/bodega/proveedores', () => ({}));
 jest.mock('../../services/bodega/ordenesCompra', () => ({}));
 jest.mock('../../services/bodega/proveedorProducto', () => ({
-  asignarProveedor: jest.fn(async (id, proveedorId) => ({ id: id, proveedor_id: proveedorId }))
+  asignarProveedor: jest.fn(async (id, proveedorId) => ({ id: id, proveedor_id: proveedorId })),
+  listarProveedoresDeProducto: jest.fn(async () => [{ proveedor_id: 5, preferido: true }]),
+  guardarProveedorDeProducto: jest.fn(async (id) => ({ id: id })),
+  quitarProveedorDeProducto: jest.fn(async (id) => ({ id: id }))
 }));
 
 const express = require('express');
@@ -119,13 +122,47 @@ describe('PATCH /productos/:id/proveedor: validación en el borde', () => {
   });
 });
 
+describe('/productos/:id/proveedores (RF-BOD-08)', () => {
+  const proveedorProducto = require('../../services/bodega/proveedorProducto');
+
+  it('GET -> 200 con la lista', async () => {
+    const r = await llamar('get', '/productos/1/proveedores', ADMIN);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ ok: true, data: [{ proveedor_id: 5, preferido: true }], meta: {} });
+  });
+
+  it('PUT pasa al servicio solo precio, codigo_proveedor y preferido', async () => {
+    const r = await llamar('put', '/productos/1/proveedores/5', ADMIN, { precio: 100, preferido: true, activo: 0 });
+    expect(r.status).toBe(200);
+    expect(r.body.ok).toBe(true);
+    expect(proveedorProducto.guardarProveedorDeProducto.mock.calls[0].slice(0, 3)).toEqual([1, 5, { precio: 100, preferido: true }]);
+  });
+
+  it('DELETE -> 200', async () => {
+    const r = await llamar('delete', '/productos/1/proveedores/5', ADMIN);
+    expect(r.status).toBe(200);
+    expect(proveedorProducto.quitarProveedorDeProducto.mock.calls[0].slice(0, 2)).toEqual([1, 5]);
+  });
+
+  it('id de proveedor inválido -> 400 PROVEEDOR_ID_INVALIDO', async () => {
+    const r = await llamar('delete', '/productos/1/proveedores/abc', ADMIN);
+    expect(r.status).toBe(400);
+    expect(r.body.error.code).toBe('PROVEEDOR_ID_INVALIDO');
+  });
+
+  it.each([['get', '/productos/1/proveedores'], ['put', '/productos/1/proveedores/5'], ['delete', '/productos/1/proveedores/5']])(
+    '%s %s: supervisor -> 403', async (metodo, ruta) => {
+      expect((await llamar(metodo, ruta, SUPERVISOR)).status).toBe(403);
+    });
+});
+
 describe('POST /solicitudes: validación en el borde', () => {
   const valida = { centro_costo_id: 10, items: [{ producto_id: 1, cantidad: 2 }], observacion: '  urgente  ' };
 
   it('crea -> 201 con formato { ok, data, meta }', async () => {
     const r = await llamar('post', '/solicitudes', SUPERVISOR, valida);
     expect(r.status).toBe(201);
-    expect(r.body).toEqual({ ok: true, data: expect.objectContaining({ id: 1 }), meta: { acciones: { puede_anular: true, puede_aprobar: false } } });
+    expect(r.body).toEqual({ ok: true, data: expect.objectContaining({ id: 1 }), meta: { acciones: { puede_anular: true, puede_aprobar: false, puede_confirmar: false, puede_resolver: false } } });
     expect(servicio.crear.mock.calls[0][0]).toEqual({ centro_costo_id: 10, items: [{ producto_id: 1, cantidad: 2 }], observacion: 'urgente' });
   });
 
@@ -185,13 +222,16 @@ describe('listados, detalle y cambios', () => {
 
   it('meta.acciones: admin anula si no está finalizada; supervisor solo si está PENDIENTE; solo admin aprueba PENDIENTE', async () => {
     servicio.obtener.mockResolvedValue({ id: 3, estado: 'PARCIAL' });
-    expect((await llamar('get', '/solicitudes/3', ADMIN)).body.meta.acciones).toEqual({ puede_anular: true, puede_aprobar: false });
-    expect((await llamar('get', '/solicitudes/3', SUPERVISOR)).body.meta.acciones).toEqual({ puede_anular: false, puede_aprobar: false });
+    expect((await llamar('get', '/solicitudes/3', ADMIN)).body.meta.acciones).toEqual({ puede_anular: true, puede_aprobar: false, puede_confirmar: false, puede_resolver: true });
+    expect((await llamar('get', '/solicitudes/3', SUPERVISOR)).body.meta.acciones).toEqual({ puede_anular: false, puede_aprobar: false, puede_confirmar: false, puede_resolver: false });
+    servicio.obtener.mockResolvedValue({ id: 3, estado: 'EN_TRANSITO' });
+    expect((await llamar('get', '/solicitudes/3', ADMIN)).body.meta.acciones).toEqual({ puede_anular: false, puede_aprobar: false, puede_confirmar: true, puede_resolver: true });
+    expect((await llamar('get', '/solicitudes/3', SUPERVISOR)).body.meta.acciones).toEqual({ puede_anular: false, puede_aprobar: false, puede_confirmar: true, puede_resolver: false });
     servicio.obtener.mockResolvedValue({ id: 3, estado: 'ENTREGADA' });
-    expect((await llamar('get', '/solicitudes/3', ADMIN)).body.meta.acciones).toEqual({ puede_anular: false, puede_aprobar: false });
+    expect((await llamar('get', '/solicitudes/3', ADMIN)).body.meta.acciones).toEqual({ puede_anular: false, puede_aprobar: false, puede_confirmar: false, puede_resolver: true });
     servicio.obtener.mockResolvedValue({ id: 3, estado: 'PENDIENTE' });
-    expect((await llamar('get', '/solicitudes/3', ADMIN)).body.meta.acciones).toEqual({ puede_anular: true, puede_aprobar: true });
-    expect((await llamar('get', '/solicitudes/3', SUPERVISOR)).body.meta.acciones).toEqual({ puede_anular: true, puede_aprobar: false });
+    expect((await llamar('get', '/solicitudes/3', ADMIN)).body.meta.acciones).toEqual({ puede_anular: true, puede_aprobar: true, puede_confirmar: false, puede_resolver: true });
+    expect((await llamar('get', '/solicitudes/3', SUPERVISOR)).body.meta.acciones).toEqual({ puede_anular: true, puede_aprobar: false, puede_confirmar: false, puede_resolver: false });
   });
 
   it('PATCH /solicitudes/:id/aprobar: admin 200; supervisor y otro rol 403', async () => {

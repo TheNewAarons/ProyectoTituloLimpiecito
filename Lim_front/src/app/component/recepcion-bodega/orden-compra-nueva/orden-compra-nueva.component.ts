@@ -54,7 +54,7 @@ export class OrdenCompraNuevaComponent implements OnInit {
 
   //SOLO PRODUCTOS CON EL PROVEEDOR ELEGIDO ASIGNADO (EL BACKEND EXIGE LA MISMA REGLA)
   get productosProveedor(): ProductoOc[] {
-    return this.productos.filter((p) => p.proveedor_id === this.proveedorId);
+    return this.productos.filter((p) => p.proveedores.some((r) => r.proveedor_id === this.proveedorId));
   }
 
   //AL CAMBIAR DE PROVEEDOR SE PARTE CON UNA LINEA VACIA
@@ -71,10 +71,12 @@ export class OrdenCompraNuevaComponent implements OnInit {
     this.lineas.splice(indice, 1);
   }
 
-  //PRECARGA EL COSTO DEL PRODUCTO (EDITABLE)
+  //PRECARGA EL PRECIO DEL PROVEEDOR ELEGIDO O, SI NO HAY, EL COSTO DEL PRODUCTO (EDITABLE)
   elegirProducto(linea: LineaNuevaOc): void {
     const producto = this.producto(linea.producto_id);
-    linea.costo_unitario = producto && producto.costo_unitario !== null ? Number(producto.costo_unitario) : null;
+    const relacion = producto && producto.proveedores.find((r) => r.proveedor_id === this.proveedorId);
+    const precio = relacion && relacion.precio !== null ? relacion.precio : producto && producto.costo_unitario;
+    linea.costo_unitario = precio === null || precio === undefined ? null : Number(precio);
   }
 
   producto(id: number): ProductoOc {

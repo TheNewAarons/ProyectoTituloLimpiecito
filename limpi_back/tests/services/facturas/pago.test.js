@@ -230,6 +230,48 @@ describe('services/facturas/pago', () => {
       expect(consultaPosterior).toBe(egreso);
       expect(consultaPosterior.estado_pago).toBe('ANULADA');
     });
+
+    describe('AUT-037: ingresos/egresos de centro de costo', () => {
+      const CentroCosto = require('../../../modelos/sistema_base/Centro_costo');
+      const CONFIG_INGRESOS_CC = Object.assign({}, CONFIG_INGRESOS, { centroAbierto: true, descontarPrecioCentro: true });
+      // El mock de Centro_costo de este archivo es {}: se le agregan las funciones que usa AUT-037.
+      beforeEach(() => {
+        CentroCosto.findById = jest.fn();
+        CentroCosto.decrement = jest.fn();
+      });
+
+      it('centro cerrado: CENTRO_CERRADO, no anula ni descuenta precio_servicio', async () => {
+        fakeTransaction();
+        const ingreso = instancia({ id: 4, estado_pago: 'PAGADA', monto: 30000, centroCostoId: 9 });
+        CcIngreso.findById.mockResolvedValue(ingreso);
+        CentroCosto.findById.mockResolvedValue({ id: 9, estado: 0, numero_cc: 12 });
+
+        await expect(anular(CONFIG_INGRESOS_CC, 4, { motivo: 'cliente no paga', usuario })).rejects.toMatchObject({ code: 'CENTRO_CERRADO', httpStatus: 409 });
+        expect(ingreso.update).not.toHaveBeenCalled();
+        expect(CentroCosto.decrement).not.toHaveBeenCalled();
+      });
+
+      it('centro abierto: bloquea el centro, anula y descuenta el monto de precio_servicio en la misma transacción', async () => {
+        const t = fakeTransaction();
+        const ingreso = instancia({ id: 4, estado_pago: 'PENDIENTE', monto: 30000, centroCostoId: 9 });
+        CcIngreso.findById.mockResolvedValue(ingreso);
+        CentroCosto.findById.mockResolvedValue({ id: 9, estado: 1, numero_cc: 12 });
+
+        await anular(CONFIG_INGRESOS_CC, 4, { motivo: 'cliente no paga', usuario });
+
+        expect(CentroCosto.findById).toHaveBeenCalledWith(9, { transaction: t, lock: 'LOCK_UPDATE' });
+        expect(ingreso.estado_pago).toBe('ANULADA');
+        expect(CentroCosto.decrement).toHaveBeenCalledWith('precio_servicio', { by: 30000, where: { id: 9 }, transaction: t });
+      });
+
+      it('sin las opciones (config de antes) no consulta el centro ni descuenta', async () => {
+        fakeTransaction();
+        CcIngreso.findById.mockResolvedValue(instancia({ id: 4, estado_pago: 'PENDIENTE', monto: 30000, centroCostoId: 9 }));
+        await anular(CONFIG_INGRESOS, 4, { motivo: 'cliente no paga', usuario });
+        expect(CentroCosto.findById).not.toHaveBeenCalled();
+        expect(CentroCosto.decrement).not.toHaveBeenCalled();
+      });
+    });
   });
 
   describe('revertir', () => {

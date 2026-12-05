@@ -12,6 +12,7 @@ const { asyncHandler } = require('../../../middleware/errores');
 const { autenticarBodega, permitir } = require('../../../middleware/auth-bodega');
 const { ROL_BODEGA_ADMIN_NOMBRES } = require('../../../services/bodega/constantes');
 const controlador = require('./controlador');
+const entregaControlador = require('./entrega-controlador');
 
 const admin = [autenticarBodega, permitir({ roles: ROL_BODEGA_ADMIN_NOMBRES })];
 const supervisorOAdmin = [autenticarBodega, permitir({ roles: ROL_BODEGA_ADMIN_NOMBRES, supervisor: true })];
@@ -27,7 +28,12 @@ router.get('/solicitudes/:id', supervisorOAdmin, asyncHandler(controlador.obtene
 router.patch('/solicitudes/:id/anular', supervisorOAdmin, asyncHandler(controlador.anular));
 // Toda solicitud (también la creada por un admin) queda PENDIENTE hasta que un admin la aprueba; ahí se cruza con el stock.
 router.patch('/solicitudes/:id/aprobar', admin, asyncHandler(controlador.aprobar));
-// Sin cambio de estado manual: PARCIAL/LISTA_ENTREGA los pone el cruce (RF-BOD-02) y ENTREGADA la entrega (RF-BOD-04).
+// RF-BOD-13: el supervisor dueño (o un admin en su nombre) confirma lo recibido.
+router.post('/solicitudes/:id/confirmar-recepcion', supervisorOAdmin, asyncHandler(entregaControlador.confirmarRecepcion));
+router.get('/productos/:id/mermas', admin, asyncHandler(entregaControlador.mermasProducto));
+router.get('/incidencias', admin, asyncHandler(entregaControlador.listarIncidencias));
+router.post('/incidencias/:id/resolver', admin, asyncHandler(entregaControlador.resolverIncidencia));
+// Sin cambio de estado manual: PARCIAL/LISTA_ENTREGA los pone el cruce (RF-BOD-02), EN_TRANSITO la entrega y ENTREGADA la confirmación.
 
 const { autenticar, requerirRol } = require('../../../middleware/auth');
 const { ROL_ADMIN_NOMBRES, ROL_OPERACIONES_NOMBRES } = require('../../../services/constantes');
@@ -60,11 +66,20 @@ router.post('/proveedores/:id/estado/codigo', ADMIN_Y_OPERACIONES, asyncHandler(
 router.post('/proveedores/:id/estado', ADMIN_Y_OPERACIONES, asyncHandler(proveedores.cambiarEstado));
 
 router.patch('/productos/:id/proveedor', ADMIN_Y_OPERACIONES, asyncHandler(productos.asignarProveedor));
+// RF-BOD-08: varios proveedores por producto.
+router.get('/productos/:id/proveedores', ADMIN_Y_OPERACIONES, asyncHandler(productos.listarProveedores));
+router.put('/productos/:id/proveedores/:proveedorId', ADMIN_Y_OPERACIONES, asyncHandler(productos.guardarProveedor));
+router.delete('/productos/:id/proveedores/:proveedorId', ADMIN_Y_OPERACIONES, asyncHandler(productos.quitarProveedor));
 
 router.post('/ordenes-compra', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.crear));
+// RF-BOD-03 (pedido del dueño): historial por mes y proveedor. Antes de /:id para que 'historial' no se lea como id.
+router.get('/ordenes-compra/historial', admin, asyncHandler(require('./ordenes-historial-controlador').historial));
+router.get('/ordenes-compra/:id/documento', admin, asyncHandler(require('./ordenes-historial-controlador').documento));
 router.get('/ordenes-compra/:id', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.obtener));
 router.patch('/ordenes-compra/:id', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.actualizar));
 router.post('/ordenes-compra/:id/enviar', ADMIN_Y_OPERACIONES, asyncHandler(ordenesCompra.enviar));
+// Pedido de Aarón: agregar productos a una orden en borrador (el PATCH solo ajusta cantidades y quita).
+router.post('/ordenes-compra/:id/items', ADMIN_Y_OPERACIONES, asyncHandler(require('./orden-borrador-controlador').agregarItems));
 router.post('/ordenes-compra/desde-lista', ADMIN_Y_OPERACIONES, asyncHandler(cruce.generarDesdeLista));
 
 // RF-BOD-04: recepción, entrega, formato de entrega y movimientos (Admin y Operaciones).
@@ -89,6 +104,15 @@ router.post('/productos', ADMIN_Y_OPERACIONES, asyncHandler(productosCrud.crear)
 router.put('/productos/:id', ADMIN_Y_OPERACIONES, asyncHandler(productosCrud.editar));
 router.patch('/productos/:id/estado', ADMIN_Y_OPERACIONES, asyncHandler(productosCrud.cambiarEstado));
 router.delete('/productos/:id', ADMIN_Y_OPERACIONES, asyncHandler(productosCrud.borrar));
+// RF-BOD-10: artículos con tallas. Ver = cualquier usuario autenticado; modificar = Admin y Operaciones.
+const modelos = require('./producto-modelos-controlador');
+router.get('/producto-modelos', [autenticar], asyncHandler(modelos.listar));
+router.get('/producto-modelos/:id', [autenticar], asyncHandler(modelos.obtener));
+router.post('/producto-modelos', ADMIN_Y_OPERACIONES, asyncHandler(modelos.crear));
+router.post('/producto-modelos/agrupar', ADMIN_Y_OPERACIONES, asyncHandler(modelos.agrupar));
+router.patch('/producto-modelos/:id', ADMIN_Y_OPERACIONES, asyncHandler(modelos.editar));
+router.post('/producto-modelos/:id/tallas', ADMIN_Y_OPERACIONES, asyncHandler(modelos.agregarTalla));
+router.delete('/producto-modelos/:id/tallas/:productoId', ADMIN_Y_OPERACIONES, asyncHandler(modelos.quitarTalla));
 // Equivalentes v1 de /stock/obtener y /stock/crear.
 const stockRapido = require('./stock-rapido-controlador');
 router.get('/stock-rapido', ADMIN_Y_OPERACIONES, asyncHandler(stockRapido.listar));

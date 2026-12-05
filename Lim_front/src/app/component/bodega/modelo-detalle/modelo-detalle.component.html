@@ -1,0 +1,160 @@
+<div class="main-content">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-md-12">
+        <div class="card">
+          <div class="card-header card-header-rose card-header-icon">
+            <div class="card-icon">
+              <i class="material-icons">straighten</i>
+            </div>
+            <h4 class="card-title">{{ modelo ? modelo.nombre : 'Tallas' }}</h4>
+            <p *ngIf="modelo" class="card-category">
+              {{ modelo.categoria === 'EPP' ? 'EPP' : 'Insumo' }}<ng-container *ngIf="modelo.descripcion"> · {{ modelo.descripcion }}</ng-container>
+            </p>
+            <br />
+            <button mat-raised-button type="button" class="btn btn-rose btn-sm" (click)="volver()">
+              <span class="btn-label"><i class="material-icons">arrow_back</i></span>
+              Volver
+            </button>
+            <ng-container *ngIf="modelo && puedeGestionarTallas">
+              <button mat-raised-button type="button" class="btn btn-warning btn-sm" (click)="abrirTalla()">
+                <span class="btn-label"><i class="material-icons">add</i></span>
+                Agregar talla
+              </button>
+              <button mat-raised-button type="button" class="btn btn-warning btn-sm" (click)="abrirEdicion()">
+                <span class="btn-label"><i class="material-icons">edit</i></span>
+                Editar artículo
+              </button>
+            </ng-container>
+          </div>
+          <app-loading *ngIf="loading" style="text-align: center;"></app-loading>
+          <div *ngIf="!loading" class="card-body">
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Talla</th>
+                    <th>Stock</th>
+                    <th>Precio Costo</th>
+                    <th>Estado</th>
+                    <th class="text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let t of tallas | slice: (page - 1) * pageSize:(page - 1) * pageSize + pageSize">
+                    <td>{{ t.talla }}</td>
+                    <td>{{ t.stock | number: '1.0' }}</td>
+                    <td>{{ t.precio | currency: 'USD':'symbol':'1.0' }}</td>
+                    <td>
+                      <span class="badge" [ngClass]="t.estado == 1 ? 'badge-success' : 'badge-warning'">{{ t.estado == 1 ? 'Activo' : 'Inactivo' }}</span>
+                    </td>
+                    <td class="td-actions text-right">
+                      <app-historial [compacto]="true" entidad="productos" [entidadId]="t.id" [titulo]="'Producto ' + t.nombre"></app-historial>
+                      <ng-container *ngIf="puedeGestionarTallas">
+                        <button mat-raised-button type="button" title="Ver Kardex Valorizado" class="btn btn-info btn-round" (click)="verKardex(t)">
+                          <i class="material-icons">remove_red_eye</i>
+                        </button>
+                        <button mat-raised-button type="button" title="Editar precio" class="btn btn-success btn-round" [disabled]="enviando" (click)="editarPrecio(t)">
+                          <i class="material-icons">attach_money</i>
+                        </button>
+                        <button mat-raised-button type="button" title="Quitar del grupo" class="btn btn-warning btn-round" [disabled]="enviando" (click)="quitar(t)">
+                          <i class="material-icons">link_off</i>
+                        </button>
+                      </ng-container>
+                      <ng-container *ngIf="puedeCambiarEstado">
+                        <button *ngIf="t.estado == 1" mat-raised-button type="button" title="Desactivar (no se elimina)" class="btn btn-danger btn-round" [disabled]="enviando" (click)="desactivar(t)">
+                          <i class="material-icons">toggle_off</i>
+                        </button>
+                        <button *ngIf="t.estado == 0" mat-raised-button type="button" title="Activar" class="btn btn-primary btn-round" [disabled]="enviando" (click)="activar(t)">
+                          <i class="material-icons">done</i>
+                        </button>
+                        <button *ngIf="t.estado == 0" mat-raised-button type="button" title="Borrar" class="btn btn-danger btn-round" [disabled]="enviando" (click)="borrar(t)">
+                          <i class="material-icons">delete</i>
+                        </button>
+                      </ng-container>
+                    </td>
+                  </tr>
+                  <tr *ngIf="!tallas.length">
+                    <td colspan="5" class="text-center">Sin registros</td>
+                  </tr>
+                </tbody>
+              </table>
+              <ngb-pagination [(page)]="page" [pageSize]="pageSize" [collectionSize]="tallas.length" [maxSize]="5" [rotate]="true" [boundaryLinks]="true">
+              </ngb-pagination>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AGREGAR TALLA -->
+<div class="modal fade" id="tallaModal" tabindex="-1" role="dialog" data-backdrop="static" aria-hidden="true">
+  <div class="modal-dialog modal-notice">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Agregar talla</h5>
+        <button mat-button type="button" class="close" data-dismiss="modal" aria-hidden="true">
+          <i class="material-icons">close</i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form #ft="ngForm" (submit)="agregarTalla(ft.valid)">
+          <mat-form-field class="example-full-width">
+            <input matInput placeholder="Talla" name="talla" [(ngModel)]="nueva.talla" maxlength="30" required type="text" />
+          </mat-form-field>
+          <mat-form-field class="example-full-width">
+            <input matInput placeholder="Stock" [cleave]="cleaveOptions" name="stock" [(ngModel)]="nueva.stock" required />
+          </mat-form-field>
+          <mat-form-field class="example-full-width">
+            <input matInput placeholder="Precio" [cleave]="cleaveOptions" name="precio" [(ngModel)]="nueva.precio" required />
+          </mat-form-field>
+          <mat-form-field class="example-full-width" *ngIf="proveedores.length">
+            <mat-select placeholder="Proveedor (opcional)" name="proveedor" [(ngModel)]="nueva.proveedorId">
+              <mat-option [value]="null">Sin proveedor</mat-option>
+              <mat-option *ngFor="let p of proveedores" [value]="p.id">{{ p.nombre }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <div class="modal-footer justify-content-center">
+            <button mat-raised-button type="submit" class="btn btn-info btn-round" [disabled]="enviando">Agregar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDITAR ARTÍCULO -->
+<div class="modal fade" id="modeloModal" tabindex="-1" role="dialog" data-backdrop="static" aria-hidden="true">
+  <div class="modal-dialog modal-notice">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Editar artículo</h5>
+        <button mat-button type="button" class="close" data-dismiss="modal" aria-hidden="true">
+          <i class="material-icons">close</i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="text-warning">Cambiar el nombre renombra todas sus tallas, también donde documentos antiguos muestran el nombre actual.</p>
+        <form #fm="ngForm" (submit)="editarModelo(fm.valid)">
+          <mat-form-field class="example-full-width">
+            <input matInput placeholder="Nombre" name="nombre" [(ngModel)]="edicion.nombre" required type="text" />
+          </mat-form-field>
+          <mat-form-field class="example-full-width">
+            <input matInput placeholder="Descripción" name="descripcion" [(ngModel)]="edicion.descripcion" type="text" />
+          </mat-form-field>
+          <mat-form-field class="example-full-width">
+            <mat-select placeholder="Categoría" name="categoria" [(ngModel)]="edicion.categoria" required>
+              <mat-option value="INSUMO">Insumo</mat-option>
+              <mat-option value="EPP">EPP</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <div class="modal-footer justify-content-center">
+            <button mat-raised-button type="submit" class="btn btn-info btn-round" [disabled]="enviando">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

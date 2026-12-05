@@ -10,6 +10,7 @@ import { LoadingModule } from 'src/app/loading/loading.module';
 
 import { RecepcionBodegaRoutes } from './recepcion-bodega.routing';
 import { ProductosProveedorModule } from './productos-proveedor/productos-proveedor';
+import { AgregarProductoBorradorModule } from './agregar-producto-borrador/agregar-producto-borrador.component';
 import { OrdenesCompraListaComponent } from './ordenes-compra-lista/ordenes-compra-lista.component';
 import { OrdenRecepcionComponent } from './orden-recepcion/orden-recepcion.component';
 import { MovimientosBodegaComponent } from './movimientos-bodega/movimientos-bodega.component';
@@ -21,15 +22,19 @@ import { ProveedoresListaComponent } from './proveedores-lista/proveedores-lista
 import { InformeCompraComponent } from './informe-compra/informe-compra.component';
 import { OrdenCompraNuevaComponent } from './orden-compra-nueva/orden-compra-nueva.component';
 import { PaginacionModule } from '../paginacion/paginacion';
+import { OrdenesHistorialModule } from './ordenes-historial/ordenes-historial.module';
 import { HistorialModule } from '../historial/historial.module';
 import { RecepcionesHistorialDialogoComponent } from './recepciones-historial/recepciones-historial-dialogo.component';
+import { GenerarOrdenesDialogoComponent } from './generar-ordenes/generar-ordenes-dialogo.component';
 
 // RF-BOD-04: recepción de órdenes, movimientos y formato de entrega (módulo nuevo con carga diferida)
 @NgModule({
   imports: [
     CommonModule,
     PaginacionModule, // AUT-024: tablas paginadas
+    OrdenesHistorialModule, // RF-BOD-03 (pedido del dueño): historial y resumen de órdenes de compra
     ProductosProveedorModule, // retroalimentación: asignar productos a un proveedor
+    AgregarProductoBorradorModule, // pedido de Aarón: agregar productos a un borrador
     RouterModule.forChild(RecepcionBodegaRoutes),
     FormsModule,
     NgbModule,
@@ -41,8 +46,8 @@ import { RecepcionesHistorialDialogoComponent } from './recepciones-historial/re
   declarations: [
     OrdenesCompraListaComponent, OrdenRecepcionComponent, MovimientosBodegaComponent, FormatoEntregaComponent, KardexProductoComponent,
     ConteosListaComponent, ConteoDetalleComponent, ProveedoresListaComponent, InformeCompraComponent, OrdenCompraNuevaComponent,
-    RecepcionesHistorialDialogoComponent
+    RecepcionesHistorialDialogoComponent, GenerarOrdenesDialogoComponent
   ],
-  entryComponents: [RecepcionesHistorialDialogoComponent]
+  entryComponents: [RecepcionesHistorialDialogoComponent, GenerarOrdenesDialogoComponent]
 })
 export class RecepcionBodegaModule {}
