@@ -9,6 +9,7 @@ jest.mock('../../../modelos/sistema_base/Caja', () => ({ findById: jest.fn() }))
 jest.mock('../../../modelos/sistema_base/Usuario', () => ({ findById: jest.fn() }));
 jest.mock('../../../modelos/sistema_base/Role', () => ({ findById: jest.fn() }));
 jest.mock('../../../services/auditoria', () => ({ auditar: jest.fn() }));
+jest.mock('../../../services/caja/ingreso-contrato', () => ({ crearCentroConContrato: jest.fn() }));
 jest.mock('../../../services/auditoria/actor', () => ({ actorDeRequest: () => ({ usuario: { id: 1, contexto: 'usuarios' } }) }));
 jest.mock('../../../api/apartado_base/centro_costo/logica', () => ({ obtenerCentroCostoIdDB: jest.fn(), editarCentroCostoDB: jest.fn(async () => [1]) }));
 jest.mock('../../../modelos/sistema_bodega/Solicitud_bodega', () => ({ findAll: jest.fn() }));
