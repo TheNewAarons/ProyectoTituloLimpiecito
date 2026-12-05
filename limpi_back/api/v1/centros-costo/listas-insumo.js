@@ -17,8 +17,14 @@ async function editar(req, res) {
   // Carga diferida: los modelos requieren la BD real al cargarse.
   const servicio = require('../../../services/centro-costo/editar-lista-insumo');
   const lineas = servicio.validarLineas(req.body && req.body.lineas);
-  const data = await servicio.editarListaInsumo(id, lineas, { usuario: req.usuario, ip: req.ip });
-  return res.json({ ok: true, data: data });
+  const lista = await servicio.editarListaInsumo(id, lineas, { usuario: req.usuario, ip: req.ip });
+  // Sin precios ni totales: esta ruta no pasa por ocultarMontosSupervisor y la pantalla recarga el centro.
+  const data = {
+    id: lista.id,
+    estado: lista.estado,
+    lineas: lista.lineas.map((l) => ({ productoId: l.productoId, cantidad: Number(l.cantidad) }))
+  };
+  return res.json({ ok: true, data: data, meta: {} });
 }
 
 module.exports = { editar };

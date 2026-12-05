@@ -90,6 +90,10 @@ async function editarListaInsumo(id, lineasNuevas, ctx) {
     const filas = await Producto.findAll({ where: { id: ids }, transaction: t, lock: t.LOCK.UPDATE, order: [['id', 'ASC']] });
     const productos = {};
     filas.forEach((p) => { productos[p.id] = p; });
+    // Todo producto con movimiento (incluso uno que se quita) debe existir, para no perder la devolución de stock.
+    ids.forEach(function (pid) {
+      if (delta[pid] && !productos[pid]) throw new AppError('NOT_FOUND', 'el producto ' + pid + ' no existe', 404, { productoId: pid });
+    });
     lineasNuevas.forEach(function (l) {
       if (!productos[l.productoId]) throw new AppError('NOT_FOUND', 'el producto ' + l.productoId + ' no existe', 404, { productoId: l.productoId });
     });
