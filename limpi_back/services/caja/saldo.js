@@ -10,6 +10,7 @@ const Op = Sequelize.Op;
 const CentroCosto = require('../../modelos/sistema_base/Centro_costo');
 const Egreso = require('../../modelos/sistema_base/Egreso');
 const CcEgreso = require('../../modelos/sistema_base/CcEgreso');
+const CcIngreso = require('../../modelos/sistema_base/CcIngreso');
 const Liquidacion = require('../../modelos/sistema_base/Liquidacion');
 const CentroCostoTrabajador = require('../../modelos/sistema_base/Centro_costo_trabajadore');
 
@@ -19,6 +20,8 @@ const { buscarCajaPorPeriodo } = require('./periodo');
 const { CAJA_CERRADA, EGRESO_ANULADO } = require('../constantes');
 
 const CENTRO_CERRADO = 0;
+// AUT-043: primer mes en que la caja cuenta ingresos cobrados (la caja abierta al hacer el cambio).
+const PERIODO_CORTE_COBRADO = '2026-12';
 
 /**
  * Convierte un monto DECIMAL/INTEGER (mysql2 puede devolver string) a entero CLP seguro.
@@ -103,6 +106,36 @@ async function sumarLiquidacionesHistoricas(centroIds, transaction) {
 }
 
 /**
+ * AUT-043: ingresos cobrados en el periodo (cc_ingresos PAGADA). Mes del cobro = `fecha_pago`; las filas
+ * legacy PAGADA sin fecha_pago cuentan en el mes de su `fecha` (hora de Santiago, ventana ±1 día y filtro exacto).
+ * @param {string} periodo 'YYYY-MM'
+ * @param {object} [transaction]
+ * @returns {Promise<number>}
+ */
+async function sumarIngresosCobrados(periodo, transaction) {
+  const inicio = periodo + '-01';
+  const fin = finDePeriodo(periodo).slice(0, 10);
+  const dia = 24 * 60 * 60 * 1000;
+  const filas = await CcIngreso.findAll({
+    where: {
+      estado_pago: 'PAGADA',
+      [Op.or]: [
+        { fecha_pago: { [Op.between]: [inicio, fin] } },
+        {
+          fecha_pago: null,
+          fecha: { [Op.between]: [new Date(Date.parse(inicio + 'T00:00:00Z') - dia), new Date(Date.parse(fin + 'T23:59:59Z') + dia)] }
+        }
+      ]
+    },
+    attributes: ['monto', 'fecha', 'fecha_pago'],
+    transaction: transaction
+  });
+  return filas
+    .filter(function (f) { return f.fecha_pago !== null && f.fecha_pago !== undefined ? true : fecha.periodoSantiago(f.fecha) === periodo; })
+    .reduce(function (acc, f) { return acc + aEnteroCLP(f.monto); }, 0);
+}
+
+/**
  * Calcula el saldo de un periodo de caja. Si la caja está CERRADA, devuelve el movimiento congelado
  * (no se recalcula salvo reapertura explícita); si está ABIERTA, calcula en vivo (provisional=true).
  * @param {string} periodo 'YYYY-MM'
@@ -151,12 +184,15 @@ async function calcularSaldo(periodo, opciones) {
     };
   }
 
-  const ingresos = sumEnteroCLP(
-    await CentroCosto.sum('precio_servicio', {
+  // AUT-043 (pedido del dueño): desde el corte la caja cuenta lo COBRADO, no lo facturado: las facturas/ingresos
+  // PAGADA cuya fecha_pago cae en el mes (las legacy PAGADA sin fecha_pago, en el mes de su `fecha`).
+  // Antes del corte (meses ya cerrados, si se reabren) se conserva la regla histórica: precio de los centros cerrados.
+  const ingresos = periodo >= PERIODO_CORTE_COBRADO
+    ? await sumarIngresosCobrados(periodo, o.transaction)
+    : sumEnteroCLP(await CentroCosto.sum('precio_servicio', {
       where: { cajaId: caja.id, estado: CENTRO_CERRADO },
       transaction: o.transaction
-    })
-  );
+    }));
 
   const egresosGenerales = sumEnteroCLP(
     await Egreso.sum('monto', {
@@ -205,5 +241,7 @@ async function calcularSaldo(periodo, opciones) {
 module.exports = {
   calcularSaldo: calcularSaldo,
   aEnteroCLP: aEnteroCLP,
-  finDePeriodo: finDePeriodo
+  finDePeriodo: finDePeriodo,
+  sumarIngresosCobrados: sumarIngresosCobrados,
+  PERIODO_CORTE_COBRADO: PERIODO_CORTE_COBRADO
 };

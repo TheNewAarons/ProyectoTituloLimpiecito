@@ -64,6 +64,34 @@ async function cajaAbiertaDeFechaPago(fechaPago, t) {
 }
 
 /**
+ * AUT-043: fecha que decide en qué caja cuenta un ingreso cobrado: `fecha_pago`; las filas legacy PAGADA
+ * sin fecha_pago cuentan en el mes de su `fecha` (igual que services/caja/saldo.js).
+ * @param {object} fila
+ * @returns {string} 'YYYY-MM-DD' (solo importa el mes)
+ */
+function fechaDelCobro(fila) {
+  if (fila.fecha_pago) return String(fila.fecha_pago).slice(0, 10);
+  return fecha.periodoSantiago(fila.fecha) + '-01';
+}
+
+/**
+ * AUT-043: si `config.cajaDelCobro`, deshacer un cobro (anular o revertir un ingreso PAGADA) exige la caja
+ * del mes del cobro ABIERTA; el lock de la caja va antes que el de la fila (orden global cajas -> filas).
+ */
+async function exigirCajaDelCobro(config, filaSinLock, t) {
+  if (!config.cajaDelCobro || filaSinLock.estado_pago !== 'PAGADA') return;
+  await cajaAbiertaDeFechaPago(fechaDelCobro(filaSinLock), t);
+}
+
+/** AUT-043: tras bloquear la fila, el cobro no debe haber cambiado respecto de la caja ya revisada. */
+function verificarCobroSinCambios(config, filaSinLock, fila) {
+  if (!config.cajaDelCobro) return;
+  if (fila.estado_pago !== filaSinLock.estado_pago || String(fila.fecha_pago) !== String(filaSinLock.fecha_pago)) {
+    throw new AppError('CAJA_CAMBIO_CONCURRENTE', 'el pago del registro cambio durante la operacion, reintentar', 409, { id: fila.id });
+  }
+}
+
+/**
  * Bloquea (SHARE) la caja REAL asignada al egreso (`fila.cajaId`, la que fija `pagar()`), no la
  * derivada del periodo de `fecha_pago`. Devuelve el `cajaId` bloqueado para verificar que no cambió
  * tras bloquear la fila. Debe llamarse ANTES de bloquear la fila (orden global de locks:
@@ -105,6 +133,8 @@ async function pagar(config, id, datos) {
       if (config.impactaCaja) {
         caja = await cajaAbiertaDeFechaPago(datos.fecha_pago, t);
       }
+      // AUT-043: el cobro cuenta en la caja del mes de fecha_pago: debe estar abierta.
+      if (config.cajaDelCobro) await cajaAbiertaDeFechaPago(datos.fecha_pago, t);
       const fila = await config.modelo.findById(id, { transaction: t, lock: t.LOCK.UPDATE });
       if (!fila) {
         throw new AppError('REGISTRO_NO_EXISTE', 'no existe el registro ' + id + ' en ' + config.entidad, 404, { id: id });
@@ -160,6 +190,7 @@ async function anular(config, id, datos) {
       if (config.impactaCaja && filaSinLock.estado_pago === 'PAGADA') {
         cajaIdBloqueada = await bloquearCajaRealDelEgreso(filaSinLock, id, t);
       }
+      await exigirCajaDelCobro(config, filaSinLock, t); // AUT-043
       const fila = await config.modelo.findById(id, { transaction: t, lock: t.LOCK.UPDATE });
       if (!fila) {
         throw new AppError('REGISTRO_NO_EXISTE', 'no existe el registro ' + id + ' en ' + config.entidad, 404, { id: id });
@@ -167,6 +198,7 @@ async function anular(config, id, datos) {
       if (fila.estado_pago === 'ANULADA') {
         throw new AppError('ESTADO_PAGO_INVALIDO', 'el registro ' + id + ' ya esta ANULADA', 409, { id: id });
       }
+      verificarCobroSinCambios(config, filaSinLock, fila); // AUT-043
       if (cajaIdBloqueada !== null && fila.cajaId !== cajaIdBloqueada) {
         throw new AppError('CAJA_CAMBIO_CONCURRENTE', 'la caja del registro cambio durante la operacion, reintentar', 409, { id: id });
       }
@@ -221,6 +253,7 @@ async function revertir(config, id, datos) {
       if (config.impactaCaja) {
         cajaIdBloqueada = await bloquearCajaRealDelEgreso(filaSinLock, id, t);
       }
+      await exigirCajaDelCobro(config, filaSinLock, t); // AUT-043
       const fila = await config.modelo.findById(id, { transaction: t, lock: t.LOCK.UPDATE });
       if (!fila) {
         throw new AppError('REGISTRO_NO_EXISTE', 'no existe el registro ' + id + ' en ' + config.entidad, 404, { id: id });
@@ -231,6 +264,7 @@ async function revertir(config, id, datos) {
           estado_pago: fila.estado_pago
         });
       }
+      verificarCobroSinCambios(config, filaSinLock, fila); // AUT-043
       if (cajaIdBloqueada !== null && fila.cajaId !== cajaIdBloqueada) {
         throw new AppError('CAJA_CAMBIO_CONCURRENTE', 'la caja del registro cambio durante la operacion, reintentar', 409, { id: id });
       }
@@ -258,3 +292,4 @@ module.exports = {
   revertir: revertir
 };
 module.exports.exigirCentroAbierto = exigirCentroAbierto;
+module.exports.fechaDelCobro = fechaDelCobro;

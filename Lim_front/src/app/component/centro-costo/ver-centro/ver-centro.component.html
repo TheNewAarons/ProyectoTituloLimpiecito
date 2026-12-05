@@ -371,8 +371,16 @@
                     <td class="text-center">-</td>
                     <td>{{ ingreso.fecha | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
                     <td>{{ ingreso.monto | currency: 'USD':'symbol':'1.0' }}</td>
-                    <td>{{ ingreso.comentario }} <span *ngIf="ingreso.estado_pago === 'ANULADA'" class="badge badge-danger">Anulada</span></td>
+                    <td>{{ ingreso.comentario }} <span *ngIf="ingreso.estado_pago === 'ANULADA'" class="badge badge-danger">Anulada</span>
+                      <!-- AUT-043: la caja cuenta lo cobrado -->
+                      <span *ngIf="ingreso.estado_pago === 'PENDIENTE'" class="badge badge-warning">Por cobrar</span>
+                      <span *ngIf="ingreso.estado_pago === 'PAGADA' && ingreso.fecha_pago" class="badge badge-success">Pagado {{ ingreso.fecha_pago | date: 'dd/MM/yyyy':'UTC' }}</span>
+                    </td>
                     <td class="td-actions text-right">
+                      <button *ngIf="esAdmin() && ingreso.estado_pago === 'PENDIENTE'" mat-raised-button type="button"
+                        matTooltip="Marcar Pagado" class="btn btn-success btn-round" (click)="marcarIngresoPagado(ingreso)">
+                        <i class="material-icons">attach_money</i>
+                      </button>
                       <!-- AUT-037: anular con código (solo Admin, como en Gestión); un anulado no se vuelve a anular -->
                       <button
                         *ngIf="centro?.estado == 1 && esAdmin() && ingreso.estado_pago !== 'ANULADA'"

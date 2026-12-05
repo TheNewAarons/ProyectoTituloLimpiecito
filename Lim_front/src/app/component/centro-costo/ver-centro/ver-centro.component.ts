@@ -498,6 +498,30 @@ export class VerCentroComponent implements OnInit {
       alTerminar: () => this.obtenerDatosCentroCosto()
     });
   }
+  // AUT-043: la caja cuenta lo cobrado: el ingreso entra a la caja del mes de la fecha de pago (debe estar abierta).
+  marcarIngresoPagado(ingreso: any): void {
+    const hoy = formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
+    swal.fire({
+      title: 'Marcar como pagado',
+      html: '<p class="text-muted small">El monto entra a la caja del mes de la fecha de pago.</p>' +
+        '<label>Fecha de pago</label><input type="date" id="swal-fecha-pago-cc" class="swal2-input" value="' + hoy + '" max="' + hoy + '">',
+      showCancelButton: true,
+      buttonsStyling: false,
+      customClass: { confirmButton: 'btn btn-success', cancelButton: 'btn btn-danger' },
+      confirmButtonText: 'Marcar Pagado',
+      cancelButtonText: 'Cancelar',
+      showLoaderOnConfirm: true,
+      allowOutsideClick: () => !swal.isLoading(),
+      preConfirm: () => {
+        const campo = document.getElementById('swal-fecha-pago-cc') as HTMLInputElement;
+        if (!campo || !campo.value) { swal.showValidationMessage('La fecha de pago es obligatoria'); return false; }
+        return this.egresoService.cambiarEstadoIngreso(ingreso.id, 'pagar', { fecha_pago: campo.value }).toPromise()
+          .catch((e: HttpErrorResponse) => swal.showValidationMessage(this.mensajeError(e)));
+      }
+    }).then((r) => {
+      if (r.value) { this.obtenerDatosCentroCosto('Ingreso marcado como pagado.'); }
+    });
+  }
   //ELIMINAR ASOCIACION
   eliminarAsociacion(idAsociacion) {
     swal.fire({
