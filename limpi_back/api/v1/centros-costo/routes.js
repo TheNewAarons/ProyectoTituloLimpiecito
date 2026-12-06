@@ -66,6 +66,9 @@ router.post('/:id/precio/codigo', autenticar, asyncHandler(require('./precio').p
 router.post('/:id/precio', autenticar, asyncHandler(require('./precio').confirmar));
 // RF-CAJA-01: monto sobre el tope al crear centro o crear/editar cliente -> código de aprobación a otro administrador
 // (lo consumen POST /centro/crear, POST /cliente/crear y PUT /cliente/editar/:id).
+// Revisor: solo roles que crean centros/clientes y un envío por minuto por solicitante (antes: cualquier sesión, sin límite).
+const guardasDobleFirma = require('../../../services/caja/doble-firma-guardas');
+router.post('/doble-firma/codigo', autenticar, guardasDobleFirma.exigirRolSolicitante, guardasDobleFirma.limitarPorSolicitante);
 router.post('/doble-firma/codigo', autenticar, asyncHandler(async (req, res) => {
   const data = await require('../../../services/caja/doble-firma-montos').pedirCodigo(
     { id: req.usuario.id, nombre: req.usuario.nombre }, req.body || {});
