@@ -159,37 +159,59 @@ describe('detalle_centro: E9 eliminarCCIngreso', () => {
 });
 
 describe('detalle_centro: L5 eliminarAsociacionCentroTrabajador', () => {
-  it('audita ANULAR la liquidacion realmente borrada y destruye ambas en tx', async () => {
-    const liquidacion = inst({ id: 8, monto_mes: 100 });
+  // H-SEC-07 (AUT-047): la liquidacion es la de la asociacion (liquidacioneId 42), no la del id 8; se anula, no se borra.
+  it('anula y audita la liquidacion PROPIA de la asociacion y borra solo la asociacion, en tx', async () => {
+    Centro_trabajador.findById.mockResolvedValue({ id: 8, liquidacioneId: 42 });
+    const liquidacion = inst({ id: 42, monto_mes: 100, estado_pago: 'EN_ESPERA' });
     Liquidacion.findById.mockResolvedValue(liquidacion);
-    Liquidacion.destroy.mockResolvedValue(1);
     Centro_trabajador.destroy.mockResolvedValue(1);
     const r = await logica.eliminarAsociacionCentroTrabajadorDB(8, ctxToken);
     expect(r).toBe(1);
-    expect(Liquidacion.findById).toHaveBeenCalledWith(8, { transaction: t, lock: t.LOCK.UPDATE });
+    expect(Centro_trabajador.findById).toHaveBeenCalledWith(8, { transaction: t, lock: t.LOCK.UPDATE });
+    expect(Liquidacion.findById).toHaveBeenCalledWith(42, { transaction: t, lock: t.LOCK.UPDATE });
+    expect(liquidacion.update).toHaveBeenCalledWith({ estado_pago: 'ANULADA' }, { transaction: t });
     expect(auditar).toHaveBeenCalledWith(expect.objectContaining({
-      transaction: t, entidad: 'liquidaciones', entidad_id: 8, accion: 'ANULAR',
-      antes: expect.objectContaining({ monto_mes: 100 }), motivo: 'BORRADO_FISICO_LEGACY'
+      transaction: t, entidad: 'liquidaciones', entidad_id: 42, accion: 'ANULAR',
+      antes: expect.objectContaining({ monto_mes: 100 }), motivo: 'QUITAR_TRABAJADOR_DEL_CENTRO'
     }));
-    expect(Liquidacion.destroy).toHaveBeenCalledWith({ where: { id: 8 }, transaction: t });
+    expect(Liquidacion.destroy).not.toHaveBeenCalled();
     expect(Centro_trabajador.destroy).toHaveBeenCalledWith({ where: { id: 8 }, transaction: t });
   });
 
-  it('sin liquidacion no audita pero sigue eliminando', async () => {
-    Liquidacion.findById.mockResolvedValue(null);
-    Liquidacion.destroy.mockResolvedValue(0);
+  it('sin liquidacion asociada no audita pero sigue eliminando la asociacion', async () => {
+    Centro_trabajador.findById.mockResolvedValue({ id: 8, liquidacioneId: null });
     Centro_trabajador.destroy.mockResolvedValue(1);
     const r = await logica.eliminarAsociacionCentroTrabajadorDB(8, ctxToken);
     expect(r).toBe(1);
+    expect(Liquidacion.findById).not.toHaveBeenCalled();
     expect(auditar).not.toHaveBeenCalled();
   });
 
-  it('si auditar falla no destruye (rollback)', async () => {
-    Liquidacion.findById.mockResolvedValue(inst({ id: 8 }));
+  it('si auditar falla no elimina la asociacion (rollback)', async () => {
+    Centro_trabajador.findById.mockResolvedValue({ id: 8, liquidacioneId: 42 });
+    Liquidacion.findById.mockResolvedValue(inst({ id: 42, estado_pago: 'EN_ESPERA' }));
     auditar.mockRejectedValue(new Error('fallo auditoria'));
     await expect(logica.eliminarAsociacionCentroTrabajadorDB(8, ctxToken)).rejects.toThrow('fallo auditoria');
-    expect(Liquidacion.destroy).not.toHaveBeenCalled();
     expect(Centro_trabajador.destroy).not.toHaveBeenCalled();
+  });
+
+  it('liquidacion PAGADA: bloquea con 409 y no toca nada', async () => {
+    Centro_trabajador.findById.mockResolvedValue({ id: 8, liquidacioneId: 42 });
+    const liquidacion = inst({ id: 42, estado_pago: 'PAGADA' });
+    Liquidacion.findById.mockResolvedValue(liquidacion);
+    await expect(logica.eliminarAsociacionCentroTrabajadorDB(8, ctxToken)).rejects.toMatchObject({ code: 'LIQUIDACION_PAGADA', httpStatus: 409 });
+    expect(liquidacion.update).not.toHaveBeenCalled();
+    expect(auditar).not.toHaveBeenCalled();
+    expect(Centro_trabajador.destroy).not.toHaveBeenCalled();
+  });
+
+  it('liquidacion ya ANULADA: no la vuelve a anular y quita la asociacion', async () => {
+    Centro_trabajador.findById.mockResolvedValue({ id: 8, liquidacioneId: 42 });
+    const liquidacion = inst({ id: 42, estado_pago: 'ANULADA' });
+    Liquidacion.findById.mockResolvedValue(liquidacion);
+    Centro_trabajador.destroy.mockResolvedValue(1);
+    expect(await logica.eliminarAsociacionCentroTrabajadorDB(8, ctxToken)).toBe(1);
+    expect(liquidacion.update).not.toHaveBeenCalled();
   });
 });
 

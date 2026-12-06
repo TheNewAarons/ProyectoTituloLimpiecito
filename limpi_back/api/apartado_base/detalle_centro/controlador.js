@@ -1,6 +1,7 @@
 const logicaDB = require('./logica')
 const { actorDeRequest } = require('../../../services/auditoria/actor')
 const Lista_insumo = require('../../../modelos/sistema_base/Lista_insumo')
+const AppError = require('../../../libs/app-error')
 
 const crearAsociacionCentroTrabajador = async (req, res) => {
     const asociacion = JSON.parse(req.body.asociacion);
@@ -27,6 +28,8 @@ const eliminarAsociacionCentroTrabajador = async (req, res) => {
             return res.send('error no existe la asociación')
         }
     } catch (error) {
+        // H-SEC-07 (AUT-047): liquidación pagada -> 409 con mensaje (el resto del legacy responde 200 con texto).
+        if (error instanceof AppError) return res.status(error.httpStatus).json({ ok: false, error: { code: error.code, message: error.message, details: error.details } })
         return res.send('error:' + error)
     }
 }
