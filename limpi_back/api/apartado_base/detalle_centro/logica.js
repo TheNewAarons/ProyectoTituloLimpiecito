@@ -11,6 +11,7 @@ const { auditar } = require('../../../services/auditoria')
 const kardex = require('../../../services/bodega/kardex')
 const Movimiento = require('../../../modelos/sistema_bodega/Movimiento_bodega')
 const { TIPOS_MOVIMIENTO: M } = require('../../../services/bodega/constantes')
+const AppError = require('../../../libs/app-error')
 
 //RELACIONES 1-1 *-* 1-*
 Lista_insumo.hasMany(Linea_insumo);
@@ -42,29 +43,38 @@ const eliminarLiquidacionDB = async (id, t) => {
     return respuesta
 }
 
-// L5: borra la asociacion centro-trabajador y la liquidacion asociada (mismo criterio de borrado
-// por id que eliminarLiquidacionDB) dentro de una unica transaccion, auditando la liquidacion
-// realmente borrada. H-SEC-07: el controlador sigue pasando req.params.id (no se corrige aqui).
+// L5 + H-SEC-07 (AUT-047): quita la asociacion centro-trabajador `id` y ANULA su propia liquidacion
+// (asociacion.liquidacioneId; antes se borraba la liquidacion con el MISMO id de la asociacion, que era la
+// de otro trabajador). No se borra fisicamente (regla 6); si ya esta pagada se bloquea: hay que revertir el pago.
+const MOTIVO_QUITAR_TRABAJADOR = 'QUITAR_TRABAJADOR_DEL_CENTRO'
 const eliminarAsociacionCentroTrabajadorDB = async (id, ctx) => {
     const contexto = ctx || {}
     const usuario = contexto.usuario || { id: null, contexto: 'sistema' }
-    const motivo = [MOTIVO_BORRADO, contexto.motivoSinToken].filter(Boolean).join(' ') || null
+    const motivo = [MOTIVO_QUITAR_TRABAJADOR, contexto.motivoSinToken].filter(Boolean).join(' ') || null
     return db.sequelize.transaction(async (t) => {
-        const liquidacion = await Liquidacion.findById(id, { transaction: t, lock: t.LOCK.UPDATE })
-        if (liquidacion) {
+        const asociacion = await Centro_trabajador.findById(id, { transaction: t, lock: t.LOCK.UPDATE })
+        const liquidacion = asociacion && asociacion.liquidacioneId
+            ? await Liquidacion.findById(asociacion.liquidacioneId, { transaction: t, lock: t.LOCK.UPDATE })
+            : null
+        if (liquidacion && liquidacion.estado_pago === 'PAGADA') {
+            throw new AppError('LIQUIDACION_PAGADA', 'la liquidación de este trabajador ya está pagada: revierte el pago antes de quitarlo del centro', 409,
+                { asociacion_id: Number(id), liquidacion_id: liquidacion.id })
+        }
+        if (liquidacion && liquidacion.estado_pago !== 'ANULADA') {
             const antes = liquidacion.get({ plain: true })
+            await liquidacion.update({ estado_pago: 'ANULADA' }, { transaction: t })
             await auditar({
                 transaction: t,
                 usuario,
                 entidad: 'liquidaciones',
-                entidad_id: id,
+                entidad_id: liquidacion.id,
                 accion: 'ANULAR',
                 antes,
+                despues: liquidacion,
                 motivo,
                 ip: contexto.ip
             })
         }
-        await eliminarLiquidacionDB(id, t)
         const eliminado = await eliminarCentroTrabajadorDB(id, t)
         return eliminado
     })
