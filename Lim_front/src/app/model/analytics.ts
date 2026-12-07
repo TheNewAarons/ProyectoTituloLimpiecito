@@ -67,6 +67,15 @@ export interface ProyeccionFinanciera {
   estimacion: boolean;
 }
 
+// RF-BI-06: parámetros editables del dashboard financiero (/financiero/configuracion)
+export interface ConfigFinanciera {
+  metaMargenPct: number;
+  minRunwayMeses: number;
+  umbralUtilidadBaja: number;
+  costosFijosMensuales: number;
+  costoVariablePct: number;
+}
+
 export interface ResumenFinanciero {
   periodo: string;
   utilidad_real: MovimientoProyectado & { cerrada: boolean | null };
@@ -76,6 +85,8 @@ export interface ResumenFinanciero {
   liquidaciones_pendientes: { cantidad: number; monto: number };
   por_cobrar: { cantidad: number; monto: number; nota: string };
   por_pagar: { cantidad: number; monto: number };
+  config: ConfigFinanciera;
+  punto_equilibrio: number | null; // CLP; null si no hay costos fijos configurados
 }
 
 export interface PuntoTendencia extends MovimientoProyectado {

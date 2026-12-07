@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { PuntoTendencia, RangoPeriodo, ResumenFinanciero, SerieGrafico } from '../../../model/analytics';
+import { ConfigFinanciera, PuntoTendencia, RangoPeriodo, ResumenFinanciero, SerieGrafico } from '../../../model/analytics';
 import { AnalyticsService } from '../../../services/analytics/analytics.service';
 import { AlertasService } from '../../../services/alertas/alertas.service';
 import { generarMeses, mesActualSantiago, rangoDesdeQuery } from '../compartido/filtro-periodo/filtro-periodo.component';
@@ -28,8 +28,14 @@ export class DashboardFinancieroComponent implements OnInit, OnDestroy {
   puntos: PuntoTendencia[] = [];
   variacionUtilidad: Variacion | null = null; // utilidad del mes "hasta" vs el mes anterior (sale de la tendencia)
   // Salud financiera (todo sale de la misma tendencia)
-  readonly metaMargen = META_MARGEN_PCT;
-  readonly minRunway = MIN_RUNWAY_MESES;
+  // RF-BI-06: metas y parámetros editables desde el engranaje (defaults = metas históricas hasta que llegue el resumen)
+  config: ConfigFinanciera = {
+    metaMargenPct: META_MARGEN_PCT, minRunwayMeses: MIN_RUNWAY_MESES, umbralUtilidadBaja: 0, costosFijosMensuales: 0, costoVariablePct: 0
+  };
+  form: ConfigFinanciera = Object.assign({}, this.config);
+  ajustesAbiertos = false;
+  guardandoAjustes = false;
+  puntoEquilibrio: number | null = null;
   runway: Runway | null = null;
   margenActual: number | null = null;
   diagnosticos: Diagnostico[] = [];
@@ -37,6 +43,9 @@ export class DashboardFinancieroComponent implements OnInit, OnDestroy {
   seriesRunway: SerieGrafico[] = [];
   seriesIndexadas: SerieGrafico[] = [];
   baseIndice: string | null = null;
+
+  get metaMargen(): number { return this.config.metaMargenPct; }
+  get minRunway(): number { return this.config.minRunwayMeses; }
 
   constructor(private analyticsService: AnalyticsService, private alertas: AlertasService, private route: ActivatedRoute) {}
 
@@ -72,6 +81,8 @@ export class DashboardFinancieroComponent implements OnInit, OnDestroy {
     this.subs.add(this.analyticsService.resumenFinanciero(this.hasta).subscribe(
       (r) => {
         this.resumen = r.data;
+        this.config = r.data.config || this.config;
+        this.puntoEquilibrio = r.data.punto_equilibrio === undefined ? null : r.data.punto_equilibrio;
         this.cargando = false;
         this.cargarTendencia();
       },
@@ -94,6 +105,11 @@ export class DashboardFinancieroComponent implements OnInit, OnDestroy {
           { etiqueta: 'Egresos', datos: puntos.map((p: PuntoTendencia): number => p.egresos), color: 'danger' },
           { etiqueta: 'Utilidad', datos: puntos.map((p: PuntoTendencia): number => p.utilidad), color: 'success' }
         ];
+        if (this.puntoEquilibrio !== null) {
+          const pe = this.puntoEquilibrio;
+          // sin color: el de chart.js por defecto (D-150)
+          this.series.push({ etiqueta: 'Punto de equilibrio', datos: puntos.map((): number => pe) });
+        }
         this.calcularSalud(puntos);
       },
       () => this.alertas.showNotification('No se pudo cargar la tendencia', 'danger')
@@ -106,7 +122,7 @@ export class DashboardFinancieroComponent implements OnInit, OnDestroy {
     const constante = (v: number): number[] => puntos.map((): number => v);
     this.runway = runwayActual(puntos);
     this.margenActual = margen.length ? margen[margen.length - 1] : null;
-    this.diagnosticos = diagnosticos(puntos);
+    this.diagnosticos = diagnosticos(puntos, this.metaMargen, this.minRunway);
     this.baseIndice = ix.base;
     this.seriesMargen = puntos.length ? [
       {
@@ -114,16 +130,39 @@ export class DashboardFinancieroComponent implements OnInit, OnDestroy {
         datos: margen.map((m: number | null): number | null => m === null ? null : Math.round(m * 10) / 10),
         color: 'success'
       },
-      { etiqueta: 'Meta ' + META_MARGEN_PCT + ' %', datos: constante(META_MARGEN_PCT), color: 'danger' }
+      { etiqueta: 'Meta ' + this.metaMargen + ' %', datos: constante(this.metaMargen), color: 'danger' }
     ] : [];
     this.seriesRunway = puntos.length ? [
       { etiqueta: 'Meses de caja', datos: serieRunway(puntos), color: 'success' },
-      { etiqueta: 'Mínimo ' + MIN_RUNWAY_MESES + ' meses', datos: constante(MIN_RUNWAY_MESES), color: 'danger' }
+      { etiqueta: 'Mínimo ' + this.minRunway + ' meses', datos: constante(this.minRunway), color: 'danger' }
     ] : [];
     this.seriesIndexadas = ix.base ? [
       { etiqueta: 'Ingresos (índice)', datos: ix.ingresos, color: 'warning' },
       { etiqueta: 'Egresos (índice)', datos: ix.egresos, color: 'danger' }
     ] : [];
+  }
+
+  abrirAjustes(): void {
+    this.form = Object.assign({}, this.config);
+    this.ajustesAbiertos = !this.ajustesAbiertos;
+  }
+
+  guardarAjustes(): void {
+    this.guardandoAjustes = true;
+    this.subs.add(this.analyticsService.guardarConfigFinanciera(this.form).subscribe(
+      (r) => {
+        this.guardandoAjustes = false;
+        this.config = r.data;
+        this.ajustesAbiertos = false;
+        this.alertas.showNotification('Ajustes guardados', 'success');
+        this.cargar();
+      },
+      (e) => {
+        this.guardandoAjustes = false;
+        const msg = e && e.error && e.error.error && e.error.error.message;
+        this.alertas.showNotification(msg ? 'No se guardaron los ajustes: ' + msg : 'No se pudieron guardar los ajustes', 'danger');
+      }
+    ));
   }
 
   exportar(): void {
