@@ -18,6 +18,11 @@ module.exports = db.sequelize.define(
     tipo: {
       type: Sequelize.STRING
     },
+    // RNF-SEC-02: permiso "Publicable en la web" (migración 20261207034643); false por defecto.
+    publicable: {
+      type: Sequelize.BOOLEAN,
+      defaultValue: false
+    },
     estado: {
       type: Sequelize.BOOLEAN
     }

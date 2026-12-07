@@ -17,6 +17,8 @@ const ACCIONES: { [k: string]: string } = {
   LOGIN_FALLIDO: 'Intento de inicio de sesión fallido',
   CREAR: 'Creó',
   EDITAR: 'Modificó',
+  HABILITAR_WEB: 'Habilitó la publicación en la web', // RNF-SEC-02: categorías publicables
+  DESHABILITAR_WEB: 'Quitó la publicación en la web',
   CIERRE: 'Cerró',
   REAPERTURA: 'Reabrió',
   RECALCULO: 'Recalculó el saldo',
