@@ -22,7 +22,7 @@
 | 1.4 | Frontend Angular: ¿servido desde la misma EC2 (nginx) o desde otro lado (S3/CloudFront)? | `ng build --prod` | |
 | 1.5 | BD en AWS RDS MySQL; versión exacta del motor (≥ 5.7 por columnas `JSON`; ≥ 8.0.16 para `CHECK`) | `Docs/RECONOCIMIENTO.md` §9 (sin confirmar) | |
 | 1.6 | Zona horaria del sistema en EC2 y `time_zone` de RDS (el código asume `America/Santiago`) | crons en `index.js:382-399` | |
-| 1.7 | Diagrama de despliegue entregado coincide con lo anterior | `Docs/diagramas/` | ☐ |
+| 1.7 | Diagrama de despliegue entregado coincide con lo anterior | `Docs/06-diagramas/` | ☐ |
 
 ## 2. Red: RDS en subred privada
 
@@ -57,13 +57,13 @@ Salidas (egress) que necesita la app:
 | 4.2 | Ventana de backup y de mantenimiento (no debe chocar con el cron de 18:00 ni con despliegues > 18:30) | |
 | 4.3 | Snapshot manual antes de cada despliegue: quién lo toma y cuánto se guarda | |
 | 4.4 | Respaldo de la EC2 (AMI / snapshot EBS) y de archivos subidos con Multer (`uploads/`) | |
-| 4.5 | Última prueba de restauración real (fecha) — se hace en QA-01 T7 (`Docs/evidencias-pruebas/2026-11-21-T7.md`) | |
+| 4.5 | Última prueba de restauración real (fecha) — se hace en QA-01 T7 (`Docs/03-calidad/evidencias/2026-11-21-T7.md`) | |
 | 4.6 | RTO / RPO objetivo acordados con la empresa | |
 
 ## 5. Rutas legacy en uso por la app móvil / reservas
 
 El backend mantiene las rutas legacy (`/web-limpiecito/...`) y además las expone bajo `/api/v1` como alias
-(`Docs/api-versionado.md`). Retirarlas es RNF-ARQ-01 y requiere saber qué consume cada cliente.
+(`Docs/05-arquitectura/api-versionado.md`). Retirarlas es RNF-ARQ-01 y requiere saber qué consume cada cliente.
 
 | # | Punto | TI / responsable app |
 |---|---|---|

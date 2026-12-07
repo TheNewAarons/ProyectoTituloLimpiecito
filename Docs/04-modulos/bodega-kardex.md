@@ -204,7 +204,7 @@ flowchart LR
 ```
 
 Los nodos marcados "proxy", la ubicación del build Angular y la subred se confirman con TI en
-`Docs/checklist-validacion-infra-ti.md` (INF-01) antes de pasarlos al informe.
+`Docs/02-operacion/infra-ti.md` (INF-01) antes de pasarlos al informe.
 
 ## 6. Matriz de trazabilidad
 

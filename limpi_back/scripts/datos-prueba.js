@@ -1,5 +1,5 @@
 /**
- * Datos de prueba para el plan de pruebas de aceptación (Docs/evidencias-pruebas/plan-pruebas-requerimientos.md).
+ * Datos de prueba para el plan de pruebas de aceptación (Docs/03-calidad/plan-pruebas.md).
  * SOLO para una copia LOCAL de la BD (se niega a correr si el host no es local o NODE_ENV=production).
  *
  * Uso (desde limpi_back/):

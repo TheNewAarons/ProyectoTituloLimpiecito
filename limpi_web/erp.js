@@ -28,7 +28,7 @@
       <small>${esc(c.categoria || 'Servicio')}</small>
       <h3>${esc(c.nombre)}</h3>
       <p>${esc(c.descripcion)}</p>
-      <div class="erp-pie"><strong>${esc(clp(c.precio))}</strong><a class="erp-reservar" href="reservas-web.html?servicio=${encodeURIComponent(c.nombre)}" aria-label="Reservar ${esc(c.nombre)}">Reservar ↗</a></div>
+      <div class="erp-pie"><strong>${esc(clp(c.precio))}</strong><a class="erp-reservar" href="${esc(document.body.dataset.raiz || '')}reservas-web.html?servicio=${encodeURIComponent(c.nombre)}" aria-label="Reservar ${esc(c.nombre)}">Reservar ↗</a></div>
     </div></article>`);
 
   // Este endpoint entrega las publicaciones vigentes y los anuncios antiguos juntos.
