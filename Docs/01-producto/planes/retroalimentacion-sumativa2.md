@@ -80,7 +80,7 @@ Rama: `feature/RF-BOD-07-conteo-fisico-aaron`
 ### QA-01 · Ejecución de pruebas con evidencia — 🟠 Media · M
 Rama: `test/QA-01-evidencias-kardex-aaron` (o dentro de cada rama si cabe)
 
-Cada prueba queda como test jest (bajo `RUN_DB_TESTS` si necesita MySQL real) y su salida se guarda en `Docs/evidencias-pruebas/<fecha>-<id>.md`.
+Cada prueba queda como test jest (bajo `RUN_DB_TESTS` si necesita MySQL real) y su salida se guarda en `Docs/03-calidad/evidencias/<fecha>-<id>.md`.
 
 | # | Prueba pedida | Cómo |
 |---|---|---|
@@ -95,7 +95,7 @@ Cada prueba queda como test jest (bajo `RUN_DB_TESTS` si necesita MySQL real) y 
 | T9 | Carga sobre dashboards y cruce | herramienta externa (`ab` o `k6`, sin agregarla al `package.json`) contra local con copia de datos; registrar p95. |
 
 ### INF-01 · Validación de infraestructura con TI — 🟠 Media · sin código
-Checklist en `Docs/checklist-validacion-infra-ti.md`, firmado por el administrador TI **antes** del próximo despliegue: topología real, RDS en subred privada, grupos de seguridad (puertos 22/80/443/3306), política de respaldos y retención, rutas legacy en uso por la app móvil, permisos para triggers (P-4).
+Checklist en `Docs/02-operacion/infra-ti.md`, firmado por el administrador TI **antes** del próximo despliegue: topología real, RDS en subred privada, grupos de seguridad (puertos 22/80/443/3306), política de respaldos y retención, rutas legacy en uso por la app móvil, permisos para triggers (P-4).
 
 ### DOC-01 · Correcciones al informe — 🟡 Baja · sin código
 - Diccionario de datos y DER con las tablas/columnas nuevas.

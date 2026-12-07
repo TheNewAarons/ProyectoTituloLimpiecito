@@ -4,7 +4,7 @@ Paso a paso para demostrar cada ítem de la *Pauta de acuerdo de requerimientos 
 Según el Acta (condición 3), un requerimiento se considera cumplido cuando **existe evidencia verificable y se satisface su
 criterio de aceptación**: cada ficha copia el criterio de la pauta, dice qué datos preparar, los pasos y qué evidencia guardar.
 
-> Las pruebas T1–T9 del modelo de bodega (kardex, recepción, conteo, concurrencia) están en `Docs/evidencias-pruebas/` (QA-01,
+> Las pruebas T1–T9 del modelo de bodega (kardex, recepción, conteo, concurrencia) están en `Docs/03-calidad/evidencias/` (QA-01,
 > PR #73). Aquí se referencian cuando cubren un criterio de la pauta.
 
 ## 1. Preparación
@@ -137,7 +137,7 @@ en A=0, B=3, C=0, D=0, sin negativos ante solicitudes simultáneas.
 3. `GET $API/bodega/lista-compra`: comprar **A=2, C=1, D=20** (B no aparece porque no falta), agrupado por proveedor.
 4. Stock final en *Bodega → Producto EPP* (o `GET $API/bodega/dashboard`): **A=0, B=3, C=0, D=0**.
 5. Concurrencia: `npx jest tests/services/bodega/cruceStock.concurrencia.test.js tests/services/bodega/cruceStock.test.js`;
-   en MySQL real, T1/T1b de QA-01 (`Docs/evidencias-pruebas/`): solicitudes simultáneas sin stock negativo.
+   en MySQL real, T1/T1b de QA-01 (`Docs/03-calidad/evidencias/`): solicitudes simultáneas sin stock negativo.
 **Resultado 2026-11-21 (local):** ✅ asignado A10 B5 C3 D0; faltantes 2/0/1/20; lista de compra A=2, C=1, D=20; stock final
 A=0, B=3, C=0, D=0.
 
