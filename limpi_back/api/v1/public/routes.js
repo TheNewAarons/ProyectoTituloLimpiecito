@@ -10,6 +10,10 @@ const controlador = require('./controlador');
 
 router.use(crearLimitePorIp());
 
+// RNF-SEC-02: la web nunca muestra ni entrega documentos de categorías no publicables, aunque hayan quedado publicados.
+const publicables = require('../../../services/archivo/documentos-publicables');
+router.get('/documentos', publicables.ocultarNoPublicables);
+router.get('/documentos/:id/descargar', asyncHandler(publicables.bloquearDescargaNoPublicable));
 router.get('/documentos', asyncHandler(controlador.listar));
 router.get('/documentos/:id/descargar', asyncHandler(controlador.descargar));
 router.get('/publicaciones', asyncHandler(controlador.listarPublicaciones));

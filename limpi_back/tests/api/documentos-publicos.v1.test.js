@@ -21,6 +21,8 @@ jest.mock('../../modelos/sistema_base/Documento', () => ({
   findAll: jest.fn()
 }));
 jest.mock('../../modelos/sistema_base/Categoria', () => ({
+  // RNF-SEC-02: categoría publicable para los pasos previos de documentos-publicables.js
+  findById: jest.fn(async () => ({ id: 1, nombre: 'Reglamento interno' })),
   findAll: jest.fn()
 }));
 
@@ -203,7 +205,7 @@ describe('flujo completo: publicar 3 documentos, listarlos y descargar uno', () 
 
     // Listado publico: los 3 ya publicados.
     Documento.findAll.mockResolvedValue(mocks.map((m) => m.get()));
-    Categoria.findAll.mockResolvedValue([{ id: 1, nombre: 'Contratos' }]);
+    Categoria.findAll.mockResolvedValue([{ id: 1, nombre: 'Reglamento interno' }]);
     const lista = await request(buildAppPublic()).get('/api/v1/public/documentos');
     expect(lista.status).toBe(200);
     expect(lista.body.data).toHaveLength(3);
