@@ -49,6 +49,8 @@ api.get('/prueba', async (req, res) => {
 
 /*** --------------------- */
 /*** --------------------- */
+// RNF-SEC-02 (AUT-048): sesión del ERP en escrituras y lecturas sensibles del legacy; antes de todos los routers (SESION_LEGACY=off la apaga).
+api.use(require('./middleware/sesion-legacy'));
 //Rutas para Usuario
 // const Usuarios = require('./routes/sistema_base/Usuario'); // antiguo
 const Usuarios = require('./api/apartado_base/usuario/routes');
