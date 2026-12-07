@@ -57,4 +57,10 @@ describe('salud-financiera', () => {
   it('diagnósticos vacíos sin datos', () => {
     expect(diagnosticos([])).toEqual([]);
   });
+
+  it('diagnosticos: metas parametrizables (sin argumentos = metas históricas 15 % y 3 meses)', () => {
+    const uno = [p('2026-03', 1000, 900, 2000)]; // margen 10 %, caja para ~2,2 meses
+    expect(diagnosticos(uno).map((d) => d.tipo)).toEqual(['warning', 'warning']);
+    expect(diagnosticos(uno, 5, 1).map((d) => d.tipo)).toEqual(['success', 'success']);
+  });
 });

@@ -11,8 +11,44 @@
               <span class="btn-label"><i class="material-icons">arrow_back</i></span>
               Volver
             </button>
+            <button mat-raised-button type="button" matTooltip="Ajustes del dashboard" class="btn btn-rose btn-sm" [disabled]="!resumen" (click)="abrirAjustes()">
+              <span class="btn-label"><i class="material-icons">settings</i></span>
+              Ajustes
+            </button>
           </div>
           <div class="card-body">
+            <div class="card" *ngIf="ajustesAbiertos">
+              <div class="card-body">
+                <h4 class="card-title">Ajustes del dashboard</h4>
+                <small class="text-muted">Metas y parámetros del punto de equilibrio. Los cambios aplican a todo el dashboard.</small>
+                <form class="row mt-3" (ngSubmit)="guardarAjustes()" #ajustes="ngForm">
+                  <div class="col-12 col-md-6 col-lg-4 form-group">
+                    <label for="aj-margen">Meta de margen (%)</label>
+                    <input id="aj-margen" name="metaMargenPct" type="number" class="form-control" min="0" max="100" step="0.1" required [(ngModel)]="form.metaMargenPct" />
+                  </div>
+                  <div class="col-12 col-md-6 col-lg-4 form-group">
+                    <label for="aj-runway">Meses mínimos de caja</label>
+                    <input id="aj-runway" name="minRunwayMeses" type="number" class="form-control" min="1" max="60" step="1" required [(ngModel)]="form.minRunwayMeses" />
+                  </div>
+                  <div class="col-12 col-md-6 col-lg-4 form-group">
+                    <label for="aj-umbral">Umbral de utilidad baja (CLP)</label>
+                    <input id="aj-umbral" name="umbralUtilidadBaja" type="number" class="form-control" min="0" step="1" required [(ngModel)]="form.umbralUtilidadBaja" />
+                  </div>
+                  <div class="col-12 col-md-6 col-lg-4 form-group">
+                    <label for="aj-fijos">Costos fijos mensuales (CLP)</label>
+                    <input id="aj-fijos" name="costosFijosMensuales" type="number" class="form-control" min="0" step="1" required [(ngModel)]="form.costosFijosMensuales" />
+                  </div>
+                  <div class="col-12 col-md-6 col-lg-4 form-group">
+                    <label for="aj-variable">Costo variable (% de los ingresos)</label>
+                    <input id="aj-variable" name="costoVariablePct" type="number" class="form-control" min="0" max="99.9" step="0.1" required [(ngModel)]="form.costoVariablePct" />
+                  </div>
+                  <div class="col-12 d-flex justify-content-end">
+                    <button mat-raised-button type="button" class="btn btn-default btn-sm mr-2" (click)="ajustesAbiertos = false">Cancelar</button>
+                    <button mat-raised-button type="submit" class="btn btn-rose btn-sm" [disabled]="guardandoAjustes || ajustes.invalid">Guardar</button>
+                  </div>
+                </form>
+              </div>
+            </div>
             <div class="row">
               <div class="col-12 col-lg-6">
                 <app-filtro-periodo fuente="financiero" [desde]="desde" [hasta]="hasta" (cambio)="cambiarPeriodo($event)"></app-filtro-periodo>
@@ -43,6 +79,12 @@
                 <app-kpi-card titulo="Proyección de utilidad (Estimación)" icono="timeline" color="rose" [cargando]="cargando"
                   [valor]="proyeccionUtilidad"
                   [detalle]="resumen ? (resumen.proyeccion.insuficiente ? 'Datos insuficientes' : 'Estimación: promedio móvil de 3 meses · Regresión lineal 6 meses: ' + (proyeccionRegresion !== null ? '$ ' + (proyeccionRegresion | number:'1.0-0':'es-CL') : 'requiere 6 meses de historia')) : ''"></app-kpi-card>
+              </div>
+              <div class="col-12 col-sm-6 col-lg-4" *ngIf="puntoEquilibrio !== null">
+                <app-kpi-card titulo="Punto de equilibrio" icono="balance" [cargando]="cargando"
+                  [color]="resumen && resumen.utilidad_real.ingresos >= puntoEquilibrio ? 'success' : 'warning'"
+                  [valor]="puntoEquilibrio"
+                  [detalle]="resumen ? 'Ingresos del mes: $ ' + (resumen.utilidad_real.ingresos | number:'1.0-0':'es-CL') : ''"></app-kpi-card>
               </div>
               <div class="col-12 col-sm-6 col-lg-4">
                 <app-kpi-card titulo="Liquidaciones pendientes" icono="receipt" color="warning" [cargando]="cargando"

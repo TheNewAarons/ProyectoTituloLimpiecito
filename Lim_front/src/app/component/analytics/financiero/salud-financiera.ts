@@ -1,7 +1,7 @@
 import { PuntoTendencia } from '../../../model/analytics';
 
 // RF-BI-01: indicadores de "Salud financiera" para tomar decisiones. Funciones puras sobre la tendencia mensual.
-// shortcut: metas fijas en el front; si la empresa quiere ajustarlas, moverlas a `configuraciones` como el umbral de utilidad.
+// RF-BI-06: estas son las metas por defecto; el dashboard las reemplaza con las de `configuracion` (engranaje de ajustes).
 export const META_MARGEN_PCT = 15;
 export const MIN_RUNWAY_MESES = 3;
 const VENTANA_EGRESOS = 3; // meses para el egreso promedio del runway
@@ -111,21 +111,23 @@ const uno = (n: number): string => n.toLocaleString('es-CL', { maximumFractionDi
 const conSigno = (n: number): string => (n > 0 ? '+' : '') + uno(n);
 
 /** Frases accionables para el rango; vacío si no hay datos suficientes. */
-export function diagnosticos(puntos: PuntoTendencia[]): Diagnostico[] {
+export function diagnosticos(
+  puntos: PuntoTendencia[], metaMargen: number = META_MARGEN_PCT, minRunway: number = MIN_RUNWAY_MESES
+): Diagnostico[] {
   const out: Diagnostico[] = [];
   const r = runwayActual(puntos);
   if (r) {
-    out.push(r.meses < MIN_RUNWAY_MESES
-      ? { tipo: 'warning', texto: 'La caja cubre ' + uno(r.meses) + ' meses de gastos (mínimo recomendado: ' + MIN_RUNWAY_MESES + ').' +
+    out.push(r.meses < minRunway
+      ? { tipo: 'warning', texto: 'La caja cubre ' + uno(r.meses) + ' meses de gastos (mínimo recomendado: ' + minRunway + ').' +
         ' Conviene postergar gastos no urgentes y acelerar cobros.' }
       : { tipo: 'success', texto: 'La caja cubre ' + uno(r.meses) + ' meses de gastos: hay holgura para invertir o comprar stock.' });
   }
   const m = ultimo(margenes(puntos));
   if (m !== null) {
-    out.push(m < META_MARGEN_PCT
-      ? { tipo: 'warning', texto: 'Margen del último mes con ingresos: ' + uno(m) + ' % (meta ' + META_MARGEN_PCT + ' %).' +
+    out.push(m < metaMargen
+      ? { tipo: 'warning', texto: 'Margen del último mes con ingresos: ' + uno(m) + ' % (meta ' + metaMargen + ' %).' +
         ' Revisar precios o costos.' }
-      : { tipo: 'success', texto: 'Margen del último mes con ingresos: ' + uno(m) + ' %, sobre la meta de ' + META_MARGEN_PCT + ' %.' });
+      : { tipo: 'success', texto: 'Margen del último mes con ingresos: ' + uno(m) + ' %, sobre la meta de ' + metaMargen + ' %.' });
   }
   const c = crecimiento(puntos);
   if (c) {

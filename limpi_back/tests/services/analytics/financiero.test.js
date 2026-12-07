@@ -14,13 +14,15 @@ jest.mock('../../../services/caja/saldo', () => ({
 jest.mock('../../../services/facturas/pendientes', () => ({
   resumenPendientes: jest.fn()
 }));
-jest.mock('../../../modelos/sistema_base/Configuracion', () => ({
-  findOne: jest.fn()
+jest.mock('../../../services/analytics/financiero-config', () => ({
+  ...jest.requireActual('../../../services/analytics/financiero-config'),
+  obtener: jest.fn()
 }));
 
 const { calcularSaldo } = require('../../../services/caja/saldo');
 const { resumenPendientes } = require('../../../services/facturas/pendientes');
-const Configuracion = require('../../../modelos/sistema_base/Configuracion');
+const financieroConfig = require('../../../services/analytics/financiero-config');
+const CFG = { metaMargenPct: 15, minRunwayMeses: 3, umbralUtilidadBaja: 100000, costosFijosMensuales: 0, costoVariablePct: 0 };
 const financiero = require('../../../services/analytics/financiero');
 
 const CERRADA = 0;
@@ -30,7 +32,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(fecha, 'hoySantiago').mockReturnValue('2026-11-20');
   jest.spyOn(db.sequelize, 'query').mockResolvedValue([]);
-  Configuracion.findOne.mockResolvedValue({ valor: '100000' });
+  financieroConfig.obtener.mockResolvedValue(CFG);
   resumenPendientes.mockResolvedValue({
     por_cobrar: { cantidad: 0, monto_total: 0 },
     por_pagar: { cantidad: 0, monto_total: 0 }
@@ -190,6 +192,23 @@ describe('resumen', () => {
     expect(r.utilidad_real.utilidad).toBe(400000 - 100000);
     expect(r.utilidad_real.cerrada).toBe(true);
     expect(r.saldo_acumulado).toEqual({ saldo: 400000, provisional: false });
+  });
+
+  it('RF-BI-06: incluye config y punto_equilibrio (null con defaults, calculado con fijos y variable)', async () => {
+    calcularSaldo.mockResolvedValue(saldoCerrada(500000, 200000, 100000, 400000));
+    const sin = await financiero.resumen('2026-03');
+    expect(sin.config).toEqual(CFG);
+    expect(sin.punto_equilibrio).toBeNull();
+    financieroConfig.obtener.mockResolvedValue({ ...CFG, costosFijosMensuales: 1000000, costoVariablePct: 40 });
+    const con = await financiero.resumen('2026-03');
+    expect(con.punto_equilibrio).toBe(1666667);
+  });
+
+  it('RF-BI-06: la alerta usa el umbral de la configuración', async () => {
+    calcularSaldo.mockResolvedValue(saldoCerrada(500000, 200000, 100000, 400000)); // utilidad 300000
+    financieroConfig.obtener.mockResolvedValue({ ...CFG, umbralUtilidadBaja: 400000 });
+    const r = await financiero.resumen('2026-03');
+    expect(r.alerta_utilidad).toMatchObject({ activa: true, umbral: 400000 });
   });
 
   it('mes abierto: utilidad == ingresos - egresos de calcularSaldo', async () => {

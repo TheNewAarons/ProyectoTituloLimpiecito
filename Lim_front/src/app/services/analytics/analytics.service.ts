@@ -6,7 +6,7 @@ import { environment } from '../../../environments/environment';
 import { LoginService } from '../login/login.service';
 import {
   DetalleRentabilidad, FiltrosAnalytics, FilaGastosGenerales, FilaRentabilidad, MetaAnalytics, MetaRentabilidad, PuntoTendencia,
-  PrimerosPeriodos, RespuestaAnalytics, ResumenFinanciero
+  ConfigFinanciera, PrimerosPeriodos, RespuestaAnalytics, ResumenFinanciero
 } from '../../model/analytics';
 import {
   AgruparConsumo, FilaConsumoGrupo, FilaConsumoMes, FilaFrecuenciaCompra, FilaStockCritico, FilaMerma, MetaMerma, FilaTopProducto, MetaConsumo
@@ -67,6 +67,11 @@ export class AnalyticsService {
   //DASHBOARD FINANCIERO (RF-BI-01)
   resumenFinanciero(periodo?: string): Observable<RespuestaAnalytics<ResumenFinanciero>> {
     return this.obtener<ResumenFinanciero>('/financiero/resumen', { periodo: periodo });
+  }
+
+  // RF-BI-06: guarda los ajustes (parcial) y devuelve la configuración completa
+  guardarConfigFinanciera(cambios: Partial<ConfigFinanciera>): Observable<RespuestaAnalytics<ConfigFinanciera>> {
+    return this.http.put<RespuestaAnalytics<ConfigFinanciera>>(this.url_analytics + '/financiero/configuracion', cambios, { headers: this.obtenerCabeceras() });
   }
 
   tendenciaFinanciera(desde?: string, hasta?: string): Observable<RespuestaAnalytics<PuntoTendencia[]>> {

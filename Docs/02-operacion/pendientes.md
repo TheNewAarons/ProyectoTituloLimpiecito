@@ -4,20 +4,20 @@
 > Origen: reunión de avances de diciembre 2026 (`reuniones/2026-12-avances.md`), spec, `TASK_PLAN.md` y PR integrados.
 
 ## Finanzas
-- [ ] Punto de equilibrio de toda la empresa, en BI
-- [ ] Vista en BI para ajustar parámetros: punto de equilibrio y metas del dashboard (margen 15 %, caja para 3 meses)
-- [ ] Costos fijos y variables con valores predeterminados, editables por gerencial
+- [x] Punto de equilibrio de toda la empresa, en BI (KPI y línea en el dashboard financiero; sale de los costos fijos y variables configurados)
+- [x] Vista en BI para ajustar parámetros: punto de equilibrio y metas del dashboard (margen 15 %, caja para 3 meses)
+- [ ] Costos fijos y variables con valores predeterminados, editables por gerencial (parcial: se ingresan a mano desde el engranaje del dashboard financiero y solo los edita admin; falta clasificar las categorías de egreso como fijas o variables y abrir la edición a gerencial)
 - [ ] Al crear un ingreso en el centro de costo, poder indicar documento y estado de pago (la factura parte como pendiente)
 - [ ] Revisar los ingresos ya sumados sin estar pagados (ajustar con rastro, sin borrar)
-- [ ] Estado de pago en la orden de compra al proveedor (insumos y EPP): hoy no existe
-- [ ] La orden de compra cuenta como egreso solo cuando está pagada
+- [x] Estado de pago en la orden de compra al proveedor (insumos y EPP): hoy no existe
+- [x] La orden de compra cuenta como egreso solo cuando está pagada
 
 ## Bodega / centro de costo
 - [ ] Permitir editar un insumo ya creado en el centro de costo (guardando historial)
 
 ## Órdenes de compra
-- [ ] Al crear una orden de compra, que quede listada
-- [ ] Dashboard de órdenes de compra: búsqueda, listado y visualización (solo lectura)
+- [x] Al crear una orden de compra, que quede listada
+- [x] Dashboard de órdenes de compra: búsqueda, listado y visualización (solo lectura)
 
 ## Roles y permisos
 Jerarquía: admin > gerencial > prevencionista > supervisor.
@@ -46,12 +46,12 @@ Una tarea se completa con varios procesos (normalmente 3). Ejemplo, limpiar piso
 > Interno: fallas abiertas, no reenviar fuera de la empresa. Revisadas en código, no contra el servidor real.
 > Sin prioridad por ahora (respuesta del dueño); resolver antes de pasar a producción es la recomendación del equipo.
 
-- [ ] **Crítica:** exigir sesión en pantallas antiguas (trabajadores, clientes, roles, accesos laborales, reservas, usuarios de la app, cronograma, documentos de clientes, caja y liquidaciones antiguas)
-- [ ] **Alta:** quitar un trabajador de un centro de costo puede borrar la liquidación de otro
+- [ ] **Crítica (parcial: ERP hecho en #180; faltan app móvil, extranet y cronograma/PEV):** exigir sesión en pantallas antiguas (trabajadores, clientes, roles, accesos laborales, reservas, usuarios de la app, cronograma, documentos de clientes, caja y liquidaciones antiguas)
+- [x] **Alta:** quitar un trabajador de un centro de costo puede borrar la liquidación de otro
 - [ ] **Alta:** cambiar, antes de pasar a producción, las claves que siguen en el historial de Git
 - [ ] **Media:** distinguir las sesiones de los distintos tipos de usuario
 - [ ] **Media:** aplicar de inmediato los cambios de rol (hoy hasta 8 horas)
-- [ ] **Media:** impedir publicar en la web documentos sensibles
+- [x] **Media:** impedir publicar en la web documentos sensibles
 - [ ] **Media:** no mostrar detalles internos en errores fuera de producción
 - [ ] **Baja:** contraseñas viajan en Base64; asegurar HTTPS
 
@@ -83,7 +83,7 @@ Una tarea se completa con varios procesos (normalmente 3). Ejemplo, limpiar piso
 - [ ] DOC-01: traspasar correcciones al informe
 - [ ] Actualizar estados en la tabla del spec y en `TASK_PLAN.md`
 - [ ] Corregir `CLAUDE.md`: dice que el sistema está en producción y hoy solo está en local
-- [ ] Commit de la reorganización de `Docs/` y demás cambios locales
+- [x] Commit de la reorganización de `Docs/` y demás cambios locales
 
 ## Avisos
 - Clientes antiguos sin los datos obligatorios deberán completarlos al editarse.
