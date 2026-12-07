@@ -7,13 +7,13 @@
 - [x] Punto de equilibrio de toda la empresa, en BI (KPI y línea en el dashboard financiero; sale de los costos fijos y variables configurados)
 - [x] Vista en BI para ajustar parámetros: punto de equilibrio y metas del dashboard (margen 15 %, caja para 3 meses)
 - [ ] Costos fijos y variables con valores predeterminados, editables por gerencial (parcial: se ingresan a mano desde el engranaje del dashboard financiero y solo los edita admin; falta clasificar las categorías de egreso como fijas o variables y abrir la edición a gerencial)
-- [ ] Al crear un ingreso en el centro de costo, poder indicar documento y estado de pago (la factura parte como pendiente)
+- [ ] Al crear un ingreso en el centro de costo, poder indicar documento y estado de pago (la factura parte como pendiente) — parcial (#167): los ingresos nacen **Por cobrar** y se marcan pagados en Ver centro y Gestión → Ingresos (la caja suma por fecha de pago); falta pedir el documento al crearlo desde el centro.
 - [ ] Revisar los ingresos ya sumados sin estar pagados (ajustar con rastro, sin borrar)
 - [x] Estado de pago en la orden de compra al proveedor (insumos y EPP): hoy no existe
 - [x] La orden de compra cuenta como egreso solo cuando está pagada
 
 ## Bodega / centro de costo
-- [ ] Permitir editar un insumo ya creado en el centro de costo (guardando historial)
+- [x] Permitir editar un insumo ya creado en el centro de costo (guardando historial) — botón "Corregir Lista" en listas En Espera; ajusta stock por diferencia y queda auditado (#166, AUT-045)
 
 ## Órdenes de compra
 - [x] Al crear una orden de compra, que quede listada
@@ -46,12 +46,13 @@ Una tarea se completa con varios procesos (normalmente 3). Ejemplo, limpiar piso
 > Interno: fallas abiertas, no reenviar fuera de la empresa. Revisadas en código, no contra el servidor real.
 > Sin prioridad por ahora (respuesta del dueño); resolver antes de pasar a producción es la recomendación del equipo.
 
-- [ ] **Crítica (parcial: ERP hecho en #180; faltan app móvil, extranet y cronograma/PEV):** exigir sesión en pantallas antiguas (trabajadores, clientes, roles, accesos laborales, reservas, usuarios de la app, cronograma, documentos de clientes, caja y liquidaciones antiguas)
-- [x] **Alta:** quitar un trabajador de un centro de costo puede borrar la liquidación de otro
+- [x] **Crítica:** exigir sesión en pantallas antiguas (trabajadores, clientes, roles, accesos laborales, reservas, usuarios de la app, cronograma, documentos de clientes, caja y liquidaciones antiguas) — ERP y web de Limpiecito hechos (#180, AUT-048): escrituras y lecturas sensibles con sesión, interruptor `SESION_LEGACY` (completo/escrituras/off).
+  - [ ] Fuera de nuestro alcance: app móvil, extranet y cualquier otra app externa (no tenemos acceso ni sabemos cómo funcionan hoy). Si alguna deja de funcionar tras #180, `SESION_LEGACY=escrituras` u `off` la recupera mientras se adapta. Cronograma/PEV sigue 🔒.
+- [x] **Alta:** quitar un trabajador de un centro de costo puede borrar la liquidación de otro (H-SEC-07, #178, AUT-047) — anula solo la liquidación propia y bloquea si está pagada
 - [ ] **Alta:** cambiar, antes de pasar a producción, las claves que siguen en el historial de Git
 - [ ] **Media:** distinguir las sesiones de los distintos tipos de usuario
 - [ ] **Media:** aplicar de inmediato los cambios de rol (hoy hasta 8 horas)
-- [x] **Media:** impedir publicar en la web documentos sensibles
+- [x] **Media:** impedir publicar en la web documentos sensibles (#181, #182, AUT-049/050 + fix de seguimiento) — criterio: nada que pueda causar daño legal, financiero o reputacional, ni afectar la privacidad de las personas. Solo se publican categorías permitidas (por defecto "Reglamento interno"); Contrato, Cédula, Antecedentes y Liquidaciones bloqueadas al publicar, en el listado, en la descarga y por la ruta directa del archivo. Un administrador habilita categorías nuevas en Archivo → Categorías (motivo obligatorio + Historial).
 - [ ] **Media:** no mostrar detalles internos en errores fuera de producción
 - [ ] **Baja:** contraseñas viajan en Base64; asegurar HTTPS
 
@@ -70,6 +71,7 @@ Una tarea se completa con varios procesos (normalmente 3). Ejemplo, limpiar piso
 
 ## Despliegue y verificación
 - [ ] Pasar a `main` las correcciones que están en `develop`
+- [ ] Al desplegar: correr las migraciones **antes** de reiniciar el backend, en especial `20261205231713` (#177, egreso de la OC) y `20261207034643` (#182, `categoria_documentos.publicable`: sin ella fallan todas las pantallas que leen categorías). Variables nuevas en `.env.example`: `SESION_LEGACY`, `CATEGORIAS_DOC_PUBLICABLES`, `PRECIO_TOPE_DOBLE_FIRMA`.
 - [ ] Primera instalación en producción (hoy el sistema solo está en local; fecha por definir)
 - [ ] Pruebas de cada módulo con el gerente
 - [ ] Verificar RF-CAJA-01/02 en pruebas
