@@ -7,12 +7,11 @@
 const db = require('../../database/database');
 const AppError = require('../../libs/app-error');
 const fecha = require('../../libs/fecha');
-const Configuracion = require('../../modelos/sistema_base/Configuracion');
+const financieroConfig = require('./financiero-config');
 const { calcularSaldo, aEnteroCLP } = require('../caja/saldo');
 const { resumenPendientes } = require('../facturas/pendientes');
 const { CAJA_ABIERTA, CAJA_CERRADA } = require('../constantes');
 
-const CLAVE_UMBRAL = 'bi.umbral_utilidad_baja';
 const MIN_HISTORIA = 3;
 const VENTANA_REGRESION = 6;
 const MAX_MESES_RANGO = 36;
@@ -145,13 +144,6 @@ function evaluarAlerta(utilidadReal, proyeccion, umbral) {
   return { activa: motivo !== null, umbral: umbral, motivo: motivo };
 }
 
-/** @returns {Promise<number>} umbral configurado (CLP entero, 0 si falta o es invalido) */
-async function obtenerUmbral() {
-  const fila = await Configuracion.findOne({ where: { clave: CLAVE_UMBRAL } });
-  const n = fila ? parseInt(fila.valor, 10) : 0;
-  return isNaN(n) ? 0 : n;
-}
-
 /**
  * Filas de la vista (una por caja) en el rango.
  * @param {string} desde
@@ -221,7 +213,7 @@ async function resumen(periodo) {
   } catch (e) {
     if (!(e instanceof AppError) || e.code !== 'CAJA_NO_EXISTE') throw e;
   }
-  const [proy, umbral, pend] = await Promise.all([proyeccion(), obtenerUmbral(), resumenPendientes()]);
+  const [proy, config, pend] = await Promise.all([proyeccion(), financieroConfig.obtener(), resumenPendientes()]);
 
   const cerrada = s ? s.estado === CAJA_CERRADA : null;
   const ingresos = s ? s.ingresos : 0;
@@ -233,7 +225,9 @@ async function resumen(periodo) {
     utilidad_real: { ingresos: ingresos, egresos: egresos, utilidad: utilidad, cerrada: cerrada },
     saldo_acumulado: { saldo: s && s.saldo_final !== null ? s.saldo_final : 0, provisional: s ? s.provisional : false },
     proyeccion: proy,
-    alerta_utilidad: evaluarAlerta(utilidad, proy, umbral),
+    alerta_utilidad: evaluarAlerta(utilidad, proy, config.umbralUtilidadBaja),
+    config: config,
+    punto_equilibrio: financieroConfig.puntoEquilibrio(config),
     liquidaciones_pendientes: s ? s.pendientes : { cantidad: 0, monto: 0 },
     por_cobrar: { cantidad: pend.por_cobrar.cantidad, monto: pend.por_cobrar.monto_total, nota: 'Informativo: no afecta la utilidad' },
     por_pagar: { cantidad: pend.por_pagar.cantidad, monto: pend.por_pagar.monto_total }

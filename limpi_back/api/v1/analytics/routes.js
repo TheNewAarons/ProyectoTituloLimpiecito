@@ -1,5 +1,5 @@
 /**
- * RF-BI-01a — Router /api/v1/analytics (solo GET, envueltos en asyncHandler cuando se agreguen).
+ * RF-BI-01a — Router /api/v1/analytics (GET; único PUT: /financiero/configuracion, RF-BI-06; envueltos en asyncHandler cuando se agreguen).
  * `autenticar` se monta en index.js; los roles se aplican aquí por sub-recurso (D-145), deny-by-default.
  * Sin endpoints stub (D-146): el rol autorizado recibe 404 JSON, el no autorizado 403.
  */
@@ -45,6 +45,8 @@ router.use(ADMIN, revalidarUsuario); // D-153: revalida el usuario en BD antes d
 router.get('/financiero/resumen', asyncHandler(financiero.resumen));
 router.get('/financiero/tendencia', asyncHandler(financiero.tendencia));
 router.get('/financiero/proyeccion', asyncHandler(financiero.proyeccion));
+router.get('/financiero/configuracion', asyncHandler(financiero.configuracion)); // RF-BI-06
+router.put('/financiero/configuracion', asyncHandler(financiero.actualizarConfiguracion)); // RF-BI-06: único PUT del router, solo Admin
 router.get('/rentabilidad', asyncHandler(rentabilidad.listar));
 router.get('/rentabilidad/:centroCostoId/detalle', asyncHandler(rentabilidad.detalle));
 // RF-BI-05: agenda de un día (ocupación por bloque y reservas). Antes de '/demanda' por claridad; son rutas distintas.

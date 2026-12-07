@@ -13,7 +13,7 @@ jest.mock('../../services/caja/saldo', () => ({
   calcularSaldo: jest.fn()
 }));
 jest.mock('../../services/facturas/pendientes', () => ({ resumenPendientes: jest.fn() }));
-jest.mock('../../modelos/sistema_base/Configuracion', () => ({ findOne: jest.fn() }));
+jest.mock('../../modelos/sistema_base/Configuracion', () => ({ findAll: jest.fn(), upsert: jest.fn() }));
 
 const jwt = require('jsonwebtoken');
 const Role = require('../../modelos/sistema_base/Role');
@@ -50,7 +50,8 @@ beforeEach(() => {
   });
   Usuario.findById.mockImplementation((id) => Promise.resolve({ id: id, correo: 'a@a.com', roleId: id, estado: 1 }));
   Role.findById.mockImplementation((id) => Promise.resolve(id === 1 ? { id: 1, nombre: 'Administrador' } : null));
-  Configuracion.findOne.mockResolvedValue({ valor: '100000' });
+  Configuracion.findAll.mockResolvedValue([{ clave: 'bi.umbral_utilidad_baja', valor: '100000' }]);
+  Configuracion.upsert.mockResolvedValue([{}, true]);
   resumenPendientes.mockResolvedValue({
     por_cobrar: { cantidad: 1, monto_total: 50000 },
     por_pagar: { cantidad: 2, monto_total: 70000 }
@@ -184,5 +185,37 @@ describe('D-153: revalidacion del usuario en /analytics', () => {
   it('roleId distinto al del token -> 401', async () => {
     Usuario.findById.mockResolvedValue({ id: 1, correo: 'a@a.com', roleId: 2, estado: 1 });
     esperarError(await get('/proyeccion'), 401, 'TOKEN_INVALID');
+  });
+});
+
+describe('/financiero/configuracion (RF-BI-06)', () => {
+  const put = (body) => request(buildApp()).put('/api/v1/analytics/financiero/configuracion').set('x-access-token', TOKEN_ADMIN).send(body);
+
+  it('GET Admin -> 200 con la configuración (defaults + umbral guardado)', async () => {
+    const res = await get('/configuracion');
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ metaMargenPct: 15, minRunwayMeses: 3, umbralUtilidadBaja: 100000, costosFijosMensuales: 0, costoVariablePct: 0 });
+  });
+
+  it('PUT válido -> 200 y guarda', async () => {
+    const res = await put({ costosFijosMensuales: 1000000, costoVariablePct: 40 });
+    expect(res.status).toBe(200);
+    expect(res.body.ok).toBe(true);
+    expect(Configuracion.upsert).toHaveBeenCalledTimes(2);
+  });
+
+  it('PUT con costoVariablePct 100 -> 400 CONFIG_INVALIDA y no guarda', async () => {
+    esperarError(await put({ costoVariablePct: 100 }), 400, 'CONFIG_INVALIDA');
+    expect(Configuracion.upsert).not.toHaveBeenCalled();
+  });
+
+  it('Operaciones -> 403 en GET y PUT', async () => {
+    jwt.verify.mockImplementation(() => ({ id: 3, nombre: 'Ops', correo: 'o@o.com', roleId: 3 }));
+    Role.findById.mockImplementation((id) => Promise.resolve({ id: id, nombre: id === 3 ? 'Operaciones' : 'Administrador' }));
+    const app = buildApp();
+    const base = '/api/v1/analytics/financiero/configuracion';
+    expect((await request(app).get(base).set('x-access-token', 'x')).status).toBe(403);
+    expect((await request(app).put(base).set('x-access-token', 'x').send({ metaMargenPct: 10 })).status).toBe(403);
+    expect(Configuracion.upsert).not.toHaveBeenCalled();
   });
 });
