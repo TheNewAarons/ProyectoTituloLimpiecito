@@ -46,4 +46,13 @@ describe('DashboardFinancieroComponent', () => {
     expect(c.guardandoAjustes).toBe(false);
     expect(alertas.showNotification).toHaveBeenCalledWith(jasmine.stringMatching(/costoVariablePct/), 'danger');
   });
+
+  it('RF-BI-06: sin resumen cargado el engranaje no abre el panel (evita pisar la config real con defaults)', () => {
+    const c = new DashboardFinancieroComponent(null, null, null);
+    c.abrirAjustes();
+    expect(c.ajustesAbiertos).toBe(false);
+    c.resumen = {} as ResumenFinanciero;
+    c.abrirAjustes();
+    expect(c.ajustesAbiertos).toBe(true);
+  });
 });

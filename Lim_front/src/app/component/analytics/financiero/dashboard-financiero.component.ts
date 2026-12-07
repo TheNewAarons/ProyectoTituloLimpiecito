@@ -18,6 +18,7 @@ import {
 })
 export class DashboardFinancieroComponent implements OnInit, OnDestroy {
   private subs = new Subscription();
+  private subsGuardado = new Subscription(); // aparte de `subs`: cambiar de período no debe cancelar un guardado en curso
   hasta = mesActualSantiago();
   desde = generarMeses(this.hasta, 12)[11];
   resumen: ResumenFinanciero | null = null;
@@ -66,6 +67,7 @@ export class DashboardFinancieroComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subs.unsubscribe();
+    this.subsGuardado.unsubscribe();
   }
 
   cargar(): void {
@@ -143,13 +145,15 @@ export class DashboardFinancieroComponent implements OnInit, OnDestroy {
   }
 
   abrirAjustes(): void {
+    // Sin resumen los valores del front son defaults, no los guardados: guardar así pisaría la configuración real.
+    if (!this.resumen) { return; }
     this.form = Object.assign({}, this.config);
     this.ajustesAbiertos = !this.ajustesAbiertos;
   }
 
   guardarAjustes(): void {
     this.guardandoAjustes = true;
-    this.subs.add(this.analyticsService.guardarConfigFinanciera(this.form).subscribe(
+    this.subsGuardado.add(this.analyticsService.guardarConfigFinanciera(this.form).subscribe(
       (r) => {
         this.guardandoAjustes = false;
         this.config = r.data;

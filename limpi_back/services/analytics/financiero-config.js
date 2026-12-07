@@ -17,11 +17,11 @@ const CAMPOS = {
   },
   umbralUtilidadBaja: {
     clave: 'bi.umbral_utilidad_baja', def: 0, descripcion: 'Umbral de utilidad mensual en CLP (entero). El dashboard alerta si la utilidad real o proyectada es menor.',
-    ok: (n) => Number.isInteger(n) && n >= 0
+    ok: (n) => Number.isSafeInteger(n) && n >= 0
   },
   costosFijosMensuales: {
     clave: 'bi.costos_fijos_mensuales', def: 0, descripcion: 'Costos fijos mensuales en CLP (entero) para el punto de equilibrio.',
-    ok: (n) => Number.isInteger(n) && n >= 0
+    ok: (n) => Number.isSafeInteger(n) && n >= 0
   },
   costoVariablePct: {
     clave: 'bi.costo_variable_pct', def: 0, descripcion: 'Costo variable como % de los ingresos (0 a menos de 100) para el punto de equilibrio.',
@@ -54,7 +54,7 @@ async function guardar(cambios) {
   const entradas = Object.keys(cambios || {});
   entradas.forEach((k) => {
     const v = cambios[k];
-    if (!CAMPOS[k] || typeof v !== 'number' || !isFinite(v) || !CAMPOS[k].ok(v)) {
+    if (!Object.prototype.hasOwnProperty.call(CAMPOS, k) || typeof v !== 'number' || !isFinite(v) || !CAMPOS[k].ok(v)) {
       throw new AppError('CONFIG_INVALIDA', 'valor invalido para ' + k, 400, { campo: k });
     }
   });

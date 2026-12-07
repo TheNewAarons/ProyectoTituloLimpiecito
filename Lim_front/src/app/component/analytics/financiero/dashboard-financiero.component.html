@@ -11,7 +11,7 @@
               <span class="btn-label"><i class="material-icons">arrow_back</i></span>
               Volver
             </button>
-            <button mat-icon-button type="button" matTooltip="Ajustes del dashboard" class="btn btn-rose btn-sm" (click)="abrirAjustes()" aria-label="Ajustes del dashboard">
+            <button mat-icon-button type="button" matTooltip="Ajustes del dashboard" class="btn btn-rose btn-sm" [disabled]="!resumen" (click)="abrirAjustes()" aria-label="Ajustes del dashboard">
               <i class="material-icons">settings</i>
             </button>
           </div>

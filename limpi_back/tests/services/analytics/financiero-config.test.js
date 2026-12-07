@@ -46,7 +46,10 @@ describe('guardar', () => {
     { costosFijosMensuales: -5 },
     { umbralUtilidadBaja: 1.5 },
     { costosFijosMensuales: 'x' },
-    { foo: 1 }
+    { foo: 1 },
+    JSON.parse('{"constructor":1}'),
+    { costosFijosMensuales: 1e300 },
+    { umbralUtilidadBaja: Number.MAX_SAFE_INTEGER + 2 }
   ];
   invalidos.forEach((c) => {
     it('rechaza ' + JSON.stringify(c) + ' sin escribir nada', async () => {
