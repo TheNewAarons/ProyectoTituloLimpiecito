@@ -1,6 +1,6 @@
 /** RNF-SEC-02: solo se publican en la web documentos de categorías permitidas (por defecto "Reglamento interno"). */
 jest.mock('../../../modelos/sistema_base/Documento', () => ({ findById: jest.fn() }));
-jest.mock('../../../modelos/sistema_base/Categoria', () => ({ findById: jest.fn() }));
+jest.mock('../../../modelos/sistema_base/Categoria', () => ({ findById: jest.fn(), findAll: jest.fn(async () => []) }));
 const Documento = require('../../../modelos/sistema_base/Documento');
 const Categoria = require('../../../modelos/sistema_base/Categoria');
 const p = require('../../../services/archivo/documentos-publicables');
@@ -55,12 +55,30 @@ describe('exigirCategoriaPublicable (PATCH /archivos/:id/publicar)', () => {
 });
 
 describe('web pública', () => {
-  it('el listado oculta los de categoría no publicable y corrige el total', () => {
+  const listar = async (data) => {
     const json = jest.fn();
     const res = { json: json };
     p.ocultarNoPublicables({}, res, () => {});
-    res.json({ ok: true, data: [{ id: 1, categoria: 'Contrato' }, { id: 5, categoria: 'Reglamento interno' }, { id: 7, categoria: null }], meta: { total: 3 } });
-    expect(json).toHaveBeenCalledWith({ ok: true, data: [{ id: 5, categoria: 'Reglamento interno' }], meta: { total: 1 } });
+    res.json({ ok: true, data: data, meta: { total: data.length } });
+    await new Promise((r) => setImmediate(r)); // AUT-050: el filtro espera la consulta de categorías habilitadas
+    return json.mock.calls[0][0];
+  };
+  it('el listado oculta los de categoría no publicable y corrige el total', async () => {
+    const r = await listar([{ id: 1, categoria: 'Contrato' }, { id: 5, categoria: 'Reglamento interno' }, { id: 7, categoria: null }]);
+    expect(r).toEqual({ ok: true, data: [{ id: 5, categoria: 'Reglamento interno' }], meta: { total: 1 } });
+  });
+  it('el listado muestra las categorías habilitadas por el administrador; si la consulta falla, solo la variable', async () => {
+    Categoria.findAll.mockResolvedValueOnce([{ nombre: 'Políticas de calidad' }]);
+    expect((await listar([{ id: 8, categoria: 'Politicas de calidad' }, { id: 1, categoria: 'Contrato' }])).data).toEqual([{ id: 8, categoria: 'Politicas de calidad' }]);
+    Categoria.findAll.mockRejectedValueOnce(new Error('BD caída'));
+    expect((await listar([{ id: 8, categoria: 'Politicas de calidad' }])).data).toEqual([]);
+  });
+  it('publicar y descargar aceptan una categoría con permiso del administrador', async () => {
+    Categoria.findById.mockResolvedValue({ id: 8, nombre: 'Políticas de calidad', publicable: true });
+    const next = jest.fn();
+    await p.exigirCategoriaPublicable({ params: { id: '8' }, body: { publico: true } }, {}, next);
+    await p.bloquearDescargaNoPublicable({ params: { id: '8' } }, {}, next);
+    expect(next).toHaveBeenCalledTimes(2);
   });
   it('la descarga de un documento no publicable responde el mismo 404', async () => {
     await expect(p.bloquearDescargaNoPublicable({ params: { id: '2' } }, {}, jest.fn())).rejects.toMatchObject({ httpStatus: 404, code: 'NOT_FOUND' });

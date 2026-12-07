@@ -27,11 +27,13 @@ import { NgSelectModule } from '@ng-select/ng-select';
 import { NgOptionHighlightModule } from '@ng-select/ng-option-highlight';
 import { SafePipe } from '../../pipe/safe.pipe';
 import { PaginacionModule } from '../paginacion/paginacion';
+import { CategoriasPublicablesModule } from './categorias/categorias-publicables/categorias-publicables.component';
 
 @NgModule({
   imports: [
     CommonModule,
     PaginacionModule, // AUT-024: tablas paginadas
+    CategoriasPublicablesModule, // RNF-SEC-02: categorías publicables en la web
     RouterModule.forChild(ArchivoRoutes),
     NgbModule,
     FormsModule,

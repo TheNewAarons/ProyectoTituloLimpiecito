@@ -30,15 +30,29 @@ async function categoriaDeDocumento(id) {
   const Documento = require('../../modelos/sistema_base/Documento');
   const Categoria = require('../../modelos/sistema_base/Categoria');
   const doc = await Documento.findById(Number(id), { attributes: ['id', 'categoriaDocumentoId'] });
-  if (!doc) return { existe: false, nombre: null };
-  const cat = doc.categoriaDocumentoId ? await Categoria.findById(doc.categoriaDocumentoId, { attributes: ['id', 'nombre'] }) : null;
-  return { existe: true, nombre: cat ? cat.nombre : null };
+  if (!doc) return { existe: false, nombre: null, publicable: false };
+  const cat = doc.categoriaDocumentoId ? await Categoria.findById(doc.categoriaDocumentoId, { attributes: ['id', 'nombre', 'publicable'] }) : null;
+  return { existe: true, nombre: cat ? cat.nombre : null, publicable: !!(cat && cat.publicable) };
+}
+
+// AUT-050: publicable si el administrador habilitó la categoría (categoria_documentos.publicable) o si está en la variable.
+const habilitada = (cat) => !!cat.publicable || esPublicable(cat.nombre);
+
+/** Nombres (normalizados) de las categorías habilitadas en la BD; si la consulta falla, ninguna (queda solo la variable). */
+async function nombresHabilitados() {
+  try {
+    const Categoria = require('../../modelos/sistema_base/Categoria');
+    const cats = await Categoria.findAll({ where: { publicable: true }, attributes: ['nombre'] });
+    return (cats || []).map((c) => normalizar(c.nombre));
+  } catch (e) {
+    return [];
+  }
 }
 
 async function exigirCategoriaPublicable(req, res, next) {
   if (!req.body || req.body.publico !== true || !/^\d+$/.test(String(req.params.id))) return next();
   const cat = await categoriaDeDocumento(req.params.id);
-  if (cat.existe && !esPublicable(cat.nombre)) {
+  if (cat.existe && !habilitada(cat)) {
     throw new AppError('CATEGORIA_NO_PUBLICABLE',
       'Los documentos de la categoría "' + (cat.nombre || 'sin categoría') + '" no se pueden publicar en la web: pueden contener datos personales o información legal o financiera.',
       409, { categoria: cat.nombre, permitidas: permitidas() });
@@ -48,10 +62,14 @@ async function exigirCategoriaPublicable(req, res, next) {
 
 function ocultarNoPublicables(req, res, next) {
   const json = res.json.bind(res);
+  const habilitadas = nombresHabilitados(); // se consulta en paralelo con el listado
   res.json = (body) => {
     if (body && body.ok && Array.isArray(body.data)) {
-      const data = body.data.filter((d) => esPublicable(d && d.categoria));
-      return json(Object.assign({}, body, { data: data, meta: Object.assign({}, body.meta, { total: data.length }) }));
+      habilitadas.then((nombres) => {
+        const data = body.data.filter((d) => esPublicable(d && d.categoria) || (d && d.categoria != null && nombres.indexOf(normalizar(d.categoria)) !== -1));
+        json(Object.assign({}, body, { data: data, meta: Object.assign({}, body.meta, { total: data.length }) }));
+      });
+      return res;
     }
     return json(body);
   };
@@ -61,7 +79,7 @@ function ocultarNoPublicables(req, res, next) {
 async function bloquearDescargaNoPublicable(req, res, next) {
   if (!/^\d+$/.test(String(req.params.id))) return next(); // el controlador responde su 404
   const cat = await categoriaDeDocumento(req.params.id);
-  if (cat.existe && !esPublicable(cat.nombre)) throw new AppError('NOT_FOUND', 'Documento no encontrado', 404);
+  if (cat.existe && !habilitada(cat)) throw new AppError('NOT_FOUND', 'Documento no encontrado', 404);
   return next();
 }
 
