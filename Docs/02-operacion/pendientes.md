@@ -7,7 +7,7 @@
 - [x] Punto de equilibrio de toda la empresa, en BI (KPI y línea en el dashboard financiero; sale de los costos fijos y variables configurados)
 - [x] Vista en BI para ajustar parámetros: punto de equilibrio y metas del dashboard (margen 15 %, caja para 3 meses)
 - [ ] Costos fijos y variables con valores predeterminados, editables por gerencial (parcial: se ingresan a mano desde el engranaje del dashboard financiero y solo los edita admin; falta clasificar las categorías de egreso como fijas o variables y abrir la edición a gerencial)
-- [ ] Al crear un ingreso en el centro de costo, poder indicar documento y estado de pago (la factura parte como pendiente) — parcial (#167): los ingresos nacen **Por cobrar** y se marcan pagados en Ver centro y Gestión → Ingresos (la caja suma por fecha de pago); falta pedir el documento al crearlo desde el centro.
+- [x] Al crear un ingreso en el centro de costo, poder indicar documento y estado de pago (la factura parte como pendiente) — #167 (los ingresos nacen **Por cobrar** y se marcan pagados; la caja suma por fecha de pago) y #185 (documento al crear el ingreso desde el centro).
 - [ ] Revisar los ingresos ya sumados sin estar pagados (ajustar con rastro, sin borrar)
 - [x] Estado de pago en la orden de compra al proveedor (insumos y EPP): hoy no existe
 - [x] La orden de compra cuenta como egreso solo cuando está pagada
@@ -53,7 +53,7 @@ Una tarea se completa con varios procesos (normalmente 3). Ejemplo, limpiar piso
 - [ ] **Media:** distinguir las sesiones de los distintos tipos de usuario
 - [ ] **Media:** aplicar de inmediato los cambios de rol (hoy hasta 8 horas)
 - [x] **Media:** impedir publicar en la web documentos sensibles (#181, #182, AUT-049/050 + fix de seguimiento) — criterio: nada que pueda causar daño legal, financiero o reputacional, ni afectar la privacidad de las personas. Solo se publican categorías permitidas (por defecto "Reglamento interno"); Contrato, Cédula, Antecedentes y Liquidaciones bloqueadas al publicar, en el listado, en la descarga y por la ruta directa del archivo. Un administrador habilita categorías nuevas en Archivo → Categorías (motivo obligatorio + Historial).
-- [ ] **Media:** no mostrar detalles internos en errores fuera de producción
+- [x] **Media:** no mostrar detalles internos en errores fuera de producción (#186) — en cualquier entorno las respuestas de error ya no traen SQL, stack ni registros; los errores de validación se dicen en español y el detalle queda en el log. `ERRORES_CON_DETALLE=si` solo para depurar en local.
 - [ ] **Baja:** contraseñas viajan en Base64; asegurar HTTPS
 
 ## Requerimientos sin empezar
