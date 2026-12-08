@@ -176,6 +176,37 @@
               </div>
             </div>
             <app-grafico tipo="bar" [enteros]="true" titulo="Merma mensual" [etiquetas]="etiquetasMerma" [series]="seriesMerma"></app-grafico>
+            <div class="d-flex flex-wrap align-items-center">
+              <h5 class="mr-3 mb-0">Informe mensual</h5>
+              <button mat-raised-button type="button" class="btn btn-info btn-sm" (click)="exportar('merma_mensual')" [disabled]="!mermaMensual.length">
+                <span class="btn-label"><i class="material-icons">download</i></span> Excel (CSV)
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Mes</th>
+                    <th class="text-right">Recibido</th>
+                    <th class="text-right">Rechazado</th>
+                    <th class="text-right">% Merma</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let m of mermaMensual | paginar: pagMermaMensual" [class.table-warning]="m.rechazado > 0">
+                    <td>{{ m.periodo }}</td>
+                    <td class="text-right">{{ m.recibido | number:'1.0-0':'es-CL' }}</td>
+                    <td class="text-right">{{ m.rechazado | number:'1.0-0':'es-CL' }}</td>
+                    <td class="text-right">{{ m.porcentaje_merma | number:'1.0-1':'es-CL' }} %</td>
+                  </tr>
+                  <tr *ngIf="!cargando && mermaMensual.length === 0">
+                    <td colspan="4" class="text-center text-muted">Sin recepciones en el período.</td>
+                  </tr>
+                </tbody>
+              </table>
+              <app-paginacion [estado]="pagMermaMensual" [total]="(mermaMensual || []).length"></app-paginacion>
+            </div>
+            <h5>Detalle por producto</h5>
             <div class="table-responsive">
               <table class="table">
                 <thead>
