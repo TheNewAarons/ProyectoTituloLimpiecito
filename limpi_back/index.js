@@ -31,6 +31,8 @@ app.use(auditoriaHooks.middlewareContexto);
 
 // RNF-SEC-01 (AUT-015): los documentos internos de uploads/ ya no se sirven sin sesión (las imágenes de la app sí).
 app.use('/web-limpiecito/uploads', require('./middleware/documentos-protegidos'));
+// RNF-SEC-02: un documento público de una categoría no habilitada para la web tampoco se entrega por su ruta.
+app.use('/web-limpiecito/uploads', require('./middleware/documentos-web-publicables').uploadsPublicables);
 app.use('/web-limpiecito/uploads', express.static(path.resolve('uploads')));
 // RF-WEB-03: nosniff para que una imagen con contenido HTML no se interprete como documento.
 app.use('/web-limpiecito/uploads_limpiecitoweb', express.static(path.resolve('uploads_limpiecitoweb'), {
@@ -51,6 +53,8 @@ api.get('/prueba', async (req, res) => {
 /*** --------------------- */
 // RNF-SEC-02 (AUT-048): sesión del ERP en escrituras y lecturas sensibles del legacy; antes de todos los routers (SESION_LEGACY=off la apaga).
 api.use(require('./middleware/sesion-legacy'));
+// RNF-SEC-02: listado legacy de documentos "públicos" (lista cualquier categoría con su url): ahora con sesión del ERP.
+api.use('/documento_web/obtener-asociacion-publico', require('./middleware/documentos-web-publicables').listadoLegacyConSesion);
 //Rutas para Usuario
 // const Usuarios = require('./routes/sistema_base/Usuario'); // antiguo
 const Usuarios = require('./api/apartado_base/usuario/routes');
