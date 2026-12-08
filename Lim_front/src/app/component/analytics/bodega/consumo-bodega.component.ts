@@ -23,6 +23,7 @@ export class ConsumoBodegaComponent implements OnInit, OnDestroy {
   pagGrupos = nuevaPaginacion();
   pagFrecuencia = nuevaPaginacion();
   pagMerma = nuevaPaginacion();
+  pagMermaMensual = nuevaPaginacion();
   pagCritico = nuevaPaginacion();
   static readonly COLUMNAS: { [vista: string]: Columna[] } = {
     top: [['#', 'posicion'], ['Producto', 'producto'], ['Solicitado', 'cantidad_pedida'], ['Entregado', 'cantidad_entregada'],
@@ -31,6 +32,7 @@ export class ConsumoBodegaComponent implements OnInit, OnDestroy {
       ['Última compra', 'ultima_compra']],
     merma: [['Producto', 'producto'], ['Recibido', 'recibido'], ['Rechazado', 'rechazado'], ['% Merma', 'porcentaje_merma'],
       ['Costo merma', 'costo_merma'], ['Recepciones con rechazo', 'recepciones_con_rechazo'], ['Último motivo', 'ultimo_motivo']],
+    merma_mensual: [['Mes', 'periodo'], ['Recibido', 'recibido'], ['Rechazado', 'rechazado'], ['% Merma', 'porcentaje_merma']],
     critico: [['Producto', 'producto'], ['Stock', 'stock'], ['Mínimo', 'stock_minimo'], ['Faltante', 'faltante']]
   };
   private subs = new Subscription();
@@ -53,6 +55,7 @@ export class ConsumoBodegaComponent implements OnInit, OnDestroy {
   critico: FilaStockCritico[] = [];
   // RF-BOD-04: merma de recepciones
   merma: FilaMerma[] = [];
+  mermaMensual: { periodo: string, recibido: number, rechazado: number, porcentaje_merma: number }[] = [];
   metaMerma: MetaMerma | null = null;
   etiquetasMerma: string[] = [];
   seriesMerma: SerieGrafico[] = [];
@@ -113,6 +116,7 @@ export class ConsumoBodegaComponent implements OnInit, OnDestroy {
     this.subs.add(this.analyticsService.mermaBodega(this.desde, this.hasta).subscribe((r) => {
       this.merma = r.data;
       this.metaMerma = r.meta;
+      this.mermaMensual = r.meta.por_mes.map((f) => ({ ...f, porcentaje_merma: f.recibido ? Math.round(f.rechazado / f.recibido * 1000) / 10 : 0 }));
       this.etiquetasMerma = r.meta.por_mes.map((f): string => f.periodo);
       this.seriesMerma = [{ etiqueta: 'Unidades rechazadas', datos: r.meta.por_mes.map((f): number => f.rechazado) }];
       listo();
@@ -157,8 +161,8 @@ export class ConsumoBodegaComponent implements OnInit, OnDestroy {
     return p ? p.producto : 'todos los productos';
   }
 
-  exportar(vista: 'top' | 'frecuencia' | 'merma' | 'critico'): void {
-    const filas: object[] = { top: this.top, frecuencia: this.frecuencia, merma: this.merma, critico: this.critico }[vista];
+  exportar(vista: 'top' | 'frecuencia' | 'merma' | 'merma_mensual' | 'critico'): void {
+    const filas: object[] = { top: this.top, frecuencia: this.frecuencia, merma: this.merma, merma_mensual: this.mermaMensual, critico: this.critico }[vista];
     // Stock crítico es el estado actual (no depende del rango).
     const sufijo = vista === 'critico' ? mesActualSantiago() : this.desde + '_' + this.hasta;
     descargarCsv('bodega-' + vista + '-' + sufijo, ConsumoBodegaComponent.COLUMNAS[vista], filas);
