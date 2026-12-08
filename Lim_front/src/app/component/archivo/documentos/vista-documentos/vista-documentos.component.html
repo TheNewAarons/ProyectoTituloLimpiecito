@@ -72,6 +72,8 @@
                       >
                         <i class="material-icons">remove_red_eye</i>
                       </button>
+                      <!-- RNF-SEC-02: quién abrió, cambió o publicó el documento (solo Administrador) -->
+                      <app-historial [compacto]="true" entidad="documentos" [entidadId]="documento.id" [titulo]="'Documento ' + documento.nombre"></app-historial>
                       <button
                         *ngIf="documento.categoria_documento?.tipo === 'Personalizado'"
                         mat-raised-button

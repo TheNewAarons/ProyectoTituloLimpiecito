@@ -58,6 +58,11 @@ api.get('/prueba', async (req, res) => {
 api.use(require('./middleware/sesion-legacy'));
 // RNF-SEC-02: listado legacy de documentos "públicos" (lista cualquier categoría con su url): ahora con sesión del ERP.
 api.use('/documento_web/obtener-asociacion-publico', require('./middleware/documentos-web-publicables').listadoLegacyConSesion);
+// RNF-SEC-02: la descarga legacy de la web entregaba cualquier documento por id sin sesión: ahora solo los publicables.
+api.get('/documento_web/descargar-pdf/:idDocumento', require('./middleware/acceso-documentos').soloDocumentoPublico);
+// RNF-SEC-02: quién abre un documento interno queda en la auditoría (VER_DOCUMENTO).
+api.get('/documento/descargar-pdf/:idDocumento', require('./middleware/acceso-documentos').registrarAcceso);
+api.get('/archivo_cliente/descargar-pdf/:idDocumento', require('./middleware/acceso-documentos').registrarAcceso);
 //Rutas para Usuario
 // const Usuarios = require('./routes/sistema_base/Usuario'); // antiguo
 const Usuarios = require('./api/apartado_base/usuario/routes');
@@ -369,6 +374,7 @@ app.use(process.env.PREFIJO + '/api/v1/auditoria', autenticar, requerirRol.apply
 const ArchivosV1 = require('./api/v1/archivos/routes');
 app.use(process.env.PREFIJO + '/api/v1/archivos', autenticar, requerirRol.apply(null, ROL_ADMIN_NOMBRES), ArchivosV1);
 // RNF-SEC-01 (AUT-015): contenido de documentos internos con sesión (Administrador; LVL_ARCHIVO es el rol de consulta de Archivo).
+app.get(process.env.PREFIJO + '/api/v1/documentos/:id/contenido', require('./middleware/acceso-documentos').registrarAcceso); // RNF-SEC-02: VER_DOCUMENTO
 app.use(process.env.PREFIJO + '/api/v1/documentos', autenticar, requerirRol.apply(null, ROL_ADMIN_NOMBRES.concat(['LVL_ARCHIVO'])), require('./api/v1/documentos/routes'));
 
 // RF-WEB-02: portal público de PDFs (sin auth, con rate limit por IP dentro del router).
