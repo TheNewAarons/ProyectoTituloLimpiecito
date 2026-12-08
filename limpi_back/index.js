@@ -13,6 +13,9 @@ const app = express();
 // RF-WEB-02: req.ip real detrás del proxy local (rate limit de /api/v1/public y auditoría). Nunca `true`: XFF falsificable.
 app.set('trust proxy', 'loopback');
 const cron = require('node-cron');
+// RNF-SEC-02: las respuestas de error no muestran detalles internos (SQL, stack, registros); ERRORES_CON_DETALLE=si para depurar.
+// Va antes de los lectores de JSON: un cuerpo mal formado también responde sin stack.
+app.use(require('./middleware/errores-sin-detalle'));
 
 //app.use(express.json());
 app.use(express.json({limit: '50mb'}));
