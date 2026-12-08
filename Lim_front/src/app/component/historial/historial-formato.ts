@@ -19,6 +19,7 @@ const ACCIONES: { [k: string]: string } = {
   EDITAR: 'Modificó',
   HABILITAR_WEB: 'Habilitó la publicación en la web', // RNF-SEC-02: categorías publicables
   DESHABILITAR_WEB: 'Quitó la publicación en la web',
+  VER_DOCUMENTO: 'Abrió el documento', // RNF-SEC-02: accesos a documentos internos
   CIERRE: 'Cerró',
   REAPERTURA: 'Reabrió',
   RECALCULO: 'Recalculó el saldo',
