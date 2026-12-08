@@ -7,8 +7,8 @@
 - [x] Punto de equilibrio de toda la empresa, en BI (KPI y línea en el dashboard financiero; sale de los costos fijos y variables configurados)
 - [x] Vista en BI para ajustar parámetros: punto de equilibrio y metas del dashboard (margen 15 %, caja para 3 meses)
 - [ ] Costos fijos y variables con valores predeterminados, editables por gerencial (parcial: se ingresan a mano desde el engranaje del dashboard financiero y solo los edita admin; falta clasificar las categorías de egreso como fijas o variables y abrir la edición a gerencial)
-- [ ] Al crear un ingreso en el centro de costo, poder indicar documento y estado de pago (la factura parte como pendiente)
-- [ ] Revisar los ingresos ya sumados sin estar pagados (ajustar con rastro, sin borrar)
+- [x] Al crear un ingreso en el centro de costo, poder indicar documento y estado de pago (la factura parte como pendiente)
+- [x] Revisar los ingresos ya sumados sin estar pagados (ajustar con rastro, sin borrar): `limpi_back/scripts/revisar-ingresos-pendientes.js` y `ajustar-ingresos-pendientes.js` (simula; `--aplicar` escribe). Falta correrlos en prod
 - [x] Estado de pago en la orden de compra al proveedor (insumos y EPP): hoy no existe
 - [x] La orden de compra cuenta como egreso solo cuando está pagada
 
