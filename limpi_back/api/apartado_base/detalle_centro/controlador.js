@@ -111,6 +111,11 @@ const crearCCIngreso = async (req, res) => {
         centroCostoId: ingreso.centroCostoId,
         estado_pago: 'PENDIENTE' // AUT-043: entra a la caja al marcarlo pagado (fecha de pago)
     };
+    // RF-FAC-01: documento opcional; tipo fuera del ENUM se descarta (no rompe el INSERT)
+    if (['FACTURA', 'BOLETA', 'OTRO'].indexOf(ingreso.tipo_documento) !== -1) ingresoData.tipo_documento = ingreso.tipo_documento;
+    if (ingreso.numero_documento) ingresoData.numero_documento = String(ingreso.numero_documento).trim().slice(0, 30);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(ingreso.fecha_emision || '')) ingresoData.fecha_emision = ingreso.fecha_emision;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(ingreso.fecha_vencimiento || '')) ingresoData.fecha_vencimiento = ingreso.fecha_vencimiento;
     try {
         let ingreso = await logicaDB.crearCCIngresoDB(ingresoData, actorDeRequest(req))
         return res.json({ingreso})
