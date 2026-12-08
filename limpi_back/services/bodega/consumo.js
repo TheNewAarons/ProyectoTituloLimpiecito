@@ -57,6 +57,13 @@ async function cargarCentro({ solicitud, lineas, usuarioId, transaction }) {
   for (const l of [].concat(...conCantidad.map(enPreciosExactos))) {
     await Linea_insumo.create(Object.assign({ listaInsumoId: lista.id }, l), { transaction: transaction });
   }
+  // RNF-SEC-02 (inventario de auditoría): la lista nacida de una entrega de bodega tiene su propio historial en Ver centro.
+  const actor = require('../auditoria/hooks').actorActual();
+  await require('../auditoria').auditar({
+    transaction: transaction, usuario: actor.usuario.id ? actor.usuario : { id: usuarioId, contexto: 'usuarios' },
+    entidad: 'lista_insumos', entidad_id: lista.id, accion: 'CREAR', despues: lista,
+    motivo: 'ENTREGA_BODEGA solicitud ' + solicitud.id, ip: actor.ip
+  });
   return lista;
 }
 
