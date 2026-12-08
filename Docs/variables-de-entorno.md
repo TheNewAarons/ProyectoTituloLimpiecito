@@ -21,6 +21,7 @@ en el código (etapa C2) requiere autorización por modificar código existente.
 | `APP_RESERVAS_URL` | Enlace para reservar en la app (p. ej. su página en Google Play) | **Sí** (`services/web/catalogo-app.js`, RF-WEB-01b). Opcional: si está vacía, ningún ítem se ofrece como reservable (`reservable_en_app: false`); la app móvil aún no está operativa |
 | `SESION_LEGACY` | Sesión del ERP en las rutas antiguas: `completo` (escrituras y lecturas sensibles), `escrituras` (solo escrituras) u `off` (como antes) | **Sí** (`middleware/sesion-legacy.js`, AUT-048); vacía = `completo`. Es el interruptor de emergencia si un consumidor externo (app, extranet) queda bloqueado: cambiarla y reiniciar, sin desplegar |
 | `PRECIO_TOPE_DOBLE_FIRMA` | Monto (CLP) sobre el cual crear centro, crear/editar cliente o editar el precio pide el código de **otro** administrador | **Sí** (`services/caja/doble-firma-precio.js`, RF-CAJA-01); vacía = `50000000` |
+| `ERRORES_CON_DETALLE` | `si` muestra en las respuestas de error el detalle interno (SQL, `stack`, registros) como antes | **Sí** (`middleware/errores-sin-detalle.js`, RNF-SEC-02); vacía = ocultarlo en **cualquier** entorno. El detalle siempre queda en el log del servidor |
 
 ## Desarrollo vs producción
 
@@ -34,6 +35,7 @@ en el código (etapa C2) requiere autorización por modificar código existente.
 | `APP_RESERVAS_URL` | Vacía o un enlace cualquiera para probar | **Vacía** mientras la app móvil no esté operativa; luego, su enlace real |
 | `SESION_LEGACY` | Vacía (`completo`) | Vacía (`completo`); `off` solo como emergencia y avisando al equipo |
 | `PRECIO_TOPE_DOBLE_FIRMA` | Vacía (50.000.000) | La que defina el dueño (vacía = 50.000.000) |
+| `ERRORES_CON_DETALLE` | Vacía; `si` solo mientras se depura | **Vacía** (nunca `si`) |
 | `SMTP_*` | Cuenta de pruebas o vacío (RF-BOD-03 responde `SMTP_NO_CONFIGURADO` 503 si faltan; el envío de orden de compra falla sin tocar la BD). **No usar el SMTP real** con una BD que tenga correos de clientes: el cron de las 18:00 envía correos de verdad | Cuenta real, **rotada** |
 | `EMPRESA_NOMBRE`, `EMPRESA_RUT` | Opcionales: el código usa defaults si faltan | Datos reales de la empresa |
 | `TRANSBANK_ENV` | `integration` (credenciales públicas de pruebas de Transbank) | `production` |
