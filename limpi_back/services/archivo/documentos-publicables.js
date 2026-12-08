@@ -66,6 +66,7 @@ function ocultarNoPublicables(req, res, next) {
   res.json = (body) => {
     if (body && body.ok && Array.isArray(body.data)) {
       habilitadas.then((nombres) => {
+        if (res.headersSent) return; // revisor: un json() con la respuesta ya enviada lanzaría fuera de todo manejador
         const data = body.data.filter((d) => esPublicable(d && d.categoria) || (d && d.categoria != null && nombres.indexOf(normalizar(d.categoria)) !== -1));
         json(Object.assign({}, body, { data: data, meta: Object.assign({}, body.meta, { total: data.length }) }));
       });

@@ -67,7 +67,7 @@ describe('confirmar recepción', () => {
     expect(fila('solicitudes', 1)).toMatchObject({ confirmada_por: 4, confirmada_contexto: 'acceso_trabajadores', lista_insumo_id: 1 });
     expect(fila('solicitudes', 1).entregada_at).toBeInstanceOf(Date);
     expect(tabla('incidencias')).toHaveLength(0);
-    expect(tabla('auditoria').map((a) => a.accion)).toEqual(['DESPACHO', 'ENTREGA']);
+    expect(tabla('auditoria').map((a) => a.accion)).toEqual(['DESPACHO', 'CREAR', 'ENTREGA']); // AUT-051: CREAR de la lista de insumos
   });
 
   it('con diferencias: carga solo lo OK y crea una incidencia por tipo', async () => {
