@@ -28,12 +28,14 @@ import { NgOptionHighlightModule } from '@ng-select/ng-option-highlight';
 import { SafePipe } from '../../pipe/safe.pipe';
 import { PaginacionModule } from '../paginacion/paginacion';
 import { CategoriasPublicablesModule } from './categorias/categorias-publicables/categorias-publicables.component';
+import { HistorialModule } from '../historial/historial.module';
 
 @NgModule({
   imports: [
     CommonModule,
     PaginacionModule, // AUT-024: tablas paginadas
     CategoriasPublicablesModule, // RNF-SEC-02: categorías publicables en la web
+    HistorialModule, // RNF-SEC-02: botón Historial en documentos (accesos VER_DOCUMENTO)
     RouterModule.forChild(ArchivoRoutes),
     NgbModule,
     FormsModule,
