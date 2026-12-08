@@ -58,7 +58,7 @@ Una tarea se completa con varios procesos (normalmente 3). Ejemplo, limpiar piso
 
 ## Requerimientos sin empezar
 - [ ] RF-BOD-09: ficha del producto y comparación de precios
-- [ ] RF-BOD-10: stock por talla (depende de BOD-09)
+- [x] RF-BOD-10: stock por talla (#164, #165, #169 — asignar talla o tamaño y repartir el stock al editar el producto)
 - [ ] RF-BOD-11: documentos y vencimientos del producto (depende de BOD-09)
 - [ ] RF-BOD-12: entregas de EPP por trabajador (depende de BOD-09)
 
