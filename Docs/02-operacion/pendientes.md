@@ -67,7 +67,10 @@ Una tarea se completa con varios procesos (normalmente 3). Ejemplo, limpiar piso
 - [ ] RNF-API-01 / API-02: `/api/v1` y manejo de errores en todo el legacy
 - [ ] RNF-UX-01: cierre de usabilidad móvil
 - [ ] RNF-BI-01: dashboards con carga inicial menor a 2 s
-- [ ] Historial en todo lo que se haga en el sistema: revisar qué acciones aún no quedan registradas
+- [ ] Historial en todo lo que se haga en el sistema: revisar qué acciones aún no quedan registradas — inventario hecho (08-12): toda escritura ORM ya queda con su usuario; abrir un documento interno ahora queda como "Abrió el documento" (#188, que además cerró `/documento_web/descargar-pdf` sin sesión). Quedan:
+  - [ ] Cambios de los parámetros financieros (punto de equilibrio y metas, `Configuracion.upsert` no dispara la auditoría) — **Aarón**.
+  - [ ] La lista de insumos creada al entregar una solicitud de bodega no tiene historial propio (queda en el de la solicitud) — requiere AUT en `services/bodega/consumo.js`.
+  - Fuera de alcance: lecturas de datos que no son archivos; archivos de carpetas de clientes (`/api-archivo`, otro servicio).
 
 ## Despliegue y verificación
 - [ ] Pasar a `main` las correcciones que están en `develop`
