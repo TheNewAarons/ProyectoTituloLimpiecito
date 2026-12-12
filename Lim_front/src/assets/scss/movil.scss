@@ -1,0 +1,27 @@
+// RNF-UX-01 — Usabilidad en celular (≤ 576 px). Solo agrega reglas; en escritorio no cambia nada.
+// Hallazgos a 360 px (08-12): sin scroll horizontal de página, pero botones de acción de 30–36 px, el botón ☰
+// de 14 px de alto y, en las tablas anchas, la columna de acciones (Ver, Historial, Editar) fuera de pantalla.
+@media (max-width: 576px) {
+  // Áreas táctiles de al menos 44 px en las acciones de las tablas y en el botón del menú.
+  .table .td-actions .btn,
+  .table .td-actions app-historial .btn {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    margin: 2px !important;
+  }
+  .table .td-actions { white-space: nowrap; }
+  .navbar .navbar-toggler {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  // La columna de acciones queda fija a la derecha mientras el resto de la tabla se desliza.
+  .table-responsive .table td.td-actions,
+  .table-responsive .table:has(td.td-actions) thead th:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: #fff;
+    box-shadow: -6px 0 6px -6px rgba(0, 0, 0, 0.25);
+  }
+}
