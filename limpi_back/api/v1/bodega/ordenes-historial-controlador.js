@@ -43,7 +43,7 @@ function validarFiltros(q) {
 async function historial(req, res) {
   const filtros = validarFiltros(req.query);
   // Carga diferida: los modelos requieren la BD real al cargarse (mismo patrón que recepcion-controlador).
-  const data = await require('../../../services/bodega/ordenes-historial').historial(filtros);
+  const data = await require('../../../services/bodega/ordenes-historial-pagado').historial(filtros);
   return res.json({ ok: true, data: data, meta: { desde: filtros.desde, hasta: filtros.hasta, proveedor_id: filtros.proveedorId, estado: filtros.estado } });
 }
 
