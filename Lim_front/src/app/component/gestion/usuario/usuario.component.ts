@@ -19,6 +19,8 @@ declare const $: any;
 import swal from 'sweetalert2';
 import { forkJoin } from 'rxjs';
 import { AlertasService } from 'src/app/services/alertas/alertas.service';
+import { ViewChild } from '@angular/core';
+import { NgForm } from '@angular/forms';
 
 @Component({
   selector: 'app-usuario',
@@ -40,6 +42,10 @@ export class UsuarioComponent implements OnInit {
   public searchInactivo;
 
   public passNew = null;
+
+  // AUT-053: resetForm() al limpiar, para que no aparezca "Contraseña es requerido." con el formulario ya enviado.
+  @ViewChild('f1', { static: false }) formCrear: NgForm;
+  @ViewChild('f3', { static: false }) formPassword: NgForm;
 
   // D-204: modal "Centros Asignados" de un usuario Supervisor.
   public supervisor: Usuario = null;
@@ -106,6 +112,7 @@ export class UsuarioComponent implements OnInit {
       this.usuario.password = crypt;
       this.usuarioService.crearUsuario(this.usuario).subscribe(
         response => {
+          this.formCrear.resetForm();
           this.usuario = new Usuario(1,"","","","","",1,1);
           this.obtenerUsuarios();
           this.obtenerUsuariosInactivos();
@@ -154,6 +161,7 @@ export class UsuarioComponent implements OnInit {
           this.obtenerUsuarios();
           $("#myModalEditPassword").modal('hide');
           this.passNew = null;
+          this.formPassword.resetForm();
           if(this.respuesta.filas != 0){
             this.alertaService.alertaExitoMsj('Contraseña Editada Correctamente')
           }else{
@@ -277,12 +285,13 @@ export class UsuarioComponent implements OnInit {
   }
 
   guardarCentros(): void {
+    if (this.centroElegido) { this.agregarCentro(); } // eligió un centro pero no presionó Agregar
     this.guardandoCentros = true;
     this.usuarioService.guardarCentrosSupervisor(this.supervisor.id, this.centrosSupervisor.map((c) => c.id)).subscribe(
       () => {
         this.guardandoCentros = false;
         $('#centrosModal').modal('hide');
-        this.alertaService.alertaExitoMsj('Centros Asignados Correctamente');
+        if (this.centrosSupervisor.length) { this.alertaService.alertaExitoMsj('Centros Asignados Correctamente'); } else { this.alertaService.showNotification('El supervisor quedó sin centros asignados', 'warning'); }
       },
       () => {
         this.guardandoCentros = false;
