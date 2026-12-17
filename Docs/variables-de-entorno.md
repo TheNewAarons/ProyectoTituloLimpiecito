@@ -22,6 +22,7 @@ en el código (etapa C2) requiere autorización por modificar código existente.
 | `SESION_LEGACY` | Sesión del ERP en las rutas antiguas: `completo` (escrituras y lecturas sensibles), `escrituras` (solo escrituras) u `off` (como antes) | **Sí** (`middleware/sesion-legacy.js`, AUT-048); vacía = `completo`. Es el interruptor de emergencia si un consumidor externo (app, extranet) queda bloqueado: cambiarla y reiniciar, sin desplegar |
 | `PRECIO_TOPE_DOBLE_FIRMA` | Monto (CLP) sobre el cual crear centro, crear/editar cliente o editar el precio pide el código de **otro** administrador | **Sí** (`services/caja/doble-firma-precio.js`, RF-CAJA-01); vacía = `50000000` |
 | `ERRORES_CON_DETALLE` | `si` muestra en las respuestas de error el detalle interno (SQL, `stack`, registros) como antes | **Sí** (`middleware/errores-sin-detalle.js`, RNF-SEC-02); vacía = ocultarlo en **cualquier** entorno. El detalle siempre queda en el log del servidor |
+| `STOCK_MAXIMO_PRODUCTO` | Tope de stock por producto en el **ingreso manual** (crear/editar producto, stock rápido, tallas). Recepción de OC y conteos no se limitan | **Sí** (`middleware/tope-stock-manual.js`); vacía o inválida = `50000`. Valor provisorio hasta que el negocio defina uno por producto |
 
 ## Desarrollo vs producción
 
@@ -36,6 +37,7 @@ en el código (etapa C2) requiere autorización por modificar código existente.
 | `SESION_LEGACY` | Vacía (`completo`) | Vacía (`completo`); `off` solo como emergencia y avisando al equipo |
 | `PRECIO_TOPE_DOBLE_FIRMA` | Vacía (50.000.000) | La que defina el dueño (vacía = 50.000.000) |
 | `ERRORES_CON_DETALLE` | Vacía; `si` solo mientras se depura | **Vacía** (nunca `si`) |
+| `STOCK_MAXIMO_PRODUCTO` | Vacía (50.000) | Vacía (50.000) hasta que el negocio defina otro |
 | `SMTP_*` | Cuenta de pruebas o vacío (RF-BOD-03 responde `SMTP_NO_CONFIGURADO` 503 si faltan; el envío de orden de compra falla sin tocar la BD). **No usar el SMTP real** con una BD que tenga correos de clientes: el cron de las 18:00 envía correos de verdad | Cuenta real, **rotada** |
 | `EMPRESA_NOMBRE`, `EMPRESA_RUT` | Opcionales: el código usa defaults si faltan | Datos reales de la empresa |
 | `TRANSBANK_ENV` | `integration` (credenciales públicas de pruebas de Transbank) | `production` |

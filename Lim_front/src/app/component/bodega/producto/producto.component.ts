@@ -186,7 +186,7 @@ export class ProductoComponent implements OnInit {
             this.alertaService.alertaExitoMsj('Producto Creado Correctamante')
           } else {
             this.loading = !this.loading;
-            this.alertaService.alertaExitoMsj('Por favor escriba otro nombre para el producto')
+            this.alertaService.alertaErrorMsj('No se guardó', response.mensaje || 'Por favor escriba otro nombre para el producto')
           }
         },
         (error) => {

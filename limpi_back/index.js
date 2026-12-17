@@ -98,6 +98,8 @@ api.use('/cliente', Clientes);
 //Rutas para Producto
 // const Productos = require('./routes/sistema_base/Producto'); //antiguo
 const Productos = require('./api/apartado_base/producto/routes');
+api.use('/producto', require('./middleware/limite-producto')); // precio/stock fuera de INT: mensaje en vez de error de BD
+api.use('/producto', require('./middleware/tope-stock-manual').legacyProducto); // tope de stock manual (STOCK_MAXIMO_PRODUCTO)
 api.use('/producto', Productos);
 
 //Rutas para Salude
@@ -128,6 +130,7 @@ api.use('/trabajador', Trabajadore);
 //Ruta para Stock Rapido
 // const Stock = require('./routes/sistema_base/Stock_rapido'); //antiguo
 const Stock = require('./api/apartado_base/stock_rapido/routes');
+api.use('/stock', require('./middleware/tope-stock-manual').legacyStock); // tope de stock manual (STOCK_MAXIMO_PRODUCTO)
 api.use('/stock', Stock);
 
 //Ruta para Centro de costo
@@ -353,6 +356,7 @@ app.use(process.env.PREFIJO + '/api/v1/cajas', CajasV1);
 
 // RF-BOD-01 (solicitudes de insumos/EPP) y RF-BOD-03 (proveedores, órdenes de compra), SOLO bajo /api/v1.
 const BodegaV1 = require('./api/v1/bodega/routes');
+app.use(['/stock-rapido', '/producto-modelos'].map((r) => process.env.PREFIJO + '/api/v1/bodega' + r), require('./middleware/auth').autenticar, require('./middleware/tope-stock-manual').v1Bodega); // tope de stock manual, tras la sesión
 app.use(process.env.PREFIJO + '/api/v1/bodega', BodegaV1);
 
 // RF-FAC-01: estado de pago de ingresos/egresos (facturas), SOLO bajo /api/v1 (solo Admin).
