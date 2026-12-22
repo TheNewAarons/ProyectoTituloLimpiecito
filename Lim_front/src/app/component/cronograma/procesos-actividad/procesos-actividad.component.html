@@ -1,0 +1,41 @@
+<div class="main-content">
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-header card-header-rose card-header-icon">
+        <div class="card-icon"><i class="material-icons">format_list_numbered</i></div>
+        <h4 class="card-title">Procesos de la tarea{{ actividad ? ': ' + actividad.nombre : '' }}</h4>
+        <p class="card-category">Los pasos que forman la tarea (por ejemplo barrer, trapear, secar). Aplican a todas las tareas de esta actividad. Un proceso desactivado deja de pedirse, pero su historial se conserva.</p>
+        <button mat-raised-button class="btn btn-warning btn-sm" (click)="volver()">Volver</button>
+      </div>
+      <div class="card-body">
+        <p *ngIf="cargando">Cargando…</p>
+        <div class="table-responsive" *ngIf="!cargando">
+          <table class="table table-sm">
+            <thead><tr><th>Orden</th><th>Proceso</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+              <tr *ngFor="let p of procesos" [class.text-muted]="p.estado !== 1">
+                <td>{{ p.orden }}</td>
+                <td>{{ p.nombre }}</td>
+                <td>{{ p.estado === 1 ? 'Activo' : 'Desactivado' }}</td>
+                <td class="text-right">
+                  <button class="btn btn-link btn-sm" (click)="renombrar(p)">Renombrar</button>
+                  <button *ngIf="!p.columna_legacy" class="btn btn-link btn-sm" [class.text-danger]="p.estado === 1" (click)="cambiarEstado(p)">{{ p.estado === 1 ? 'Desactivar' : 'Activar' }}</button>
+                  <small *ngIf="p.columna_legacy" class="text-muted" title="La app laboral marca este proceso por su número">Original</small>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="row align-items-end mt-2">
+          <div class="col-12 col-md-6">
+            <label class="d-block" for="pr-nuevo">Nuevo proceso</label>
+            <input id="pr-nuevo" class="form-control" maxlength="100" [(ngModel)]="nuevo" (keyup.enter)="agregar()" placeholder="Ej.: Secado">
+          </div>
+          <div class="col-12 col-md-3">
+            <button mat-raised-button class="btn btn-success btn-sm" [disabled]="!nuevo?.trim()" (click)="agregar()">Agregar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
