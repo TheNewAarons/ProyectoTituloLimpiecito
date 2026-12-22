@@ -70,4 +70,26 @@ export class CronogramaTicketsService {
   editarProceso(id: number, cambios: { nombre?: string; estado?: number }): Observable<Respuesta<ProcesoTarea>> {
     return this.http.patch<Respuesta<ProcesoTarea>>(this.url + '/procesos/' + id, cambios, this.opciones());
   }
+
+  // AUT-057: finalizar con confirmación / reabrir.
+  resumenCierre(cronogramaId: number): Observable<Respuesta<ResumenCierre>> {
+    return this.http.get<Respuesta<ResumenCierre>>(this.url + '/' + cronogramaId + '/cierre', this.opciones());
+  }
+
+  finalizar(cronogramaId: number, motivo?: string): Observable<Respuesta<any>> {
+    return this.http.post<Respuesta<any>>(this.url + '/' + cronogramaId + '/finalizar', { motivo: motivo }, this.opciones());
+  }
+
+  reabrir(cronogramaId: number, motivo: string): Observable<Respuesta<any>> {
+    return this.http.post<Respuesta<any>>(this.url + '/' + cronogramaId + '/reabrir', { motivo: motivo }, this.opciones());
+  }
+}
+
+export interface ResumenCierre {
+  cronograma_id: number; estado: number; fecha_termino: string; hoy: string; antes_de_termino: boolean;
+  listas_abiertas: { pev: number; supervisor: number };
+  dias_sin_registro: number; tareas_incompletas: number;
+  pendientes: { linea: number; tarea: string; fecha: string; estado: 'SIN_REGISTRO' | 'INCOMPLETA' }[];
+  puede_reabrir: boolean;
+  historial: { accion: 'FINALIZAR' | 'REABRIR'; fecha: string; usuario: string; motivo: string }[];
 }
