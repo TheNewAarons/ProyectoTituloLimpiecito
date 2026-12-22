@@ -153,7 +153,7 @@ describe('ROLES_GESTION_USUARIOS', () => {
     delete process.env.ROLES_GESTION_USUARIOS;
     jest.resetModules();
     const roles = require('../../config/roles');
-    expect(roles.ROLES_GESTION_USUARIOS).toEqual(['Administrador']);
+    expect(roles.ROLES_GESTION_USUARIOS).toEqual(['Administrador', 'Gerencial']); // RNF-SEC-03
     expect(roles.gestionaUsuarios('ADMINISTRADOR')).toBe(true);
     expect(roles.gestionaUsuarios('Operaciones')).toBe(false);
     expect(roles.gestionaUsuarios(null)).toBe(false);

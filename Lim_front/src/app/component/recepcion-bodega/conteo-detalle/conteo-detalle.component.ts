@@ -9,6 +9,7 @@ import { LoginService } from '../../../services/login/login.service';
 import { ConteoDetalle, ConteoItem, ResultadoAprobacionConteo, ETIQUETA_CONTEO, BADGE_CONTEO } from '../../../model/recepcion-bodega';
 import { mostrarErrorBodega } from '../../solicitudes-bodega/solicitudes-bodega.errores';
 import { nuevaPaginacion } from '../../paginacion/paginacion';
+import { esAdministrador } from 'src/app/services/sesion/roles';
 
 // RF-BOD-07: captura del conteo físico; aprobar (solo Administrador) genera los AJUSTE en el kardex
 @Component({
@@ -43,7 +44,7 @@ export class ConteoDetalleComponent implements OnInit {
     //EL TOKEN TRAE role AUNQUE UsuarioDetalle NO LO DECLARE
     const usuario = this.loginService.obtenerDatosUsuario() as unknown as { role?: { nombre: string } } | false;
     const nombreRol = usuario && usuario.role && usuario.role.nombre;
-    this.esAdmin = !!(nombreRol && String(nombreRol).toUpperCase() === 'ADMINISTRADOR');
+    this.esAdmin = esAdministrador(nombreRol); // RNF-SEC-03: Administrador o Gerencial
     this.cargar();
   }
 

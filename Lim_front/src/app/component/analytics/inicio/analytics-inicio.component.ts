@@ -6,6 +6,7 @@ import { LoginService } from '../../../services/login/login.service';
 import { FilaGastosGenerales, FilaRentabilidad, PuntoTendencia, ResumenFinanciero, SerieGrafico } from '../../../model/analytics';
 import { generarMeses, mesActualSantiago } from '../compartido/filtro-periodo/filtro-periodo.component';
 import { Variacion, variacionMensual } from '../compartido/csv';
+import { esAdministrador } from 'src/app/services/sesion/roles';
 
 // RF-BI-01a: inicio de Analytics = resumen del mes + una tarjeta por tablero. Los datos financieros
 // solo los pide el Administrador (el backend responde 403 a Operaciones). Cada dato falla por separado.
@@ -39,7 +40,7 @@ export class AnalyticsInicioComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const usuario = this.loginService.obtenerDatosUsuario();
-    this.esAdmin = !!(usuario && usuario.role && usuario.role.nombre === 'Administrador');
+    this.esAdmin = !!(usuario && usuario.role && esAdministrador(usuario.role.nombre)); // RNF-SEC-03
 
     this.pedir(this.analyticsService.stockCriticoBodega().pipe(map((r) => r.data.length)))
       .subscribe((n: number | null) => this.stockCritico = n);

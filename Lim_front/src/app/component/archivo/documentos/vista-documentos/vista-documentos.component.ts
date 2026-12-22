@@ -10,6 +10,7 @@ import { CategoriaService } from 'src/app/services/documento/categoria/categoria
 import { Documento } from 'src/app/model/documento';
 import { AlertasService } from 'src/app/services/alertas/alertas.service';
 import { ElementRef, ViewChild } from '@angular/core';
+import { esAdministrador } from 'src/app/services/sesion/roles';
 
 @Component({
   selector: 'app-vista-documentos',
@@ -190,7 +191,7 @@ export class VistaDocumentosComponent implements OnInit {
   // Reemplazar el archivo es solo para Administrador (PUT /api/v1/archivos/:id/archivo); sin distinguir mayúsculas.
   esAdmin(): boolean {
     const rol = this.usuario && this.usuario.role ? String(this.usuario.role.nombre) : '';
-    return rol.toUpperCase() === 'ADMINISTRADOR';
+    return esAdministrador(rol); // RNF-SEC-03: Administrador o Gerencial
   }
 
   private mensajeError(error, porDefecto: string): string {

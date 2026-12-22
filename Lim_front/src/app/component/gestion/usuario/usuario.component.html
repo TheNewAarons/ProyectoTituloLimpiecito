@@ -98,7 +98,7 @@
                         <td class="td-actions text-right">
                           <app-historial [compacto]="true" entidad="usuarios" [entidadId]="usuario.id" [titulo]="'Usuario ' + usuario.nombre + ' ' + usuario.apellido"></app-historial>
                           <button
-                            *ngIf="usuarioLog.role.nombre === 'Administrador' && usuario.role?.nombre === 'Supervisor'"
+                            *ngIf="esAdministrador(usuarioLog.role.nombre) && usuario.role?.nombre === 'Supervisor'"
                             mat-raised-button
                             type="button"
                             title="Centros Asignados"

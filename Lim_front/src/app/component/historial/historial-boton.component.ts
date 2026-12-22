@@ -2,6 +2,7 @@ import { Component, Input } from '@angular/core';
 import { MatDialog } from '@angular/material';
 import { LoginService } from '../../services/login/login.service';
 import { HistorialDialogoComponent } from './historial-dialogo.component';
+import { esAdministrador } from 'src/app/services/sesion/roles'; // RNF-SEC-03: Administrador o Gerencial
 
 // RNF-SEC-02: botón "Historial" que se pone junto a los botones de una decisión con dinero.
 // Uso: <app-historial entidad="cajas" [entidadId]="caja?.id" titulo="Caja 2026-11"></app-historial>
@@ -26,7 +27,7 @@ export class HistorialBotonComponent {
   visible(): boolean {
     const u: any = this.loginService.obtenerDatosUsuario();
     const rol = u && u.role && u.role.nombre ? String(u.role.nombre) : '';
-    return rol.toUpperCase() === 'ADMINISTRADOR' && !!this.entidad && this.entidadId !== null && this.entidadId !== undefined;
+    return esAdministrador(rol) && !!this.entidad && this.entidadId !== null && this.entidadId !== undefined;
   }
 
   abrir() {

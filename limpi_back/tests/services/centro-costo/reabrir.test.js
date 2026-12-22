@@ -22,7 +22,7 @@ const AppError = require('../../../libs/app-error');
 const rolesReabrir = require('../../../middleware/auth').requerirRol.mock.calls.map((c) => c.slice());
 
 it('pedir código y reabrir son solo para Administrador', () => {
-  expect(rolesReabrir).toEqual([['Administrador'], ['Administrador']]);
+  expect(rolesReabrir).toEqual([['Administrador', 'Gerencial'], ['Administrador', 'Gerencial']]); // RNF-SEC-03
 });
 
 const cerrado = { estado: 0, cajaId: 14, fecha_cierre: '2026-11-27', total_costos: 10, utilidad: 5 };

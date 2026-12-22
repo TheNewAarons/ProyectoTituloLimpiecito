@@ -21,6 +21,7 @@ import { forkJoin } from 'rxjs';
 import { AlertasService } from 'src/app/services/alertas/alertas.service';
 import { ViewChild } from '@angular/core';
 import { NgForm } from '@angular/forms';
+import { esAdministrador } from 'src/app/services/sesion/roles';
 
 @Component({
   selector: 'app-usuario',
@@ -28,6 +29,7 @@ import { NgForm } from '@angular/forms';
   styleUrls: ['./usuario.component.css']
 })
 export class UsuarioComponent implements OnInit {
+  esAdministrador = esAdministrador; // RNF-SEC-03: para el template (Administrador o Gerencial)
 
   public usuario:Usuario;
   public usuarioEdit:Usuario;

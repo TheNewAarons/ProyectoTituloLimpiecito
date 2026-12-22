@@ -11,6 +11,7 @@ import { AlertasService } from 'src/app/services/alertas/alertas.service';
 
 //MODELOS
 import { EstadoPagoLiquidacion } from '../../../model/liquidacion-pago';
+import { esAdministrador } from 'src/app/services/sesion/roles';
 
 @Component({
   selector: 'app-liquidacion',
@@ -57,7 +58,7 @@ export class LiquidacionComponent implements OnInit {
     //app_guard.service.ts) pero como 'Administrador' en la BD local (ver services/constantes.js
     //del backend). Se compara sin distinguir mayúsculas para no ocultar la acción al Admin real.
     const nombreRol = this.usuario && this.usuario.role && this.usuario.role.nombre;
-    this.esAdmin = !!(nombreRol && String(nombreRol).toUpperCase() === 'ADMINISTRADOR');
+    this.esAdmin = esAdministrador(nombreRol); // RNF-SEC-03: Administrador o Gerencial
     this.obtenerLiquidaciones();
   }
 

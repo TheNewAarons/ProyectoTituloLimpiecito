@@ -7,6 +7,7 @@ import { LoginService } from '../../../services/login/login.service';
 declare const $: any;
 import swal from 'sweetalert2';
 import { AlertasService } from 'src/app/services/alertas/alertas.service';
+import { esAdministrador } from 'src/app/services/sesion/roles';
 
 @Component({
   selector: 'app-stock',
@@ -53,7 +54,7 @@ export class StockComponent implements OnInit {
   puedeAnular(stock): boolean {
     // Sin distinguir mayúsculas (como el backend y vista-caja): el rol puede venir como 'ADMINISTRADOR'.
     const rol = String(this.usuario && this.usuario.role ? this.usuario.role.nombre : '').toUpperCase();
-    return !stock.anulada_at && (rol === 'ADMINISTRADOR' || rol === 'OPERACIONES');
+    return !stock.anulada_at && (esAdministrador(rol) || rol === 'OPERACIONES'); // RNF-SEC-03
   }
 
   anularStock(stock) {
