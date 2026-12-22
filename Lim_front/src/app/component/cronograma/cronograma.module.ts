@@ -19,6 +19,8 @@ import { PaginacionModule } from '../paginacion/paginacion';
 import { TicketsCronogramaComponent } from './tickets-cronograma/tickets-cronograma.component'; // RF-PEV-03
 import { ProcesosActividadComponent } from './procesos-actividad/procesos-actividad.component'; // RF-PEV-03
 import { TicketsDiaComponent } from './tickets-dia/tickets-dia.component'; // RF-PEV-03: procesos en el diálogo del día
+import { CierreCronogramaComponent } from './cierre-cronograma/cierre-cronograma.component'; // AUT-057: finalizar / reabrir
+import { CronogramaVencidoPipe } from 'src/app/pipe/cronograma-vencido.pipe'; // AUT-057
 
 @NgModule({
   declarations: [
@@ -27,6 +29,8 @@ import { TicketsDiaComponent } from './tickets-dia/tickets-dia.component'; // RF
     TicketsCronogramaComponent,
     ProcesosActividadComponent,
     TicketsDiaComponent,
+    CierreCronogramaComponent,
+    CronogramaVencidoPipe,
     VerClientesComponent,
     VerCronogramasComponent,
     VerCronogramaComponent,

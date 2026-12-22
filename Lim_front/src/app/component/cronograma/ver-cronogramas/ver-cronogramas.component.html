@@ -49,6 +49,7 @@
                       <h4 class="card-title"><b>Mes:</b>{{ activo.mes | mes }}</h4>
                       <h4 class="card-title"><b>Año:</b>{{ activo.anio }}</h4>
                       <h4 class="card-title"><b>Turno:</b>{{ activo.turno.nombre }}</h4>
+                      <p *ngIf="activo | cronogramaVencido" class="text-warning mb-1"><b>Vencido: pendiente de finalizar</b></p>
                       <div>
                         <button
                           style="padding: 5px; margin: 0px"

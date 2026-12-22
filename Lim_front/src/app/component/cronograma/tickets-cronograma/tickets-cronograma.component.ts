@@ -76,6 +76,11 @@ export class TicketsCronogramaComponent implements OnInit {
     return rep ? rep.tickets.filter((t) => t.actividad_paso_id === p.id && t.estado === 'VIGENTE')[0] : undefined;
   }
 
+  // AUT-057 (diseño): procesos marcados en la repetición elegida, para mostrar el avance "2/3".
+  hechos(l: LineaTickets): number {
+    return l.pasos.filter((p) => !!this.ticket(l, p)).length;
+  }
+
   completadas(): number {
     return this.lineas.filter((l) => l.repeticiones.some((r) => r.estado === 'COMPLETADA')).length;
   }

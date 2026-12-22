@@ -1,0 +1,8 @@
+<span class="lado-derecho">
+  <button *ngIf="estado !== 2" mat-raised-button class="btn btn-rose btn-sm" (click)="finalizar()">Finalizar</button>
+  <button *ngIf="estado === 2 && resumen?.puede_reabrir" mat-raised-button class="btn btn-warning btn-sm" (click)="reabrir()">Reabrir</button>
+  <small *ngIf="ultimoCierre" class="text-muted d-block text-right">
+    Finalizado por {{ ultimoCierre.usuario || 'sin registro' }} el {{ ultimoCierre.fecha | date: 'dd/MM/yyyy HH:mm' }}
+    <span *ngIf="ultimoCierre.motivo">({{ ultimoCierre.motivo }})</span>
+  </small>
+</span>

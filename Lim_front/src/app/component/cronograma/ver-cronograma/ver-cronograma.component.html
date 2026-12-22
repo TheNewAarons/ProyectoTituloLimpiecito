@@ -14,7 +14,7 @@
             <button mat-raised-button [routerLink]="['/cronograma/ver-cronogramas', id_cliente,cronograma?.cliente?.representante]" class="btn btn-warning btn-sm">Volver</button>
             <button *ngIf="cronograma?.estado === 1" mat-raised-button [routerLink]="['/cronograma/editar-cronograma',id_cliente,id_cronograma,turno]" class="btn btn-success btn-sm" >Editar</button>
             <button mat-raised-button [routerLink]="['/cronograma/tickets', id_cliente, id_cronograma, turno]" class="btn btn-info btn-sm">Tickets del día</button>
-            <button mat-raised-button class="btn btn-rose btn-sm lado-derecho" (click)="finalizar()" [disabled]="cronograma?.estado === 2">Finalizar</button>
+            <app-cierre-cronograma *ngIf="cronograma" [cronogramaId]="id_cronograma" [estado]="cronograma?.estado" (cambio)="obtenerCronograma()"></app-cierre-cronograma>
           </div>
           <div class="card-body">
             <div>

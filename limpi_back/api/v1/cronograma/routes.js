@@ -22,4 +22,10 @@ router.get('/actividades/:id/procesos', asyncHandler(c.listarProcesos));
 router.post('/actividades/:id/procesos', soloProcesos, asyncHandler(c.crearProceso));
 router.patch('/procesos/:id', soloProcesos, asyncHandler(c.editarProceso));
 
+// AUT-057: finalizar con confirmación / reabrir (admin o gerencial, lo valida el servicio), auditados.
+const cierre = require('./controlador-cierre');
+router.get('/:id/cierre', asyncHandler(cierre.resumen));
+router.post('/:id/finalizar', asyncHandler(cierre.finalizar));
+router.post('/:id/reabrir', asyncHandler(cierre.reabrir));
+
 module.exports = router;
