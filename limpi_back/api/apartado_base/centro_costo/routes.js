@@ -4,7 +4,7 @@ const controlador = require('./controlador')
 // RNF-SEC-02 (AUT-020): cerrar exige sesión; mismos roles que hoy ven el botón Cerrar (todos menos APOYO_LVL_1).
 // Sin Supervisor: el front calcula los totales del cierre con montos que al Supervisor ya no se le envían.
 const { autenticar, requerirRol } = require('../../../middleware/auth')
-const PUEDEN_CERRAR = ['Administrador', 'RRHH', 'Operaciones']
+const PUEDEN_CERRAR = ['Administrador', 'Gerencial', 'RRHH', 'Operaciones'] // RNF-SEC-03 (AUT-056)
 
 // RF-CAJA-01 + RNF-SEC-02: crear exige sesión y, sobre el tope, el código de otro administrador (doble firma).
 // Corre antes de la ruta legacy de abajo (misma URL); si deja pasar, sigue a controlador.crearCentroCosto sin cambios.

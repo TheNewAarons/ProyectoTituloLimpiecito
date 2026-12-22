@@ -13,6 +13,7 @@ import { RecepcionBodegaService } from '../../../services/recepcion-bodega/recep
 import { ProductoModelo, ProductoTalla } from '../../../model/producto-modelo';
 import { Proveedor } from '../../../model/recepcion-bodega';
 import { mostrarErrorBodega } from '../../solicitudes-bodega/solicitudes-bodega.errores';
+import { esAdministrador } from 'src/app/services/sesion/roles';
 
 declare const $: any;
 
@@ -68,7 +69,7 @@ export class ModeloDetalleComponent implements OnInit, OnDestroy {
   }
 
   get puedeGestionarTallas(): boolean {
-    return this.rol === 'Administrador' || this.rol === 'Operaciones';
+    return esAdministrador(this.rol) || this.rol === 'Operaciones'; // RNF-SEC-03
   }
 
   // Misma regla que el listado de productos para desactivar, activar y borrar

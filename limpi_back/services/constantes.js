@@ -14,7 +14,7 @@ module.exports = {
   // (Yocy) no existe todavia en esa BD local; se deja una lista configurable con el nombre mas
   // probable segun el spec. Revisar/ajustar antes de habilitar el flujo en un ambiente con el
   // rol real creado (TASK_PLAN).
-  ROL_ADMIN_NOMBRES: ['Administrador'],
+  ROL_ADMIN_NOMBRES: ['Administrador', 'Gerencial'], // RNF-SEC-03 (AUT-056): Gerencial = mismos permisos que Administrador
   ROL_RRHH_NOMBRES: ['RRHH', 'Recursos Humanos'],
   // RF-BOD-03 — rol todavía no existe en la tabla `roles` de la BD local (aseolimp_minda_oficial09:
   // solo Administrador/RRHH/Supervisor/APOYO_LVL_1); se deja el nombre mas probable segun el spec.

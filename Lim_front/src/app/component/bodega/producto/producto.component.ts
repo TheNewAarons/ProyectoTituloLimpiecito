@@ -14,6 +14,7 @@ import { ProductoModeloService } from '../../../services/producto/producto-model
 declare const $: any;
 import swal from 'sweetalert2';
 import { AlertasService } from 'src/app/services/alertas/alertas.service';
+import { esAdministrador } from 'src/app/services/sesion/roles';
 
 @Component({
   selector: 'app-producto',
@@ -100,7 +101,7 @@ export class ProductoComponent implements OnInit {
   }
   get puedeGestionarTallas(): boolean {
     const rol: string = this.usuario && this.usuario.role ? this.usuario.role.nombre : '';
-    return rol === 'Administrador' || rol === 'Operaciones';
+    return esAdministrador(rol) || rol === 'Operaciones'; // RNF-SEC-03
   }
   get productosAgrupables(): ProductoTalla[] {
     return (this.productos || []).filter((p) => !p.modelo_id);

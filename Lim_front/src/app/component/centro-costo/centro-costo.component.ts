@@ -11,6 +11,7 @@ import { AlertasService } from 'src/app/services/alertas/alertas.service';
 import { forkJoin } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import swal from 'sweetalert2';
+import { esAdministrador } from 'src/app/services/sesion/roles';
 
 declare const $: any;
 
@@ -53,7 +54,7 @@ export class CentroCostoComponent implements OnInit {
     this.usuario = this.loginService.obtenerDatosUsuario();
     // reabrir un CC: solo Administrador (el backend también lo exige)
     const nombreRol = this.usuario && this.usuario.role && this.usuario.role.nombre;
-    this.esAdmin = !!(nombreRol && String(nombreRol).toUpperCase() === 'ADMINISTRADOR');
+    this.esAdmin = esAdministrador(nombreRol); // RNF-SEC-03: Administrador o Gerencial
     // Supervisor no ve montos ni crea CC (el alta pide precio del servicio)
     this.esSupervisor = nombreRol === 'Supervisor';
   }

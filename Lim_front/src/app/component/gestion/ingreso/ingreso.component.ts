@@ -8,6 +8,7 @@ import { EgresoService } from '../../../services/egreso/egreso.service';
 import { LoginService } from '../../../services/login/login.service';
 import { AlertasService } from '../../../services/alertas/alertas.service';
 import { anularConCodigo } from '../anular-con-codigo';
+import { esAdministrador } from 'src/app/services/sesion/roles';
 
 // RF-FAC-01: ingresos de centros de costo (cc_ingresos) con su estado de pago. Mismo patrón que Egresos.
 @Component({
@@ -37,7 +38,7 @@ export class IngresoComponent implements OnInit {
   ngOnInit(): void {
     const usuario = this.loginService.obtenerDatosUsuario();
     const nombreRol = usuario && usuario.role && usuario.role.nombre;
-    this.esAdmin = !!(nombreRol && String(nombreRol).toUpperCase() === 'ADMINISTRADOR');
+    this.esAdmin = esAdministrador(nombreRol); // RNF-SEC-03: Administrador o Gerencial
     this.obtenerIngresos();
     this.obtenerResumenFacturas();
   }

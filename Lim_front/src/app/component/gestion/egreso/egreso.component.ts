@@ -12,6 +12,7 @@ declare const $: any;
 import swal from 'sweetalert2';
 import { AlertasService } from 'src/app/services/alertas/alertas.service';
 import { anularConCodigo } from '../anular-con-codigo';
+import { esAdministrador } from 'src/app/services/sesion/roles';
 
 @Component({
   selector: 'app-egreso',
@@ -55,7 +56,7 @@ export class EgresoComponent implements OnInit {
     //cambiar estito pe
     this.usuario = this.loginService.obtenerDatosUsuario();
     const nombreRol = this.usuario && this.usuario.role && this.usuario.role.nombre;
-    this.esAdmin = !!(nombreRol && String(nombreRol).toUpperCase() === 'ADMINISTRADOR');
+    this.esAdmin = esAdministrador(nombreRol); // RNF-SEC-03: Administrador o Gerencial
     this.obtenerCaja();
     this.egreso = new Egreso(1,'0',"",null,1,null,1,null,null,null,null,null,'PAGADA',null);
     this.obtenerEgresos();

@@ -34,6 +34,7 @@ import { forkJoin } from 'rxjs';
 import { EgresoService } from '../../../services/egreso/egreso.service';
 import { anularConCodigo } from '../../gestion/anular-con-codigo';
 import { nuevaPaginacion } from '../../paginacion/paginacion';
+import { esAdministrador } from 'src/app/services/sesion/roles';
 
 @Component({
   selector: 'app-ver-centro',
@@ -101,7 +102,7 @@ export class VerCentroComponent implements OnInit {
     return !!(this.usuario && this.usuario.role && this.usuario.role.nombre === 'Supervisor');
   }
   esAdmin(): boolean {
-    return !!(this.usuario && this.usuario.role && String(this.usuario.role.nombre).toUpperCase() === 'ADMINISTRADOR');
+    return !!(this.usuario && this.usuario.role && esAdministrador(this.usuario.role.nombre)); // RNF-SEC-03
   }
   //REABRIR LIQUIDACION CERRADA: PIDE MOTIVO (QUEDA EN LA AUDITORIA)
   reabrirLiquidacion(trabajador: CentroTrabajadorConLiquidacion): void {

@@ -28,8 +28,8 @@ export interface ChildrenItems {
 
 // roles: únicos roles con acceso (los mismos que exige el backend, spec §2.3); sin roles = todos.
 // excluir: roles que ya redirigen los guards existentes (Restriccion/Archivo/LvlApp), solo para no mostrarles el ítem.
-const ADMIN = ['Administrador'];
-const ADMIN_OPS = ['Administrador', 'Operaciones'];
+const ADMIN = ['Administrador', 'Gerencial']; // RNF-SEC-03 (AUT-056): Gerencial ve lo mismo que Administrador
+const ADMIN_OPS = ['Administrador', 'Gerencial', 'Operaciones'];
 const APOYO = 'APOYO_LVL_1';
 const ARCHIVO = 'LVL_ARCHIVO';
 const LVL_APP = 'LVL_APP';

@@ -16,6 +16,7 @@ import { forkJoin } from 'rxjs';
 //MODELOS
 import { ResumenPendientesPago } from '../../../model/liquidacion-pago';
 import { CajaResumen } from '../../../model/caja-resumen';
+import { esAdministrador } from 'src/app/services/sesion/roles';
 
 export class detalleLiquidacion {
   constructor(
@@ -106,7 +107,7 @@ export class VistaCajaComponent implements OnInit {
     //'ADMINISTRADOR' en app_guard.service.ts y como 'Administrador' en services/constantes.js
     //del backend; se compara sin distinguir mayúsculas.
     const nombreRol = this.usuario && this.usuario.role && this.usuario.role.nombre;
-    this.esAdmin = !!(nombreRol && String(nombreRol).toUpperCase() === 'ADMINISTRADOR');
+    this.esAdmin = esAdministrador(nombreRol); // RNF-SEC-03: Administrador o Gerencial
     this.ObtenerDatos()
   }
   //OBTENER CAJA ACTIVA, EGRESOS GENERAL Y CENTRO DE COSTOS
