@@ -93,6 +93,7 @@ api.use('/rol', Roles);
 //Rutas para Cliente
 // const Clientes = require('./routes/sistema_base/Cliente'); //antiguo
 const Clientes = require('./api/apartado_base/cliente/routes');
+api.use('/cliente', require('./middleware/alcance-supervisor-cronograma').clientes); // RF-PEV-03: supervisor ve solo sus clientes
 api.use('/cliente', Clientes);
 
 //Rutas para Producto
@@ -309,6 +310,8 @@ api.use('/turno_tarea', Turnotarea);
 
 /*** RUTAS PARA CRONOGRAMA */
 const Cronograma = require('./api/apartado_cronograma/cronograma/routes')
+api.use('/cronograma', require('./middleware/alcance-supervisor-cronograma').cronograma); // RF-PEV-03: supervisor solo sus cronogramas
+api.use('/cronograma', require('./middleware/tickets-cronograma-borrado')); // RF-PEV-03: no borrar líneas con tickets
 api.use('/cronograma',Cronograma)
 
 const Checkeo = require('./api/apartado_cronograma/chekeo/routes')
@@ -412,6 +415,8 @@ app.use(process.env.PREFIJO + '/api/v1/pev', autenticar, requerirRol.apply(null,
 // RF-BI-01a: analytics (solo GET); roles por sub-recurso dentro del router (D-145).
 const AnalyticsV1 = require('./api/v1/analytics/routes');
 app.use(process.env.PREFIJO + '/api/v1/analytics', autenticar, AnalyticsV1);
+// RF-PEV-03 (AUT-055): tickets por proceso del cronograma. Prefijo propio para no pasar por el router legacy /cronograma.
+app.use(process.env.PREFIJO + '/api/v1/cronograma-tickets', autenticar, require('./middleware/auth').revalidarUsuario, requerirRol.apply(null, require('./services/pev/tickets-cronograma').ROLES_TICKETS), require('./api/v1/cronograma/routes'));
 
 app.use(process.env.PREFIJO + '/api/v1', require('./middleware/errores').noEncontrado); // RNF-API-02: 404 JSON solo en /api/v1
 app.use(require('./middleware/errores').manejadorErrores); // RNF-API-02: debe ir después de las rutas

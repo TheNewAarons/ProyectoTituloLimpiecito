@@ -10,6 +10,7 @@
             </label>
         </div>
         </div>
+        <app-tickets-dia *ngIf="check.check" [lineaId]="check.lineaCronogramaId" [fecha]="check.fecha"></app-tickets-dia>
         <div>
             <h3>Comentarios</h3>
             <textarea name="comentario" rows="2" cols="50" placeholder="Escriba Comentario"

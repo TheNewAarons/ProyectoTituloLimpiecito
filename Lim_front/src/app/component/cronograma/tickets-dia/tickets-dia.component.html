@@ -1,0 +1,41 @@
+<div *ngIf="!sinPermiso" class="mt-2">
+  <h3 class="mb-1">Procesos de la tarea</h3>
+  <p *ngIf="cargando">Cargando…</p>
+  <p *ngIf="!cargando && futuro" class="text-muted">Los procesos se marcan el día en que se realiza la tarea.</p>
+  <ng-container *ngIf="!cargando && linea && !futuro">
+    <p *ngIf="!editable" class="text-muted small mb-1">Solo lectura: el cronograma no está en curso o el día está fuera de su rango.</p>
+    <div class="d-flex flex-wrap align-items-center mb-2">
+      <select class="form-control mr-2 mb-1" style="max-width: 130px" [(ngModel)]="rep" aria-label="Repetición">
+        <option *ngFor="let r of linea.repeticiones" [ngValue]="r.repeticion">{{ r.repeticion }}ª vez</option>
+      </select>
+      <button *ngIf="editable" class="btn btn-link btn-sm mb-1" (click)="nuevaRepeticion()">+ Repetir</button>
+      <span class="badge ml-auto mb-1" [ngClass]="repActual()?.estado === 'COMPLETADA' ? 'badge-success' : 'badge-warning'">
+        {{ repActual()?.estado === 'COMPLETADA' ? 'Completada' : 'Incompleta' }}
+      </span>
+    </div>
+    <select *ngIf="editable && linea.trabajadores.length" class="form-control mb-2" [(ngModel)]="trabajador" aria-label="Trabajador que hizo el proceso">
+      <option [ngValue]="undefined">— Quién lo hizo —</option>
+      <option *ngFor="let t of linea.trabajadores" [ngValue]="t.id">{{ t.nombre }}</option>
+    </select>
+    <p *ngIf="editable && !linea.trabajadores.length" class="text-muted small mb-2">Sin trabajadores asignados en PEV a esta tarea para este día. Asígnalos en Asignación PEV.</p>
+    <span *ngIf="!linea.pasos.length" class="text-muted">La tarea no tiene procesos activos.</span>
+    <div *ngFor="let p of linea.pasos" class="d-flex flex-wrap align-items-center border-bottom py-1">
+      <ng-container *ngIf="ticket(p) as t; else sinTicket">
+        <i class="material-icons text-success mr-1" style="font-size: 20px">check_circle</i>
+        <strong class="mr-1">{{ p.nombre }}:</strong>
+        <span class="mr-1">{{ t.trabajador }} · {{ t.marcado_at | date:'HH:mm' }}</span>
+        <small class="text-muted mr-1" *ngIf="t.marcado_por">(marcó {{ t.marcado_por }})</small>
+        <span class="ml-auto">
+          <button *ngIf="t.corregible" class="btn btn-link btn-sm p-1" (click)="corregir(t)">Corregir</button>
+          <button *ngIf="t.corregible" class="btn btn-link btn-sm text-danger p-1" (click)="anular(t)">Anular</button>
+          <button class="btn btn-link btn-sm p-1" (click)="historial(t)">Historial</button>
+        </span>
+      </ng-container>
+      <ng-template #sinTicket>
+        <i class="material-icons text-muted mr-1" style="font-size: 20px">radio_button_unchecked</i>
+        <span>{{ p.nombre }}</span>
+        <button *ngIf="editable" class="btn btn-info btn-sm ml-auto" [disabled]="enviando" (click)="marcar(p)">Marcar</button>
+      </ng-template>
+    </div>
+  </ng-container>
+</div>

@@ -16,11 +16,17 @@ import { DialogAgregarComponent } from './dialog-agregar/dialog-agregar.componen
 import { EstadoCronogramaPipe } from 'src/app/pipe/estado-cronograma.pipe';
 import { AsignacionesCronogramaComponent } from './asignaciones-cronograma/asignaciones-cronograma.component'; // RF-PEV-02 (obs. 12)
 import { PaginacionModule } from '../paginacion/paginacion';
+import { TicketsCronogramaComponent } from './tickets-cronograma/tickets-cronograma.component'; // RF-PEV-03
+import { ProcesosActividadComponent } from './procesos-actividad/procesos-actividad.component'; // RF-PEV-03
+import { TicketsDiaComponent } from './tickets-dia/tickets-dia.component'; // RF-PEV-03: procesos en el diálogo del día
 
 @NgModule({
   declarations: [
     CrearCronogramaComponent,
     AsignacionesCronogramaComponent,
+    TicketsCronogramaComponent,
+    ProcesosActividadComponent,
+    TicketsDiaComponent,
     VerClientesComponent,
     VerCronogramasComponent,
     VerCronogramaComponent,
