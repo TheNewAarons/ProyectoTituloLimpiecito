@@ -85,6 +85,7 @@ export class VerCentroComponent implements OnInit {
   //PARA MOSTRAR
   public totalLista = 0;
   public totalLiquidacion = 0;
+  public liquidacionesPorPagar = 0; // creadas y sin pagar: se muestran, pero no suman al costo
   public totalEgresos = 0;
 
 
@@ -718,12 +719,17 @@ export class VerCentroComponent implements OnInit {
           });
         } else {
           this.alertaService.cerrarAlerta()
-          const liquidacionesPendientes = this.trabajadores.filter(t => !t.liquidacione || t.liquidacione.estado != 0).length;
           const listasPendientes = this.listaInsumos.filter(l => l.estado != 1).length;
           const faltantes = [];
-          if (liquidacionesPendientes > 0) {
-            faltantes.push(liquidacionesPendientes + ' liquidación(es) sin crear o sin cerrar');
-          }
+          // AUT-058: qué falta y de quién
+          const agregar = (texto: string, filas: any[]) => {
+            if (filas.length > 0) {
+              faltantes.push(filas.length + ' liquidación(es) ' + texto + ' (' + filas.map(t => t.trabajadore.nombre + ' ' + t.trabajadore.apellido).join(', ') + ')');
+            }
+          };
+          agregar('sin crear', this.trabajadores.filter(t => !t.liquidacione));
+          agregar('sin cerrar', this.trabajadores.filter(t => t.liquidacione && t.liquidacione.estado != 0));
+          agregar('sin pagar', this.trabajadores.filter(t => t.liquidacione && t.liquidacione.estado == 0 && t.liquidacione.estado_pago !== 'PAGADA'));
           if (listasPendientes > 0) {
             faltantes.push(listasPendientes + ' lista(s) de insumos sin aprobar');
           }
@@ -736,10 +742,10 @@ export class VerCentroComponent implements OnInit {
   verificarCierre() {
     let listaReady = 0;
     let liquidacionReady = 0;
-    // verifica si las liquidaciones estan cerradas
+    // verifica si las liquidaciones estan cerradas y pagadas (AUT-058)
     this.trabajadores.forEach((element) => {
       if (element.liquidacione) {
-        if (element.liquidacione.estado == 0) {
+        if (element.liquidacione.estado == 0 && element.liquidacione.estado_pago === 'PAGADA') {
           liquidacionReady++;
         }
       }
@@ -759,8 +765,8 @@ export class VerCentroComponent implements OnInit {
   obtenerTotalCostos() {
     let totalLiquidacion = 0;
     this.trabajadores.forEach((element) => {
-      if (element.liquidacione) {
-        totalLiquidacion += element.liquidacione.liquido_pagar;
+      if (element.liquidacione && element.liquidacione.estado_pago === 'PAGADA') { // AUT-058: suma al pagarse
+        totalLiquidacion +=element.liquidacione.liquido_pagar;
       }
     });
     let totalEgresos = 0;
@@ -789,9 +795,12 @@ export class VerCentroComponent implements OnInit {
   //OBTENER DATOS FICTICIOS PARA EL CENTRO DE COSTO
   obtenerTotalFicticio() {
     this.totalLiquidacion = 0;
+    this.liquidacionesPorPagar = 0;
     this.trabajadores.forEach((element) => {
-      if (element.liquidacione) {
+      if (element.liquidacione && element.liquidacione.estado_pago === 'PAGADA') { // AUT-058: suma al pagarse
         this.totalLiquidacion += element.liquidacione.liquido_pagar;
+      } else if (element.liquidacione && element.liquidacione.estado_pago === 'EN_ESPERA') {
+        this.liquidacionesPorPagar += element.liquidacione.liquido_pagar;
       }
     });
     this.totalLista = 0;

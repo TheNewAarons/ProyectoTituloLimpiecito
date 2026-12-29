@@ -14,6 +14,8 @@ jest.mock('../../../services/auditoria/actor', () => ({ actorDeRequest: () => ({
 jest.mock('../../../api/apartado_base/centro_costo/logica', () => ({ obtenerCentroCostoIdDB: jest.fn(), editarCentroCostoDB: jest.fn(async () => [1]) }));
 jest.mock('../../../modelos/sistema_bodega/Solicitud_bodega', () => ({ findAll: jest.fn() }));
 jest.mock('../../../modelos/sistema_bodega/Entrega_incidencia', () => ({ count: jest.fn() }));
+jest.mock('../../../modelos/sistema_base/Centro_costo_trabajadore', () => ({ findAll: jest.fn(async () => []) }));
+jest.mock('../../../modelos/sistema_base/Liquidacion', () => ({ count: jest.fn(async () => 0) }));
 
 const Centro = require('../../../modelos/sistema_base/Centro_costo');
 const Solicitud = require('../../../modelos/sistema_bodega/Solicitud_bodega');
@@ -49,6 +51,18 @@ it.each([
 
 it('sin pendientes: cierra', async () => {
   escenario([{ id: 1, estado: 'ENTREGADA' }], 0);
+  await expect(cerrarCentroCostoAuditado(3, { estado: 0 }, actor)).resolves.toEqual([1]);
+});
+
+it('RF-CAJA-02: con liquidaciones sin pagar responde 409 y no cierra; todas pagadas, cierra', async () => {
+  escenario([], 0);
+  const Liquidacion = require('../../../modelos/sistema_base/Liquidacion');
+  require('../../../modelos/sistema_base/Centro_costo_trabajadore').findAll
+    .mockResolvedValueOnce([{ liquidacioneId: 8 }, { liquidacioneId: null }]).mockResolvedValueOnce([{ liquidacioneId: 8 }]);
+  Liquidacion.count.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+  await expect(cerrarCentroCostoAuditado(3, { estado: 0 }, actor))
+    .rejects.toMatchObject({ code: 'CENTRO_CON_LIQUIDACIONES_SIN_PAGAR', httpStatus: 409, details: { sin_pagar: 1 } });
+  expect(Centro.update).not.toHaveBeenCalled();
   await expect(cerrarCentroCostoAuditado(3, { estado: 0 }, actor)).resolves.toEqual([1]);
 });
 

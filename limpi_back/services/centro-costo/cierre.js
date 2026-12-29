@@ -40,6 +40,22 @@ async function exigirSinEntregasPendientes(id, transaction) {
   }
 }
 
+// RF-CAJA-02 (AUT-058): el costo del centro cuenta solo liquidaciones pagadas y queda congelado al cerrar.
+async function exigirLiquidacionesPagadas(id, transaction) {
+  // Require diferido, como en exigirSinEntregasPendientes: solo el cierre los necesita.
+  const CentroCostoTrabajador = require('../../modelos/sistema_base/Centro_costo_trabajadore');
+  const Liquidacion = require('../../modelos/sistema_base/Liquidacion');
+  const vinculos = await CentroCostoTrabajador.findAll({ where: { centroCostoId: id }, attributes: ['liquidacioneId'], transaction: transaction });
+  const ids = vinculos.map((v) => v.liquidacioneId).filter(Boolean);
+  if (!ids.length) return;
+  const sinPagar = await Liquidacion.count({ where: { id: { [Op.in]: ids }, estado_pago: 'EN_ESPERA' }, transaction: transaction });
+  if (sinPagar) {
+    throw new AppError('CENTRO_CON_LIQUIDACIONES_SIN_PAGAR',
+      'Hay ' + sinPagar + ' liquidación(es) sin pagar. Págalas en la lista de trabajadores del centro y vuelve a cerrar.',
+      409, { sin_pagar: sinPagar });
+  }
+}
+
 /**
  * @param {number|string} id
  * @param {object} datos los mismos campos que arma el controlador legacy
@@ -52,6 +68,7 @@ async function cerrarCentroCostoAuditado(id, datos, actor) {
     const centro = await Centro.findById(id, { transaction: t, lock: t.LOCK.UPDATE });
     if (!centro) return [0];
     if (Number(datos.estado) === 0) await exigirSinEntregasPendientes(id, t);
+    if (Number(datos.estado) === 0) await exigirLiquidacionesPagadas(id, t);
     const antes = recorte(centro);
     const filas = await Centro.update(datos, { where: { id: id }, transaction: t });
     await auditar({

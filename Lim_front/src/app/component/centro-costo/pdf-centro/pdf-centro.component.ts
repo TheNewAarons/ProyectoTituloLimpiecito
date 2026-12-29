@@ -108,7 +108,7 @@ export class PdfCentroComponent implements OnInit {
   obtenerTotalFicticio(){
     this.totalLiquidacion = 0;
     this.trabajadores.forEach(element => {
-      if(element.liquidacione){
+      if(element.liquidacione && element.liquidacione.estado_pago === 'PAGADA'){ // AUT-058: suma al pagarse
         this.totalLiquidacion += element.liquidacione.liquido_pagar;
       }
     });

@@ -27,6 +27,7 @@ jest.mock('../../modelos/sistema_base/CcIngreso', () => ({ findAll: jest.fn() })
 jest.mock('../../modelos/sistema_base/Lista_insumo', () => ({ findAll: jest.fn() }));
 jest.mock('../../modelos/sistema_base/Centro_costo_trabajadore', () => ({ findAll: jest.fn() }));
 jest.mock('../../modelos/sistema_base/Egreso', () => ({ findAll: jest.fn() }));
+jest.mock('../../modelos/sistema_base/Liquidacion', () => ({ count: jest.fn(async () => 0) }));
 jest.mock('../../modelos/sistema_bodega/Solicitud_bodega', () => ({ findAll: jest.fn(async () => []) }));
 jest.mock('../../modelos/sistema_bodega/Entrega_incidencia', () => ({ count: jest.fn(async () => 0) }));
 jest.mock('../../api/apartado_base/centro_costo/logica', () => ({ obtenerCentroCostoIdDB: jest.fn(), editarCentroCostoDB: jest.fn() }));
@@ -119,6 +120,7 @@ describe('PUT /centro_costo/cerrar/:id (AUT-020)', () => {
     logica.obtenerCentroCostoIdDB.mockResolvedValue({ id: 50 });
     Centro.findById.mockResolvedValue({ get: () => ({ id: 50, estado: 1, fecha_cierre: null, precio_servicio: 1000000, total_costos: 650000, utilidad: 350000 }) });
     Centro.update.mockResolvedValue([1]);
+    modelo('Centro_costo_trabajadore').findAll.mockResolvedValue([]); // RF-CAJA-02: el cierre revisa liquidaciones sin pagar
   });
 
   it('con sesión: cierra como antes y deja CIERRE con quién y valores antes/después', async () => {

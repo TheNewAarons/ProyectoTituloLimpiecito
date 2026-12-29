@@ -67,7 +67,8 @@
             <div class="row" *ngIf="usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()">
               <label class="col-md-4"><strong>Insumos:</strong>{{ totalLista | currency: 'USD':'symbol':'1.0' }}</label>
               <label class="col-md-4"><strong>Egresos:</strong>{{ totalEgresos | currency: 'USD':'symbol':'1.0' }}</label>
-              <label class="col-md-4"><strong>Liquidaciones:</strong>{{ totalLiquidacion | currency: 'USD':'symbol':'1.0' }}</label>
+              <label class="col-md-4"><strong>Liquidaciones:</strong>{{ totalLiquidacion | currency: 'USD':'symbol':'1.0' }}
+                <small *ngIf="liquidacionesPorPagar > 0" class="d-block text-muted">Por pagar: {{ liquidacionesPorPagar | currency: 'USD':'symbol':'1.0' }} (no suma al costo)</small></label>
             </div>
             <button
               *ngIf="centro?.estado == 1 && usuario.role.nombre != 'APOYO_LVL_1'"
@@ -121,7 +122,11 @@
                     <td>{{ trabajador.trabajadore.apellido }}</td>
                     <td>{{ trabajador.trabajadore.telefono }}</td>
                     <td>{{ trabajador.trabajadore.telefono_emergencia }}</td>
-                    <td *ngIf="trabajador.liquidacione && !esSupervisor()">{{ trabajador.liquidacione?.estado == 1 ? 'Abierta' : 'Cerrada' }}
+                    <td *ngIf="trabajador.liquidacione && !esSupervisor()">
+                      <!-- AUT-058: un solo estado; cerrada = por pagar o pagada -->
+                      <span *ngIf="trabajador.liquidacione.estado == 1" class="badge badge-info">Abierta</span>
+                      <span *ngIf="trabajador.liquidacione.estado == 0 && trabajador.liquidacione.estado_pago === 'EN_ESPERA'" class="badge badge-warning">Por pagar</span>
+                      <span *ngIf="trabajador.liquidacione.estado == 0 && trabajador.liquidacione.estado_pago === 'PAGADA'" class="badge badge-success">Pagada {{ trabajador.liquidacione.fecha_pago | date: 'dd/MM/yyyy':'UTC' }}</span>
                       <i *ngIf="liquidacionesModificadas.indexOf(trabajador.liquidacione.id) !== -1" class="material-icons text-warning punto-modificada" title="Reabierta o modificada" aria-label="Reabierta o modificada">fiber_manual_record</i>
                     </td>
                     <td *ngIf="!trabajador.liquidacione && !esSupervisor()">Sin Liquidación</td>
@@ -136,6 +141,7 @@
                       >
                         <i class="material-icons">add</i>
                       </button>
+                      <app-pago-liquidacion class="mr-1" *ngIf="trabajador.liquidacione && usuario.role.nombre != 'APOYO_LVL_1' && !esSupervisor()" [liquidacion]="trabajador.liquidacione" [trabajador]="trabajador.trabajadore.nombre + ' ' + trabajador.trabajadore.apellido" [centroAbierto]="centro?.estado == 1" (cambio)="obtenerDatosCentroCosto($event)"></app-pago-liquidacion>
                       <button
                         mat-raised-button
                         type="button"
