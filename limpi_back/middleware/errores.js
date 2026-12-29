@@ -4,6 +4,7 @@
 // una AppError paralela: `err instanceof AppError` no reconocia los errores de services/liquidaciones
 // y services/caja, y caian como 500 genericos.
 const AppError = require('../libs/app-error');
+const { mensajeUsuario } = require('../libs/mensajes-usuario');
 
 // Express 4 no captura promesas rechazadas: envuelve los handlers async de los endpoints nuevos.
 const asyncHandler = (fn) => (req, res, next) => {
@@ -52,6 +53,7 @@ const manejadorErrores = (err, req, res, next) => {
   registrar(req, err, m);
 
   const error = { code: m.code, message: m.estado >= 500 && produccion ? 'Error interno del servidor' : m.message };
+  if (m.estado < 500) error.message = mensajeUsuario(m.message); // el texto interno queda en el log
   if (m.details !== undefined && (m.estado < 500 || !produccion)) error.details = m.details;
   if (!produccion) error.stack = err.stack;
 
