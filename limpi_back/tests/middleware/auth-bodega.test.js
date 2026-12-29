@@ -115,14 +115,14 @@ describe('autenticarBodega: supervisor', () => {
     expect(inactivo.status).toBe(401);
     expect(inexistente.status).toBe(401);
     expect(inactivo.body.error).toEqual(inexistente.body.error);
-    expect(inactivo.body.error.message).toBe('credenciales no validas');
+    expect(inactivo.body.error.message).toBe('Tu sesión ya no es válida. Vuelve a iniciar sesión.');
   });
 
   it('acceso laboral bloqueado o ya no supervisor (token aún vigente) -> mismo 401 genérico', async () => {
     AccesoLaboral.findOne.mockResolvedValue(null);
     const r = await get('/mixta', firmar(SUPERVISOR));
     expect(r.status).toBe(401);
-    expect(r.body.error.message).toBe('credenciales no validas');
+    expect(r.body.error.message).toBe('Tu sesión ya no es válida. Vuelve a iniciar sesión.');
     expect(AccesoLaboral.findOne).toHaveBeenCalledWith(expect.objectContaining({ where: { trabajadoreId: 7, estado: 1, tipo: 1 } }));
   });
 

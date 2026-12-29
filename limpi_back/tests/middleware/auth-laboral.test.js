@@ -122,7 +122,7 @@ describe('trabajador activo y acceso activo', () => {
     expect(inactivo.status).toBe(401);
     expect(inexistente.status).toBe(401);
     expect(inactivo.body.error).toEqual(inexistente.body.error);
-    expect(inactivo.body.error.message).toBe('credenciales no validas');
+    expect(inactivo.body.error.message).toBe('Tu sesión ya no es válida. Vuelve a iniciar sesión.');
   });
 
   it('acceso laboral sin el tipo que declara el token (o inactivo) -> 401', async () => {
