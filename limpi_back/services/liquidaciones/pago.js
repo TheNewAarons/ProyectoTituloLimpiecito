@@ -285,6 +285,16 @@ async function revertirPago(liquidacionId, datos) {
         throw new AppError('MES_CERRADO', 'la caja de ' + periodo + ' esta cerrada, reabrir primero', 409, { periodo: periodo });
       }
 
+      // AUT-058: un centro cerrado ya congeló su costo con este pago; el bloqueo evita que se cierre mientras se revierte.
+      const vinculo = await CentroCostoTrabajador.findOne({ where: { liquidacioneId: liquidacionId }, transaction: t });
+      const centro = vinculo && vinculo.centroCostoId
+        ? await CentroCosto.findById(vinculo.centroCostoId, { transaction: t, lock: t.LOCK.SHARE }) : null;
+      if (centro && Number(centro.estado) === 0) {
+        throw new AppError('CENTRO_CERRADO', 'El centro de costo N° ' + centro.numero_cc + ' está cerrado. Reábrelo antes de revertir el pago.', 409, {
+          liquidacion_id: liquidacionId, centro_costo_id: centro.id
+        });
+      }
+
       const liquidacion = await Liquidacion.findById(liquidacionId, { transaction: t, lock: t.LOCK.UPDATE });
       if (!liquidacion) {
         throw new AppError('LIQUIDACION_NO_EXISTE', 'no existe la liquidacion ' + liquidacionId, 404, { liquidacion_id: liquidacionId });

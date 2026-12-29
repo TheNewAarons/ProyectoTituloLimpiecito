@@ -95,7 +95,7 @@ export class DashboardComponent implements OnInit {
       });
       //calcular valor de liquidaciones
       element.centro_costo_trabajadores.forEach(centroTraba => {
-        if(centroTraba.liquidacione){
+        if(centroTraba.liquidacione && centroTraba.liquidacione.estado_pago === 'PAGADA'){ // AUT-058: suma al pagarse
           this.total_liquidaciones += centroTraba.liquidacione.liquido_pagar;
         }
       });

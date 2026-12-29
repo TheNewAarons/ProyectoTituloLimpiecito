@@ -23,6 +23,7 @@ import { LoadingModule } from 'src/app/loading/loading.module';
 import { NuevaListaPdfComponent } from './nueva-lista-pdf/nueva-lista-pdf.component';
 import { PaginacionModule } from '../paginacion/paginacion';
 import { BuscadorSimpleModule } from '../buscador-simple/buscador-simple'; // AUT-045: buscador de productos y trabajadores
+import { PagoLiquidacionComponent } from './pago-liquidacion/pago-liquidacion.component';
 
 @NgModule({
   imports: [
@@ -48,6 +49,7 @@ import { BuscadorSimpleModule } from '../buscador-simple/buscador-simple'; // AU
     EditarLiquidacionComponent,
     PdfListaInsumoComponent,
     PdfCentroComponent,
+    PagoLiquidacionComponent, // RF-CAJA-02: cerrar, pagar y revertir desde Ver Centro
     NuevaListaPdfComponent
   ]
 })

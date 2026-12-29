@@ -256,6 +256,22 @@ describe('services/liquidaciones/pago', () => {
       expect(resultado.egreso_anulado).toBe(egreso);
     });
 
+    it('AUT-058: con el centro cerrado no revierte (CENTRO_CERRADO); con el centro abierto si', async () => {
+      const CentroCosto = require('../../../modelos/sistema_base/Centro_costo');
+      fakeTransaction();
+      const liquidacion = instancia({ id: 1, estado_pago: 'PAGADA', fecha_pago: '2026-01-15', egreso_id: 55 });
+      Liquidacion.findById.mockResolvedValue(liquidacion);
+      buscarCajaPorPeriodo.mockResolvedValue(instancia({ id: 1, estado: 1 }));
+      Egreso.findById.mockResolvedValue(instancia({ id: 55, estado: 1 }));
+      CentroCostoTrabajador.findOne.mockResolvedValue({ centroCostoId: 9 });
+      CentroCosto.findById.mockResolvedValueOnce({ id: 9, numero_cc: 120, estado: 0 });
+      await expect(revertirPago(1, { motivo: 'pago duplicado', usuario })).rejects.toMatchObject({ code: 'CENTRO_CERRADO', httpStatus: 409 });
+      expect(liquidacion.update).not.toHaveBeenCalled();
+      CentroCosto.findById.mockResolvedValueOnce({ id: 9, numero_cc: 120, estado: 1 });
+      await revertirPago(1, { motivo: 'pago duplicado', usuario });
+      expect(liquidacion.estado_pago).toBe('EN_ESPERA');
+    });
+
     it('rechaza revertir una liquidacion que no esta PAGADA (ESTADO_PAGO_INVALIDO)', async () => {
       const liquidacion = instancia({ id: 1, estado_pago: 'EN_ESPERA', fecha_pago: null });
       Liquidacion.findById.mockResolvedValue(liquidacion);
